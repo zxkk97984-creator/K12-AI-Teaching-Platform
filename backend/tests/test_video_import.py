@@ -2,6 +2,9 @@
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -12,6 +15,28 @@ from app.modules.resources.models import Resource, ResourceVariant
 from app.modules.resources.service import store_for
 from app.scripts.import_videos import import_videos
 from tests.identity_helpers import create_synthetic_user
+
+
+@pytest.mark.asyncio
+async def test_standalone_cli_registers_foreign_key_models(test_settings, tmp_path):
+    await admin(test_settings)
+    root = catalogue(tmp_path)
+    env = os.environ.copy()
+    env.update(RESOURCE_STORAGE_ROOT=str(tmp_path / "cli-store"), GATEWAY_MODE="fixture")
+    command = [
+        sys.executable,
+        "-m",
+        "app.scripts.import_videos",
+        "--root",
+        str(root),
+        "--apply",
+        "--admin-username",
+        "video.import.admin",
+    ]
+    first = json.loads(subprocess.check_output(command, env=env, text=True))
+    assert first["resources_created"] == 2
+    second = json.loads(subprocess.check_output(command, env=env, text=True))
+    assert second == {"resources_created": 0, "files_stored": 0, "resources_reused": 2}
 
 
 def catalogue(tmp_path):

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.config import Settings
 from app.core.database import get_engine
 from app.modules.identity.models import User
+from app.modules.interactive import models as _interactive_models  # noqa: F401
 from app.modules.resources.models import Resource, ResourceVariant
 from app.modules.resources.schemas import ResourceCreateRequest
 from app.modules.resources.service import create_resource, store_for, store_variant
