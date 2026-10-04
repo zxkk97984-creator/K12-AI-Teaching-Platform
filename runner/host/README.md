@@ -22,5 +22,8 @@ subprocess, or shell fallback. Cleanup filters by the exact project and owner
 labels and removes only stopped containers whose lease has expired. It never
 uses `docker prune`, a prefix kill, or a host-wide scan.
 
-This is a constrained local runner, not an absolute sandbox guarantee. T28
-still owns broader cross-user and data-governance review.
+This is a constrained local competition runner. FastAPI reaches it through
+the authenticated loopback control service in `server.py`; it does not own
+Docker access. Current startup and live-test commands, score boundaries and
+the dated runtime snapshot are in [the runner guide](../../docs/operations/RUNNER_T24.md).
+Historical role/task numbers do not define a current approval workflow.

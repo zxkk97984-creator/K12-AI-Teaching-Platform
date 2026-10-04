@@ -1,13 +1,12 @@
-# curriculum/published —— 学生可见快照（当前为空）
+# curriculum/published —— 正式发布快照
 
-只有满足全部条件的修订才允许写入本目录：
+这里保存正式发布的章节快照，不是当前学生页面的唯一数据来源；学生 API 从 PostgreSQL 按账号学段、年级和内容状态读取。开发/测试可见的合成内容及显式本地演示内容不需要进入本目录，且不能据此称为正式发布或已审校。
 
-1. `review_status = HUMAN_APPROVED`（真实审校者、有时间与身份记录）；
-2. `publication_status = PUBLISHED`；
-3. 非 `is_test_fixture`，且 `license_code != SYNTHETIC-FIXTURE`。
+正式发布需满足既有服务端条件：
 
-写入由 `app.modules.content.importer.materialize_published` 完成；对 `DRAFT/WITHDRAWN` 修订会直接抛错，
-不会产生“看起来已发布”的空文件。
+1. `review_status = HUMAN_APPROVED`，有真实审校者和时间记录；
+2. `publication_status = PUBLISHED`，有发布身份与时间记录；
+3. 非 `is_test_fixture`，且许可不能为 `SYNTHETIC-FIXTURE`。
 
-截至 T06：四个学段的示范章都没有真实人工审校记录（`G_HUMAN_CONTENT_REVIEW` 仍为 BLOCKED），
-因此本目录刻意为空。合成夹具只用于开发/测试，且永远不会进入这里。
+`app.modules.content.importer.materialize_published` 只物化 `PUBLISHED` 修订，拒绝 `DRAFT/WITHDRAWN`；审核及夹具限制由内容模型与发布业务检查。不把历史任务编号或人工评审状态作为本地比赛展示的前置条件。
+2026-10-04 工作区中没有发布 JSON 快照；这不表示学生目录为空，也不证明所有开发库内容已经正式发布。更新后以实际数据库和文件为准。

@@ -44,7 +44,7 @@
 
 平台内嵌播放会按可用高度分配绘图区和字幕区，图形随窗口缩放并完整显示。较矮窗口与手动实践使用自然滚动布局。已开始的学习活动保留原课件版本；更新包后，从“学习操作 → 重新开始学习”进入新版，旧活动记录仍保留。
 
-本轮导入与浏览器回归使用模块专属测试库和存储，四档各 3 个资源。本地演示可见，审核状态仍为未人工审校；没有修改开发账号活动。独立模式的历史检查与平台播放检查分别记录。
+历史导入与浏览器记录使用隔离测试库和存储，四档各 3 个资源。本地演示可见，审核状态仍为未人工审校；没有修改开发账号活动。独立模式的历史检查与平台播放检查分别记录。
 
 ## 内容边界
 
@@ -54,14 +54,16 @@
 
 ## 验证记录
 
+以下为原样例交付及 2026-10-02 平台检查的历史记录，2026-10-04 只核对说明和现存文件；数量不表示当前工作区重新全部检查通过。
+
 - [静态与内容包检查](test-results/static-validation.md)：12 个样例、四档各 3 个；368 项检查通过，包括 ZIP 结构与限制、manifest/prompt 引用、无外部资源、目录链接、算法结果，以及当前仓库包解析器和 HTML 构建器。
 - [浏览器检查](test-results/browser-validation.md)：Google Chrome 154；470 项检查通过。每个样例检查了 `320×568`、`390×844`、`768×1024`、`1366×768`，包含页面溢出、初始开始入口、播放控制可见性、暂停/继续/重播/从头播放、隐藏页暂停、可选实践和无声自动完成；保留 41 张桌面、关键步骤和低段手机截图。
-- 浏览器回归的朗读 `start/end` 是合成事件，用来验证事件同步逻辑，不是真实发声证据。静音计时在全量自动化中被加速；独立浏览器观察确认设备没有普通话声音时显示无声提示并继续。当前环境没有听到真实中文 TTS，所以不宣称中文实播通过。本批没有媒体音频。
-- K12 宿主命令用本地合成 SDK mock 检查了 `scene`、`demonstrate`、`demonstrate(prompt_id: null)`、`pause`、手动状态恢复和避免双重朗读。这是原交付的独立模式记录。本次已完成四档、十二课件的真实平台宿主回归，覆盖目录可见、播放、暂停、刷新续学、手动实践与三种平台窗口尺寸。声音事件仍为合成事件，未验证真实中文发声。
+- 浏览器回归的朗读 `start/end` 是合成事件，用来验证事件同步逻辑，不是真实发声证据。静音计时在全量自动化中被加速；独立浏览器观察确认设备没有普通话声音时显示无声提示并继续。该历史自动化记录没有真实中文 TTS 听声证据，不作为当前设备不可用或实播通过的结论。本批没有媒体音频。
+- K12 宿主命令用本地合成 SDK mock 检查了 `scene`、`demonstrate`、`demonstrate(prompt_id: null)`、`pause`、手动状态恢复和避免双重朗读。这是原交付的独立模式记录。另有 2026-10-02 四档、十二课件的平台宿主历史回归，覆盖目录可见、播放、暂停、刷新续学、手动实践与三种平台窗口尺寸。声音事件仍为合成事件，未验证真实中文发声。
 
 ## 重新生成
 
-在本目录运行 `python3 source/build.py`。该脚本使用 Python 标准库，根据 `source/build.py` 中的场景定义和算法重新生成 12 个独立 HTML、12 个 ZIP、封面、`catalog.json` 和 `preview.html`。共用播放与绘图逻辑位于 `source/runtime.js`。
+从仓库根目录运行 `python3 k12-autoplay-examples-v1/source/build.py`，或在本目录运行 `python3 source/build.py`。该脚本使用 Python 标准库，根据 `source/build.py` 中的场景定义和算法重新生成 12 个独立 HTML、12 个 ZIP、封面、`catalog.json` 和 `preview.html`。共用播放与绘图逻辑位于 `source/runtime.js`。
 
 可选的静态检查命令（需使用本仓库后端虚拟环境，因为它调用平台包解析器）：
 
@@ -69,7 +71,7 @@
 ../backend/.venv/bin/python source/verify.py
 ```
 
-浏览器回归脚本 `source/browser-check.cjs` 是开发检查工具，不是课件运行依赖；它需要系统 Chrome 和 Playwright。这是旧版独立检查工具；本轮平台与离线回归使用下述仓库 Playwright 入口，截图、日志和报告均放在仓库 `frontend/test-results/`。静态检查报告也写入 `frontend/test-results/autoplay-examples-static/`。
+浏览器回归脚本 `source/browser-check.cjs` 是开发检查工具，不是课件运行依赖；它需要系统 Chrome 和 Playwright。这是旧版独立检查工具；当前复验使用下述仓库 Playwright 入口，截图、日志和报告均放在仓库 `frontend/test-results/`。静态检查报告也写入 `frontend/test-results/autoplay-examples-static/`。
 
 ## 本机接入与重复导入
 
@@ -81,6 +83,6 @@ export APP_ENV=development PYTHONPATH="$PWD:$PWD/backend"
 uv run --project backend --locked python -m app.scripts.import_learning_activities --examples-root "$PWD/k12-autoplay-examples-v1"
 ```
 
-使用 `/animations` 查看当前账号所属学段的三份新讲解。重复导入复用相同包；共同基线的已知原包可自动发布新 revision，包哈希或清单被管理员修改的版本会跳过。原活动继续使用旧 revision，重新开始才使用新版本。平台内已确认的实验参数、计算结果和观看时间在刷新、退出再进入、同账号新浏览器登录后恢复。播放续播位置独立保存在 `host_state.playback_step`，手动切换环节不改写续播位置。ZIP 使用固定时间戳，重复生成不会仅因打包时间产生新版本。
+`./k12 setup` 不自动导入这十二份样例，首次需执行上述命令。使用 `/animations` 查看当前账号所属学段的三份新讲解；初高中也可从 `/activities` 切换到动画讲解。重复导入复用相同包；共同基线的已知原包可自动发布新 revision，包哈希或清单被管理员修改的版本会跳过。原活动继续使用旧 revision，重新开始才使用新版本。平台内已确认的实验参数、计算结果和观看时间在刷新、退出再进入、同账号新浏览器登录后恢复。播放续播位置独立保存在 `host_state.playback_step`，手动切换环节不改写续播位置。ZIP 使用固定时间戳，重复生成不会仅因打包时间产生新版本。
 
-平台回归：`K12_AUTOPLAY_EXAMPLES_E2E=1 ./scripts/test-learning-browser.sh --grep "imported autoplay examples"`，使用隔离测试库。四个学段场景全部通过，每个场景验证三份课件；截图与本次验证记录位于 `frontend/test-results/autoplay-examples-platform/`。
+平台复验入口：`K12_AUTOPLAY_EXAMPLES_E2E=1 ./scripts/test-learning-browser.sh --grep "imported autoplay examples"`，从仓库根目录执行，使用隔离测试库。四学段与额外回归的 2026-10-02 已保存报告为 [final-report.json](../frontend/test-results/finish-20261002/autoplay-examples/final-report.json)，记录 7 项通过；本轮文档核对未重跑。独立样例检查与平台宿主检查分别记录，不把历史统计、合成语音或视口模拟扩展为当前真机验证。

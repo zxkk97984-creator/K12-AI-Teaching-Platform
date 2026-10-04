@@ -1,6 +1,6 @@
 # 互动 HTML 内容制作与接入
 
-管理端入口：`/admin/resources/interactive`。学生可见内容按账号学段与服务端状态筛选；本地比赛模式还支持管理员显式开启的本地演示内容。小学的“动画讲解”“趣味练习”分别展示 `LESSON` 和 `GAME`，初高中的“互动探索／实验”展示 `EXPERIMENT`。内容作者制作离线 HTML，管理员负责上传、配置问题、预览、人工审校和发布。第一版不执行包内构建命令，也不从 CDN 加载脚本。
+管理端入口：`/admin/resources/interactive`。学生可见内容按账号学段与服务端状态筛选；本地比赛模式还支持管理员显式开启的本地演示内容。“动画讲解” `/animations` 展示 `LESSON` 和同学段可用视频；`/activities` 为“动画与实验”，初高中默认 `EXPERIMENT`，可切换到讲解。`/practice` 为“趣味练习”，按学段展示 `GAME` 或互动挑战，不提供课程出题入口。内容作者制作离线 HTML，管理员负责上传、配置问题、预览、人工审校和发布。第一版不执行包内构建命令，也不从 CDN 加载脚本。
 
 ## 最小内容包
 
@@ -87,7 +87,8 @@ audio/prompt-1.mp3
 
 ## 内置知识讲解与台词编辑
 
-`./k12 setup` 导入四个 HTML 讲解、一款 AI 通识小游戏及关联课程。四个讲解分别是：小学低段 AI 认图片、小学高段二进制卡片、初中条件与循环、高中二分查找。
+`./k12 setup` 导入四个 HTML 课件、一款 AI 通识小游戏及关联课程。课件分别是：小学低段 AI 认图片、小学高段二进制卡片、初中条件与循环、高中二分查找。
+其中小学两份用途为 `LESSON`，初高中两份为 `EXPERIMENT`；十二份额外样例均为 `LESSON`，需按样例 README 显式导入。
 内容源在 `curriculum/interactive/computing-ai-v1/`；公共样式和宿主控制脚本随内容包打包为离线素材。
 重复导入沿用已有资源和版本，不覆盖管理端已编辑的同一内容包。
 
@@ -142,4 +143,4 @@ uv run --project backend --locked python -m app.scripts.import_learning_activiti
 
 本机升级内置课件可使用 `python -m app.scripts.import_learning_activities --upgrade-from <已备份的旧课件源目录>`，运行前加载本机配置与项目 Python 路径。升级仅接管匹配内置模板的资源，保留当前清单编辑和音频，并创建、启用新版本；自定义脚本或结构不兼容时跳过。旧锁定文档和进行中的活动继续使用原版本，重新开始才切换新版。
 
-浏览器回归继续运行 `./scripts/test-learning-browser.sh`，可附加 Playwright 参数筛选场景。覆盖四学段、五种窗口、Chrome 原生 200% 缩放、问答返回、保存失败恢复、确认重置、完成和退出。测试音频是用于验证真实媒体事件的本地 WAV；fixture 问答不代表真实 Knodo 返回。截图与声音能力记录位于 `frontend/test-results/learning-content-browser/`。
+浏览器回归继续运行 `./scripts/test-learning-browser.sh`，可附加 Playwright 参数筛选场景。场景覆盖以当前 `frontend/src/e2e` 为准，历史四学段、缩放、保存与退出记录见项目报告第 8 节；本轮未重新执行这些场景。测试音频是用于验证真实媒体事件的本地 WAV；fixture 问答不代表真实 Knodo 返回。截图与声音能力记录位于 `frontend/test-results/learning-content-browser/`。

@@ -1,11 +1,14 @@
 # Knodo 接入与资产配置
 
+更新日期：2026-10-04。命令从仓库根目录执行；本页区分本地资产、数据库登记、远端只读核验和真实模型调用。
+
 日常运行从 `~/.config/k12/runtime.env` 读取网关模式、PAT 和服务地址。
 Tutor/Designer Bot ID 与 workspace ID 用于首次初始化兼容目标；初始化后以 `/admin/ai` 中保存的数据库配置为准。
 配置模板为 `config/runtime.env.example`；运行环境配置更新后执行 `./k12 restart`。
 已有目标可继续复用，新增分学段教师按下方配置顺序接入。
 
-当前本机配置为三位教师、Designer 和内部记忆助手，旧“霜铃·课堂教师”已删除，其旧对话按用户要求清理；课堂工作空间保留供新助手使用。以下兼容步骤用于从旧配置迁移，不要求重新创建旧教师。
+2026-10-04 只读核对：本机与运行中 API 均为 Knodo 模式，PAT 已配置（值不公开）。开发库 `ai_configurations` 修订为 10，启用三位教师、Designer 和内部记忆助手，五项均填写 Bot/工作空间目标；教师与记忆助手共用课堂空间，Designer 使用另一空间。两套空间的 `memoryEnabled` 和 `memoryPluginEnabled` 实时回读均为 `false`。
+远端提示词、助手个人技能、插件内容是否等于本地最新文件及真实调用质量未在本轮核验；本地登记或历史探测通过不代替这些检查。兼容旧教师条目不在当前注册表中，旧远端 Bot 是否删除和历史会话是否清理待核实。
 
 ## 配置资产
 
@@ -32,6 +35,8 @@ python3 scripts/package-knodo.py selftest
 三位教师支持 `TEACH_TURN`、`CODE_FEEDBACK`；Designer 协议定义 `QUIZ_DRAFT`、`LESSON_PACKAGE_DRAFT`，当前真实业务只开放题目草稿，课程包任务只开放 fixture。内部记忆助手使用独立 `MEMORY_EXTRACT`。
 业务输入输出由 `contracts` 校验，HTTP 适配位于 `backend/app/integrations/knodo`。
 接口说明见 [Simple API](SIMPLE_API_SUMMARY.md)。
+
+教师可按 `k12.teaching.turn.v1` 返回最终回复或受限查询计划；后端只执行 `COURSE_SEARCH`、`WRONG_QUESTIONS`、`LEARNING_PROGRESS`，按当前学生身份只读查询并生成授权卡片，再请求一次教师解释，不递归查询。题组总量为 1–20、每次 `QUIZ_DRAFT` 最多 5 题，分批与重试由本地服务管理。四学段运行策略来自 `backend/app/modules/learning/policy.py`；`platform/knodo/stage-policy.json` 仅为资产风格参考。
 
 CodeLab 的 Tutor 反馈只在确定性 runner 已完成后发起：服务端从保存的运行快照重建
 `CODE_FEEDBACK` 请求，并校验返回内容必须绑定同一个运行 ID 和代码哈希。AI 建议不会改变
@@ -69,24 +74,13 @@ CodeLab 的 Tutor 反馈只在确定性 runner 已完成后发起：服务端从
 教师目标或提示词版本变化会建立新的远端会话。管理员若停用或移除旧教师，旧对话会明确提示不可用，
 不静默改用其他教师。
 
-### 原生记忆的条件接入结果（2026-10-02）
+### 原生记忆的历史调查与当前边界
 
-关闭共享教师空间的原生记忆，是因为本地学生账号与 Knodo PAT 用户不是同一个身份范围；当前学生记忆仍正常由本地服务保存、筛选和注入。不能让共享空间的自动记忆替代本地账号隔离。
+当前代码使用 Knodo `MEMORY_EXTRACT` 返回候选、本地 PostgreSQL 保存和按学生筛选，再以关键词/分类及来源校验召回；没有接入 Knodo 原生 observation/recall 适配器。K12 学生账号与 PAT 所属 Knodo 用户不是同一身份范围，不能让共享空间记忆替代本地账号隔离。
 
-本轮只在两个已分配的 PRIVATE 测试空间准备专用 Bot，读取官方 UI 和 `knodo-mem` 插件脚本后验证正式操作。开关由 `GET /api/v1/claude-mem/config/{workspaceId}`、`GET /api/v1/memories/config/{workspaceId}` 读取，对对应路径的 `/enabled` 执行 `PATCH {"enabled": false}` 可明确关闭；测试结束两套开关均为 false。
+2026-10-02 的旧调查描述在两个 PRIVATE 测试空间尝试受控原始观察和检索，返回 `DEGRADED/EMPTY_RESULT`，未形成正向召回、更正和遗忘闭环。详细私有证据在仓库外；本轮未复核测试空间、Bot、记录清理和正式接口契约，不将旧结果表述为当前全部接入条件已满足或平台不支持。
 
-已确认的插件操作以 `/api/v1/memories/{workspaceId}` 为前缀：`POST /observations` 接收带来源与去重键的 `RAW_CAPTURED` 原始观察，`POST /recall` 返回检索候选，`GET /items`、`GET/DELETE /items/{memoryId}` 管理记录，`POST /recall-events/{recallEventId}/feedback` 提交检索反馈。读取契约不代表所有操作都已实际完成；本轮没有调用反馈接口，也没有绕过置信度保护直接写入最终记忆。
-
-| 接入条件 | 本轮实际结果 |
-|---|---|
-| 学生隔离 | 空间列表独立、跨空间详情不暴露记录；同一 PAT 仍对应同一远端 owner，K12 学生映射未证实 |
-| 受控写入 | 五次合成原始观察被接受；其中一次有专用 Bot 已持久化的真实合成 USER 消息作为来源 |
-| 候选先交本地检查 | 五次检索均返回 `DEGRADED/EMPTY_RESULT`，没有可用候选，不能算正向召回通过 |
-| 来源与本地修订映射 | 来源引用、sources、versions 及远端版本可见；尚无完整本地修订同步与迟到结果验证 |
-| 更正和遗忘同步 | 合成测试记录已删除、列表归零；没有正向召回前提，不能宣称更正／遗忘检索闭环通过 |
-| 正式接口与失败回退 | 契约和实际响应已取得；全部候选为 `LOW_CONFIDENCE`、置信度 0.4、`DO_NOT_INJECT`，原生适配器未接入，本地路径继续工作 |
-
-因此按计划交付本地记忆，原生检索保留待验证。下一步是查明官方受控来源产生可用候选的路径，再验证六项条件；当前不能推断 Knodo 不支持，也不能把空检索结果当作多学生隔离证明。两个测试 Bot 保留，本轮五条合成记忆已清理，私有证据保存在仓库外的 `knodo-native-coordination/resume-20261002/`。
+若后续接入，仍需确认学生与远端 owner/scope 的映射、正式请求响应契约、来源/本地版本同步、候选先回本地校验、更正遗忘和失败回退。2026-10-04 只读确认的只是现行课堂/教研空间两套开关均为 `false`；`knodo-mem` 插件绑定及个人技能仍需在 Knodo 核验。
 
 ### 共用空间工作指引
 
@@ -121,7 +115,7 @@ CodeLab 的 Tutor 反馈只在确定性 runner 已完成后发起：服务端从
 运行 `python3 scripts/package-knodo.py build` 后，完整替换包为 `platform/knodo/releases/knodo-assets-1.0.0/plugin-k12-teaching-core.zip`，已补齐 `author` 对象并由 verify／selftest 校验。包内文件直接位于根层，上传时不要额外去除一级目录。
 `skill-k12-teaching-core.zip` 仅含 SKILL.md 和 references，是用于“上传 Skill”的单独技能包；
 不要将它与完整 Plugin 替换包混用。“添加 Skill”也不能覆盖已有的同名技能。
-当前技能内容包括个人记忆请求字段以及自由聊天的动作限制；仅复制教师系统提示词不会更新技能中的参考文件。
+当前技能内容包括个人记忆请求字段、自由聊天动作限制，以及 `k12.teaching.turn.v1` 的只读查询轮次；仅复制教师系统提示词不会更新技能中的参考文件。
 
 课堂知识包为 `platform/knodo/releases/knodo-assets-1.0.0/bundles-classroom.zip`。
 解压后按同名路径更新 README、manifest 与 content 目录，保留额外的自有资料。
@@ -139,7 +133,7 @@ CodeLab 的 Tutor 反馈只在确定性 runner 已完成后发起：服务端从
 ### 自动记忆的运行方式
 
 `memory-worker` 是独立进程，`./k12 start`、`./k12 dev`、`./k12 stop` 与状态命令均包含它。
-可以通过 `./k12 logs memory-worker` 查看 Docker 模式日志。
+可以通过 `./k12 logs memory-worker` 查看 Compose 模式日志；后台宿主机模式查看 `~/.local/state/k12/host.log`，前台 `dev` 查看当前终端。
 
 - `MEMORY_COALESCE_SECONDS=30`：合并短时间内的成功对话。
 - `MEMORY_MAX_WAIT_SECONDS=120`：连续对话的一批任务最长等待时间。

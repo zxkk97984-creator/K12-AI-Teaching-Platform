@@ -1,58 +1,35 @@
 # Knodo《常用 API》简要说明
 
-更新日期：2026-09-30。文档页访问是否需登录取决于当前会话；本文依据 [Knodo 官方完整文档](https://knodo.vip/llms-full.txt) 中的[常用 API](https://knodo.vip/docs/api/simple-api)及实际 HTTP 适配整理。`source-snapshots` 保存的是早期调查证据，不是当前配置快照。
+更新日期：2026-10-04。本页以当前 K12 HTTP 适配器为实现依据；[官方完整文档](https://knodo.vip/llms-full.txt)与[常用 API](https://knodo.vip/docs/api/simple-api)是平台参考入口，本轮未重新核验其全部内容。`source-snapshots` 和 wire 证据是历史调查，不是当前配置。
 
 ## 1. 文档讲了什么
 
-文档说明四种 API 调用身份与凭证：Knodo 网页 Cookie、独立站点授权 Cookie、后台/脚本 PAT，以及
-工作空间 Agent 的内置令牌；并列出工作空间、知识文件、插件、任务、Chat/Bot Chat、会话历史等常用
-接口。对本项目最重要的是 PAT 认证、Bot Chat 首轮/续聊和工作空间会话查询。
+K12 使用服务端 PAT 调用 Knodo Bot Chat。本文说明实际请求包装、续聊、输出校验和错误处理；本地业务 JSON Schema 与 Knodo HTTP 请求格式分别维护。
+实现入口为 [wire.py](../../../backend/app/integrations/knodo/wire.py)、[transport.py](../../../backend/app/integrations/knodo/transport.py)与[记忆提取](../../../backend/app/modules/ai/extraction.py)。
 
 ## 2. 适合什么场景
 
-- 服务端后台、自动化脚本、CI/CD、第三方集成：使用 PAT 调 Knodo 平台域名下的 `/api/v1/...`。
-- 已登录的 Knodo 页面：使用登录 Cookie 和相对路径。
-- 独立站点前端代表访问者：使用站点授权前缀和 `knodo_site_access`，不能与 PAT 混用。
-- 工作空间 Chat 内 Agent：使用平台注入的地址、令牌和 workspace ID。
-
-本项目属于第一类：K12 后端持有 PAT，浏览器和学生侧永远不接触 PAT。
+本项目的浏览器请求本地 FastAPI，后端按数据库注册表选择目标并持有 PAT；学生不能传入任意 Bot、工作空间或远端会话 ID。网页 Cookie、站点授权和平台内 Agent 令牌属于其他使用方式，不与本项目服务端 PAT 混用。PAT 只保存在仓库外运行配置，不进入浏览器、文档、截图或资产包。
 
 ## 3. 关键操作步骤
 
-1. 在个人设置创建 PAT，选择完成任务所需的能力分类并设置有效期。
-2. 后端请求头使用 `Authorization: Bearer <PAT>`，请求地址使用 Knodo 平台域名。
-3. 调用 `POST /api/v1/bots/{botId}/chat/completions`，首轮发送 `messages`；续聊追加上轮返回的
-   `conversationId`。
-4. 非流式响应从 `choices[0].message.content` 读取正文，并记录 `conversationId`、`model`、
-   `finish_reason` 和官方返回的 usage。
-5. 需要核对会话所属 workspace 时，再读取对应 workspace 的会话消息或状态接口。
-6. 本项目在 `/admin/ai` 保存服务端目标与路由，不接受学生指定的 Bot 或工作空间；创建本地会话时固定教师快照，目标／提示词版本变化时重建远端会话。
+1. 在 Knodo 创建符合当前权限要求的 PAT，填入 `~/.config/k12/runtime.env` 的 `KNODO_PAT`，设置 `GATEWAY_MODE=knodo` 和 HTTPS 原点 `KNODO_BASE_URL`；执行 `./k12 restart`。
+2. 在 `/admin/ai` 保存目标和学段路由。Tutor/Designer 环境变量仅用于首次初始化兼容目标，不会覆盖已保存注册表；创建会话固定教师快照，改绑目标或提示词版本时重建远端会话。
+3. 服务端发送 `POST /api/v1/bots/{botId}/chat/completions`，用 `Authorization: Bearer <PAT>`；业务请求序列化为消息正文，可信续聊状态单独提供 `conversationId`。
+4. 当前映射不发送 `model`，使用 Bot 配置模型，显式发送 `permissionMode=default`、`includeToolResults=false`。`TEACH_TURN`/`CODE_FEEDBACK` 在有流式回调时改用 `/chat/completions/stream` 的 SSE；Designer 和记忆提取使用缓冲 JSON 响应。
+5. 后端校验单个结构化结果、来源、动作、任务及上下文版本后保存。生成中的正文是草稿，不能当作最终业务结果；本地页面 SSE/任务恢复与上游 SSE 分别处理。
+6. 需要平台记录时，教师返回受限查询计划，本地按账号执行一批只读查询，再调用教师解释；卡片由本地生成，点击目标时重新校验权限。
 
 ## 4. 使用注意事项
 
-- PAT 代表创建者本人，不提升权限；还会检查令牌能力分类和创建者当前业务权限。
-- 当前 PAT 不再依靠历史资源范围收窄访问，因此优先使用专用低权限账号和最小能力分类。若组织不允许
-  邀请专用账号，只能使用管理员 PAT 时，按实际所需配置调用和只读核验能力，设置有效期；凭据轮换时同步更新运行配置并重启，撤销正在使用的 PAT 会中断服务。
-- PAT 只放服务端环境变量；不要提交、打印、截图或发给浏览器。
-- Bot Chat 的 `model` 只是兼容字段，实际使用 Bot 配置模型；本项目不发送该字段。
-- 官方默认 `permissionMode` 为 `bypassPermissions`，本项目显式发送较保守的 `default`。
-- 教学调用支持 SSE；记忆整理使用非流式调用。最终结果都严格解析单个 JSON 对象，
-  教学返回不接受 Markdown 包裹，记忆解析允许原始 JSON 或一个完整的 JSON 代码块，仍不接受前后说明、多对象、截断输出或 `finish_reason != stop`。
-- 官方未说明 Bot Chat 的远端取消和幂等语义；本项目不自动重试，超时/读失败按“可能已受理”处理。
-- 429 只表示限流，不能自行解释为余额不足；费用只采用平台账单，不按字符数估算。
-- 记忆 worker 可有限重试明确的 429；上游是否受理不明的超时保持待重试状态，不反复自动调用。失败不会阻止已经保存的教学回复。
+- PAT、Bot 模型、个人技能和空间插件是否仍有效，需通过当前权限、只读核验及实际调用确认；不能从本地登记推断平台状态。
+- 教学结果不接受 Markdown 包裹。记忆解析允许原始 JSON 或一个完整 JSON 代码块，仍拒绝前后说明、多对象、截断输出和非正常完成状态。
+- 本地教学/Designer 网关不自动重试未知上游结果，超时或读取失败可能已被受理。记忆 worker 仅对明确的 429 有最多三次尝试；是否受理不明的失败留待用户重试，不阻止已经保存的教师回复。
+- 普通网关超时由 `GATEWAY_TIMEOUT_SECONDS` 控制；教学流式超时由 `KNODO_STREAM_TIMEOUT_SECONDS` 控制（默认 300 秒），出题由 `KNODO_DESIGNER_TIMEOUT_SECONDS` 控制（默认 300 秒），记忆提取由 `MEMORY_EXTRACT_TIMEOUT_SECONDS` 控制（默认 90 秒）。未配置的值以 `backend/app/config.py` 默认值为准。
+- `KNODO_MAX_REQUESTS=0` 不限本地调用，正数启用持久化次数上限；429 不等于余额不足，费用以平台账单为准。
+- 共享课堂/教研空间的两套记忆开关要求明确为 `false`，并检查跨学生共享的 `knodo-mem` 绑定。`null` 不能证明关闭。开关读取、空间插件核验、个人技能核验和某轮实际执行分别说明。
 
-共享课堂／教研空间的 `memoryEnabled` 与 `memoryPluginEnabled` 均需明确为 `false`，还需解除跨学生共享的 `knodo-mem` Skill。平台学生账号的个人记忆由本地服务隔离，不能用 PAT 所属 Knodo 用户的原生记忆代替。
+## 5. 原生受控检索调查与当前实现
 
-## 5. 原生受控检索调查（2026-10-02）
-
-本次重新读取[官方完整文档](https://knodo.vip/llms-full.txt)的记忆系统与常用 API 章节，
-下载正文 SHA-256 为 `e94644524095f7355a278e763b5059137a2217280cbccf6d242cf00c958afd7e`。
-官方列出 `/api/v1/memories`、多种 scope、来源／版本／owner 查看与删除 observation；
-管理页面禁止直接新增和编辑，新增及修正来自 runtime、flush、反馈或审批。
-这些说明没有给出可直接实施的记忆写入／检索请求响应 schema，也没有证明同一 PAT 下的 K12 学生隔离。
-
-学生隔离、受控写入、候选先回本地、账号与本地 ID／版本映射、更正遗忘同步、真实接口与失败回退，
-六项均待隔离空间与正式契约核验；资源尚未分配不代表能力不支持。
-因此当前继续采用 Knodo 提取、本地管理、关键词与分类召回，未启用原生适配器或共享空间记忆。
-本地更正／遗忘后的未知新表述需学生确认；不可核对来源、版本或有效期的旧摘要不再注入。
+当前运行的是 Knodo 提取、本地管理与受限召回，没有原生 observation/recall 适配器。2026-10-02 历史调查记有受控观察和空/降级检索；详细证据在仓库外，本轮未复核，不能据此宣称已实现多学生隔离或正向更正/遗忘闭环。
+2026-10-04 只读核验确认现行两个工作空间的 `memoryEnabled`、`memoryPluginEnabled` 均为 `false`；完整个人技能和插件内容仍待核实。后续原生接入需要正式契约、学生身份/scope 映射、来源与版本校验及失败回退。更多步骤见[接入指南](DEPLOYMENT_GUIDE.md)。

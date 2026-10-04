@@ -1,9 +1,12 @@
 # 本地运行与开发
 
-当前项目的 GitHub 备份是私有仓库 `zxkk97984-creator/K12-AI-Teaching-Platform`，
-与旧 `K12-Learning-platform`、`k12-multimodal-learning-assistant` 仓库独立。
-`main` 保存已集成版本，功能开发使用独立分支。私有仓库只保存代码与必要资产，
-本机运行配置、数据库和上传内容仍需单独保管；不能通过将仓库改为公开来分享比赛材料。
+更新日期：2026-10-04。当前源码仓库为公开仓库
+[zxkk97984-creator/K12-AI-Teaching-Platform](https://github.com/zxkk97984-creator/K12-AI-Teaching-Platform)，与旧项目独立；公开可见不等于授予开放许可证。
+只提交代码与必要资产，本机运行配置、数据库、运行时上传文件和测试截图分别保管。
+本文按当前工作区脚本核对，启动镜像与未提交源码可能不同；源码变化后使用 `--build`。
+
+后端要求 Python 3.12，前端使用 React 19 / TypeScript 5 / Vite 7，Compose 数据库为 PostgreSQL 16。
+安装版本以两个依赖锁文件为准；`doctor` 检查本机 Python 3.12、uv、Node、npm、Docker、Compose 和 setsid。
 
 所有日常命令从项目根目录执行，入口是 `./k12`。运行配置保存在
 `~/.config/k12/runtime.env`（或 `K12_RUNTIME_ENV_FILE` 指定的绝对路径），
@@ -19,47 +22,53 @@
 ```
 
 新配置默认 `GATEWAY_MODE=fixture`，用于离线比赛演示。真实 Knodo 接入时编辑本机配置中的
-`GATEWAY_MODE`、PAT、Bot/Workspace ID 和预算，再执行 `./k12 restart`。示例数据会明确标为
-合成内容。服务地址固定为前端 `http://127.0.0.1:15173`、API `http://127.0.0.1:18081`，
+`GATEWAY_MODE`、`KNODO_BASE_URL` 和 PAT，并在 `/admin/ai` 保存助手目标与路由，再执行 `./k12 restart`。示例数据会明确标为
+合成内容。默认服务地址为前端 `http://127.0.0.1:15173`、API `http://127.0.0.1:18081`，
 开发库端口 `55433`、隔离测试库端口 `55434`。
 
 常用运行命令：
 
 ```bash
-./k12 dev                    # Vite 与宿主机 API，前台运行；Ctrl-C 退出
-./k12 dev --with-runner      # 增加本机回环 runner 和后台 worker
+./k12 dev                    # 宿主机 API、Vite 与记忆 worker，前台运行；Ctrl-C 退出
+./k12 dev --with-runner      # 增加本机回环 runner；教学 worker 按 autorun 配置启动
 ./k12 start                 # 复用已有镜像启动 Compose 应用
-./k12 start --with-runner   # 后台启动当前源码、worker 与真实 Docker runner
+./k12 start --with-runner   # 后台运行 dev.sh（宿主机 API/Vite、worker、回环 runner）
 ./k12 restart --build       # 源码变化后重新构建并启动
 ./k12 restart --with-runner # 重启带 runner 的本机应用
 ./k12 stop                  # 只停本项目应用，保留数据库和数据
-./k12 logs --tail 100 api worker memory-worker
+./k12 logs --tail 100 api worker memory-worker # 仅 Compose 容器日志
 ./k12 check                 # 隔离测试库中的完整本地检查
 ```
+
+常规 `start` 运行 API、教学 worker、记忆 worker 和 Nginx 容器，只有 `--build` 才重新构建；`start --with-runner` 使用后台宿主机开发服务，不是追加一个 Compose runner 容器。后台宿主机日志在 `~/.local/state/k12/host.log`（可由状态目录配置改变），前台 `dev` 在当前终端显示日志。`logs` 不读取这些宿主机日志。`stop` 停止本项目应用并保留数据库；手工独立启动的 runner 需在其终端自行停止。
+
+`setup` 自动导入旧课程、合成示例、20 门导入讲义、六本原创教材、CodeLab 题库和五份内置互动内容。十二份自动播放样例与视频须分别按[样例说明](../../k12-autoplay-examples-v1/README.md)和[视频说明](../../curriculum/videos/ai-literacy-v1/README.md)显式导入，`setup` 不代替这两个步骤。`KNODO_MAX_REQUESTS=0` 表示本地不限次数，正数才启用持久化次数上限。
 
 六本原创教材已包含在 `curriculum/source/original/original-books-v1/`，首次初始化会自动导入。
 已运行的开发环境可执行以下命令完成迁移和幂等导入，保留现有课程、账号和阅读进度：
 
 ```bash
 . scripts/load-runtime-env.sh
-cd backend
-uv run --locked alembic -c alembic.ini upgrade head
-uv run --locked python -m app.scripts.import_content import \
-  --release-dir ../curriculum/source/original/original-books-v1 --apply
+(cd backend
+ uv run --locked alembic -c alembic.ini upgrade head
+ uv run --locked python -m app.scripts.import_content import \
+   --release-dir ../curriculum/source/original/original-books-v1 --apply
+)
 ```
 
 复核接收包和转换结果时，可运行：
 
 ```bash
-cd backend
-uv run --locked python -m app.scripts.import_content books \
-  --source-dir ../curriculum/source/original/original-books-v1/source \
-  --output-dir ../curriculum/source/original/original-books-v1
+(cd backend
+ uv run --locked python -m app.scripts.import_content books \
+   --source-dir ../curriculum/source/original/original-books-v1/source \
+   --output-dir ../curriculum/source/original/original-books-v1
+)
 ```
 
 省略 `--output-dir` 为只读核验；如有原 ZIP，可另传 `--zip` 逐字节核对。
 固定 v1 的转换产物不会覆盖不同的已有文件；教材修改需要另建内容版本。
-72 个原创章节映射为四学段的 96 个章节版本，每个账号仍看到两本书、每本 12 章。
+72 个原创章节映射为四学段的 96 个章节版本，各学段专题教材配置为两本书、每本 12 章，账号可见性仍取决于年级和内容状态。
 `source/answers/` 是后端参考答案源，不发布为教学资源，也不自动创建判分任务。
 
 需要编程执行时，首次运行 `./k12 setup --with-runner` 构建受限 runner 镜像，然后使用
@@ -70,8 +79,10 @@ uv run --locked python -m app.scripts.import_content books \
 `/code` 题库按当前登录账号的学段显示初中或高中 6 道题。目录元数据与题目通过现有导入器保存；改动题目后可从仓库根目录执行以下幂等导入，不会覆盖内容哈希已变化的旧版本：
 
 ```bash
-cd backend
-uv run --locked python -m app.modules.codelab.importer --catalog-root ../curriculum/code-tasks
+. ./scripts/load-runtime-env.sh
+(cd backend
+ uv run --locked python -m app.modules.codelab.importer --catalog-root ../curriculum/code-tasks
+)
 ```
 
 题目要求先保存代码再运行公开示例或提交正式判题。公开示例只展示公开输入、预期与实际返回；可信判分使用服务器端 70 分用例。AI 建议只在有效正式判分后提供，并与判分结果分开显示。修改宿主 runner 的题目白名单后，执行 `./k12 restart --with-runner` 使 runner 加载当前代码；只有镜像内执行器代码变化时才需重建镜像。
@@ -111,12 +122,10 @@ Knodo ZIP 不提交 Git；首次克隆或修改提示词／技能／打包源后
 刷新文档重新请求代码；已有未保存编辑的离开保护仍生效。页面本身可恢复的渲染
 错误则原位重试。
 
-2026-10-02 A1在Chrome154、1366×768、禁用缓存、下载3Mbps/上传1Mbps、80ms延迟及
-4倍CPU限速下，各测三次：拆分前首页显示中位数1944.6ms，拆分后1626.3ms；首屏JS
-实际传输403338→132243字节，空闲预加载后共154897字节；首次切资料库78.4→80.4ms。
-最终入口JS约383.72kB（gzip122.32kB），原基线1264.49kB（gzip403.34kB），未提高
-体积告警阈值。此为受控本机测量，不代表真机、Safari或教学效果；各次请求记录在
-`frontend/test-results/a1-performance/`，生产构建的草稿与窄屏证据在 `a1-production/`。
+2026-10-02 的受控 Chrome 性能测量保存在
+`frontend/test-results/finish-20261002/a1-performance/` 的 `before.json`、`after.json`。
+它们只反映当时的构建、网络与 CPU 限速条件；不作为当前工作区的包体积、加载耗时或真机结论。
+如需最新性能，重新构建并按同一条件测量。
 
 测试使用独立测试库，不能连接开发库。需要选择其他本机运行配置时，先设置
 `K12_RUNTIME_ENV_FILE` 的绝对路径，再加载配置；后续命令保留该变量：
@@ -132,9 +141,9 @@ python3 k12-autoplay-examples-v1/source/build.py
 npm run test:e2e:ui --prefix frontend
 ```
 
-配置覆盖shell同名变量。测试脚本固定绑定 `127.0.0.1`，拒绝占用端口，不复用未知服务；
+配置会覆盖 shell 同名变量。学习浏览器脚本固定绑定 `127.0.0.1`，拒绝占用端口，不复用未知服务；UI fixture 套件的默认复用行为见浏览器回归说明。
 退出时只结束自己启动的API/Vite进程。`QA_RUNTIME_DIR` 保存独立日志与临时文件，
-资源、教研产物及预算账本使用所属 `K12_RUNTIME_STORAGE_ROOT`。每个工作树的虚拟
+默认学习浏览器资源、教研产物及预算账本使用 `QA_RUNTIME_DIR` 内的测试目录；`QA_ISOLATED=1` 保留所选配置的存储路径，应事先指定专属测试存储。每个工作树的虚拟
 环境和node_modules均独立安装，不能软链接共享。
 
 pytest会清理测试表，同一测试库的pytest、业务浏览器测试和真实Knodo验收必须串行。
@@ -167,65 +176,56 @@ CODELAB_E2E_BASE_URL=http://127.0.0.1:15174 E2E_CODELAB_STAGE=JUNIOR \
 
 ## 验证入口与结果范围
 
-2026-10-02六模块收尾：`./k12 check` 协议41项、后端544项通过/7项跳过、前端265项通过；
-四套OpenAPI/类型从最终源码重新生成并核对，单迁移head为`i_02_a3`，Ruff、构建及Knodo资产通过。
-主入口JS384.73kB（gzip122.63kB）。标准UI fixture回归60场景通过，覆盖桌面与320/390等窄屏。
-完整学习入口使用真实隔离FastAPI/PostgreSQL及明确标识的fixture教材/题稿，覆盖四学段课堂、
-单选/判断/排序、提示与评分、错题查询、互动实验恢复、参考答案、刷新和账号隔离。
-默认入口28场景通过/7个十二课件用例按模式跳过，十二课件独立模式7场景全部通过。
-没有向演示库预写学生答案、成绩或完成状态，后端负责判分；课堂阶段按钮是学生自报，不等同题目成绩。
+本轮（2026-10-04）只做文档、源码/脚本和只读运行配置核对，没有执行全量 `./k12 check`、业务浏览器或真实模型验收。
+开发库只读迁移版本为 `0045_companion_quiz_sources`；API `/health/ready` 返回数据库与存储正常、`runner=disabled`。
+文档相关的契约、资产、OpenAPI/TypeScript 同步与视频清单局部检查实际结果见[本轮记录](../../frontend/test-results/documentation-20261004/checks.json)，不包括上述全量流程。
+历史日志中的 `i_02_a3`、包体积和成功次数不能视为当前状态。最新功能说明见[README](../../README.md)，历史证据汇总见[项目报告第 8 节](../competition/REPORT_DRAFT.md#8-验证结果与演示证据)。
 
-默认跳过两项runner、一项真实记忆和四学段查询；本轮均另行实测：真实Knodo完成本地自动提取、
-跨教师召回、更正、遗忘和两账号隔离；四学段普通问答及三类查询通过，比较原始模型正文与落库正文，
-并解析本地结果目标。真实Docker十二题正确/错误解共186次可信用例运行，以及逐题36项边界检查通过。
-初高中CodeLab均确认真实Knodo建议READY、运行ID/代码哈希匹配、可信成绩70分不被AI修改。
+| 日期与记录 | 已保存的结果 | 范围 |
+| --- | --- | --- |
+| 2026-10-02：[本地检查日志](../../frontend/test-results/competition-evidence-20261002/local-check.log) | 协议 41；后端 544 通过、7 跳过；前端 265 通过 | 当时源码、fixture 网关和隔离库；不覆盖后续修改 |
+| 2026-10-03：[推荐收尾日志](../../frontend/test-results/recommendation-loop/local-check.log) | 协议 41；后端 551 通过、7 跳过；前端 269 通过 | 当时 OpenAPI/类型、Ruff、构建与资产校验亦通过；不是当前重跑 |
+| 2026-10-02：[合成 UI 报告](../../frontend/test-results/finish-20261002/ui-reuse-report.json) | 60 通过 | 拦截 API；不代表真实后端、Knodo 或 runner |
+| 2026-10-02：[学习浏览器报告](../../frontend/test-results/finish-20261002/learning-content-browser/accepted-report.json) | 28 通过、7 按模式跳过 | 隔离 API/PostgreSQL，题稿和教师为 fixture；旧课堂场景需按现行跳转核对 |
+| 2026-10-02：[十二课件独立模式报告](../../frontend/test-results/finish-20261002/autoplay-examples/final-report.json) | 7 通过 | 合成语音事件不证明真实发声或教学效果 |
+| 2026-10-03：[真实查询首轮](../../frontend/test-results/recommendation-loop/knodo-live.log)、[专项复测](../../frontend/test-results/recommendation-loop/knodo-upper-diagnostic.log) | 首轮 3 通过、1 失败；小学高段复测 1 通过 | 保留解释回退与失败；不保证每次模型输出有效 |
 
-真人用户已确认日常浏览器朗读有声、识别草稿正常。具体浏览器名称及各语音入口的逐项真人结果仍待补齐；
-临时自动化配置的空声音列表不能代表日常Edge/Chrome不可用，不需要改浏览器启动参数。
-浏览器合成事件验证控制逻辑，实际媒体事件不等同人耳听声；窄屏是Chrome模拟视口，不涵盖真机/Safari。
-可查本机`frontend/test-results/`中的`finish-runner/`、`browser-voice/`、`final-learning-flow/`、
-`learning-content-browser/`及`autoplay-examples/`；清理工作树前在仓库外备份这些非Git证据。
+历史 runner、记忆和真人语音记录保留在报告引用目录，不能因默认跳过用例而写成当前全部验证通过。
+窄屏为 Chrome 模拟视口，不涵盖真机/Safari；合成媒体事件不证明人耳听声或麦克风识别。
 
-默认学习浏览器入口会先清理已校验的专属测试库，再初始化完整教材、五份旧课件和四档合成课堂题稿。
-测试账号显式启用语音，普通账号默认设置不变。十二份课件按独立模式初始化并运行，避免两种目录互相污染：
+当前验证入口：
 
 ```bash
+# 根目录；先加载所属隔离测试配置，避免同库并发
+. ./scripts/load-runtime-env.sh
+python3 scripts/package-knodo.py build
+python3 k12-autoplay-examples-v1/source/build.py
+./k12 check
 ./scripts/test-learning-browser.sh
 K12_AUTOPLAY_EXAMPLES_E2E=1 ./scripts/test-learning-browser.sh --grep 'imported autoplay examples'
-```
-
-命令必须使用所选隔离测试配置；不要与同库pytest或真人演示并行。不同数据库并行运行时，为Playwright
-传入不同的`CODELAB_E2E_REPORT_FILE`与`--output=...`，分别保留对应QA运行目录的API日志。
-
-资源文件浏览器验收 `frontend/src/e2e/resources.spec.ts` 默认跳过，只有设置 `K12_RESOURCE_E2E=1` 后才启用，并在登录和上传前核对 `/health/live` 的 `environment` 为 `test`。它不能再连接开发库创建测试资料。
-
-`./k12 check` 使用隔离数据库和 fixture 网关，不发起真实 Knodo 调用。浏览器合成回归使用拦截 API，验证实际页面交互；真实模型调用需单独执行：
-
-```bash
+./scripts/runner-live-test.sh
 ./scripts/knodo-live-test.sh
 ```
 
-脚本从所选配置读取PAT。默认只读该配置的业务库教师注册表；Agent配置指向空测试库时，
-必须由A1提供仓库外、当前用户拥有、权限600的注册表JSON快照（registry返回的
-`persisted/revision/data`），并设置 `K12_AI_REGISTRY_SNAPSHOT_INPUT=/绝对路径/registry.json`。
-它会校验快照后复制到600权限临时文件，不从空测试库误读注册表，也不复制学生聊天。
-验收写入所选 `TEST_DATABASE_URL` 的55434测试库，退出时删除临时副本。真实Bot发布和
-runner启停由A1串行协调；它会清理该测试库，不能与其他同库pytest或浏览器测试并行。
+这些入口分别执行，不是本轮已执行清单。`check` 使用 fixture，不调用真实 Knodo；runner live 构建并实际运行 Docker 测试；Knodo live 使用真实模型与合成账号。
+学习浏览器脚本会清理经过隔离地址校验的测试库并初始化素材，默认临时端口为 18082/15174，可由 `QA_API_PORT`、`QA_WEB_PORT` 调整。不要与同库 pytest、演示或其他测试并行。
 
-只读查询另有可选真实验收 `backend/tests/test_knodo_live_lookup.py`。使用含Knodo凭证的专属测试配置，
-设置 `K12_LOOKUP_LIVE_ACCEPTANCE=1` 与 `K12_AI_REGISTRY_SNAPSHOT`（仓库外私有注册表快照）后运行该文件。
-数据库仍必须是本人的受保护测试库；普通检查默认跳过四个学段用例。2026-10-02四学段均已实测，
-普通问答一次、三类查询两次真实调用；最终模型正文与持久化正文一致，卡片目标解析及账号隔离通过。
-上游失败、协议被拒绝或本地回退必须如实记录，不能仅凭SUCCEEDED/两次调用就声称真实解释通过。
-首轮小学低段普通问题曾被模型额外请求查询，空结果触发本地解释回退，该次未计为模型解释通过。
-明确“不查询平台记录”的普通问答及三类查询随后复验通过；三档通过日志与小学低段复验日志分开保留，
-不能把某个指定问法通过理解为所有措辞下模型都不会选择查询。
+资源文件浏览器验收 `frontend/src/e2e/resources.spec.ts` 需显式启用 `K12_RESOURCE_E2E=1`，在登录和上传前校验 `/health/live` 的 `environment=test`；必须选择隔离 API，不能连接开发库创建测试资源。
 
-真实验收包含四学段路由、成功回复后的自动提取、跨会话与跨教师召回、人工更正、遗忘后的上下文、另一账号隔离和旧来源重放抑制。合成消息会在 Knodo 产生远端会话。结果按本次命令输出判断，不能用绑定核验、fixture 或历史结果代替真实调用。
+Knodo live 脚本从所选配置读取 PAT，默认读取该配置的业务库注册表，将经过校验的注册表快照复制到权限 600 的临时文件；所有本地账号、聊天和记忆写入均在所选 `TEST_DATABASE_URL`。
+若业务库没有注册表，可提供 `K12_AI_REGISTRY_SNAPSHOT_INPUT=/绝对路径/registry.json`，内容是 `persisted/revision/data`，文件须由当前用户拥有且权限 600。退出时删除临时副本，不复制学生聊天。
+脚本会清理测试表，必须与同库测试串行。远端会产生合成对话，不能把注册表存在或开关关闭当作真实回复通过。
 
-2026-09-30 已执行完整检查：协议 38 项、后端 443 项、前端 143 项通过；四份 OpenAPI／TypeScript 同步、Ruff、类型检查、构建和 Knodo 包校验通过。默认后端回归跳过 3 项（2 项专用 runner 用例、1 项真实 Knodo 用例）。另行运行真实 Knodo 验收，7 次教师回复与 1 次记忆提取的完整流程通过；合成浏览器回归 26 项通过，覆盖桌面及 320／390 等窄屏场景。Plugin 缺少作者、ZIP 篡改、路径越界、密钥注入及协议篡改反例自检通过。
+三类只读查询的可选真实验收：
 
-这次未重新执行专用 runner live 用例或真实后端的全套浏览器流程，不能将合成 UI 回归算作真实端到端验证。构建仍提示主 JavaScript 包约 1.14 MB（gzip 约 365 KB），后端仍有 Starlette 兼容性弃用警告；未借本次交付升级依赖。
+```bash
+# 所选私有配置需含 Knodo 凭据和隔离测试库；snapshot 是仓库外权限 600 的注册表快照
+APP_ENV=test K12_LOOKUP_LIVE_ACCEPTANCE=1 \
+  K12_AI_REGISTRY_SNAPSHOT=/绝对路径/registry.json \
+  uv run --project backend --locked pytest backend/tests/test_knodo_live_lookup.py -q -s
+```
+
+普通后端回归按条件跳过真实调用。上游失败、协议拒绝、本地解释回退和实际模型解释分别记录；不单凭 `SUCCEEDED` 或调用次数判断通过。教师/记忆验收覆盖四学段、自动提取、跨教师召回、更正、遗忘、另一账号隔离及旧来源抑制，具体通过情况以当次日志为准。
 
 ## AI 配置与个人记忆
 
@@ -234,8 +234,8 @@ runner启停由A1串行协调；它会清理该测试库，不能与其他同库
 默认合并窗口 30 秒、连续聊天最长等待 120 秒；可通过本机配置中的
 `MEMORY_COALESCE_SECONDS`、`MEMORY_MAX_WAIT_SECONDS`、`MEMORY_EXTRACT_TIMEOUT_SECONDS` 调整。
 
-Tutor/Designer 环境变量只用于注册表首次初始化，Tutor 的 Bot／空间变量可以同时留空。已有数据库配置不会被后续启动覆盖；后续改绑使用管理页面。当前旧课堂教师已退役，三位教师、Designer 和内部记忆助手使用数据库绑定。
-新增教师及内部记忆助手的 Knodo 配置见 `docs/integrations/knodo/DEPLOYMENT_GUIDE.md`。
+Tutor/Designer 环境变量只用于注册表首次初始化，Tutor 的 Bot／空间变量可以同时留空。已有数据库配置不会被后续启动覆盖；后续改绑使用管理页面。2026-10-04 本地注册表修订 10，三位教师、Designer 和内部记忆助手共五项启用并配置目标，没有兼容旧教师条目。旧远端助手是否删除及历史对话清理情况未在本轮核验。
+新增教师及内部记忆助手的配置见[Knodo 接入指南](../integrations/knodo/DEPLOYMENT_GUIDE.md)。
 没有绑定真实记忆助手时，任务明确提示待配置，不会伪造成功总结。
 
 管理端新增教师时设置名称、角色、Bot／工作空间、提示词版本，保存后核验并测试协议，再启用和调整学段路由。系统提示词、模型、Plugin 内容及助手个人技能仍在 Knodo 配置；本地能力登记不等于远端已生效。配置步骤见[Knodo 接入指南](../integrations/knodo/DEPLOYMENT_GUIDE.md)。
@@ -249,7 +249,9 @@ Tutor/Designer 环境变量只用于注册表首次初始化，Tutor 的 Bot／�
 
 ## 私有云端开发环境
 
-杭州 ECS `i-bp12dwxd5gl0kxdfvkri` 已配置为开发与验证环境。源码位于云服务器内
+本节记录既有私有云端工作流。2026-10-04 已确认本机 `~/.local/bin/k12-cloud` 脚本及下列子命令仍存在；本轮未连接云端，云端源码、配置、数据库、服务状态及目录内容均待核实。
+
+历史环境为杭州 ECS 开发与验证环境。源码位于云服务器内
 `/opt/k12/current`，保留迁移时的 Git 历史与工作区修改；后续本机改动需要显式同步。
 Python 3.12 和 Node 22 在 Docker 中运行，API 支持源码重载，Vite 支持前端调试。
 网站、API、数据库及 runner 控制服务均只监听服务器回环地址。

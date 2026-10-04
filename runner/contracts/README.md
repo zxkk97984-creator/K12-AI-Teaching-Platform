@@ -12,5 +12,8 @@ trusted score. `SYSTEM_ERROR` and `NOT_VERIFIED` carry a null score rather
 than silently becoming a student zero.
 
 The actual reference/oracle implementation stays on the trusted backend side
-until the isolated runner work in T24 defines the process boundary. These
-schemas are not evidence that a real Docker runner is already available.
+in `backend/app/modules/codelab/trusted.py`; `grading.py` owns the score.
+The implemented runner boundary is `runner/host` plus `runner/container`,
+with an authenticated loopback control service. The public schemas do not
+prove that the runner is currently enabled or that a live test passed. See
+[the runner guide](../../docs/operations/RUNNER_T24.md).

@@ -1,6 +1,6 @@
 # 当前界面的浏览器回归
 
-当前学生端已采用四学段布局。本目录只保留测试入口说明；早期 CareerMate UI 复用清单、
+2026-10-04 按当前测试配置核对。学生端采用四学段布局。本目录只保留测试入口说明；早期 CareerMate UI 复用清单、
 批次日志和旧界面截图已移出工作树，不能作为当前版本的通过证明。
 
 ## 合成接口场景
@@ -11,19 +11,26 @@
 npm run test:e2e:ui --prefix frontend
 ```
 
-`frontend/playwright.ui.config.ts` 自动启动或复用 `127.0.0.1:15173` 的 Vite，
-运行 `ui-reuse.spec.ts`、`codelab-ui.spec.ts` 和 `ai-memory-ui.spec.ts`。接口由测试拦截，未匹配的 API 返回 503；
+`frontend/playwright.ui.config.ts` 默认使用 `127.0.0.1:15173`，可通过 `QA_WEB_PORT` 选择空闲端口。非 CI、非隔离且未指定端口时会复用已有服务；已有 Compose 镜像可能不包含工作区最新源码。建议用独立端口启动本轮 Vite：
+
+```bash
+QA_WEB_PORT=15175 QA_ISOLATED=1 npm run test:e2e:ui --prefix frontend
+```
+
+当前 `testMatch` 包含聊天出题、四学段布局、初中视觉、小学首页、页面组合、CodeLab、AI/记忆、管理工作台、选择控件、路由加载、语音、练习、密度和表单场景；具体文件列表以配置为准，不固定用例总数。接口由测试拦截，未匹配的 API 返回 503；
 不会调用真实 Knodo、runner 或写入开发库。
 
 覆盖四学段导航、首页、聊天与桌宠、资源与绘本、互动内容保存及重试、个人记忆编辑和版本恢复、
 账号切换隔离、设置与头像，以及 CodeLab 题库和工作区。新增场景检查教师配置保存、路由和能力页面、自动记忆更正／遗忘与关闭召回。历史整理、任务取消、远端核验和删除联动的业务行为由后端测试覆盖，不将页面截图当作这些流程的真实通过证据。测试中有窄屏尺寸检查；
-这些结果不等于真实设备、Safari 或后端端到端验收。
+这些场景只有实际执行后才能给出本轮结果，不等于真实设备、Safari 或后端端到端验收。
 
 ## 真实后端场景
 
 `frontend/playwright.config.ts` 用于连接已运行的完整服务。按测试文件准备专用合成账号、
 发布课程、资源及 runner，并显式选择文件运行，避免把 fixture 套件或缺少前提的旧场景一并执行。
 使用隔离测试库，配置方法见[本地开发说明](../../operations/LOCAL_DEV.md)。
+
+管理员专用配置 `frontend/playwright.admin.config.ts` 继承 UI 配置，只运行 `admin-workspace.spec.ts`，使用合成 API；从 `frontend` 目录执行 `npx playwright test --config playwright.admin.config.ts`。
 
 个人记忆的手写文档覆盖位于 `ui-reuse.spec.ts`，自动整理和管理页面位于 `ai-memory-ui.spec.ts`；旧 `growth.spec.ts` 和依赖旧教师／旧布局的 `t13-live.spec.ts` 已退役。后台候选记忆状态机与账号隔离仍由 `backend/tests/test_growth_memory.py` 检查，
 文档接口和 Tutor 注入分别由 `test_memory_documents.py`、`test_free_conversations.py` 检查。
@@ -32,3 +39,5 @@ npm run test:e2e:ui --prefix frontend
 
 报告和截图输出到 `frontend/test-results/`，不提交到 Git。检查结果以当次命令输出为准，
 不把历史实测数量或跳过项写成当前通过。
+
+历史数量和记录索引见[项目报告第 8 节](../../competition/REPORT_DRAFT.md#8-验证结果与演示证据)。本轮文档核对未执行上述浏览器套件；旧课堂场景、截图和视觉断言需结合当前路由及未提交前端修改复验。

@@ -36,3 +36,5 @@ ZIP 是可复现产物：条目顺序、时间戳与压缩级别固定，重复�
 `skill-<name>.zip` 根目录是 `SKILL.md`，用于单独上传 Skill；`plugin-<name>.zip` 包含 `.claude-plugin/plugin.json`、`plugin.yaml` 和 `skills/<name>/`，用于创建或替换完整 Plugin。构建器补齐并校验 `author` 对象，不要混用两种上传入口。
 
 三位教师共享课堂空间的 `k12-teaching-core` 时无需重复个人绑定；空间插件会合并到助手技能中。记忆助手只返回结构化候选，保存、召回、归属和遗忘由本地 PostgreSQL 处理，个人记忆不能上传到共享课堂知识包。新增后端能力通过受控处理器与输入输出契约接入，不加载用户提交的任意脚本。
+
+四学段运行策略在 `backend/app/modules/learning/policy.py`，本目录 `stage-policy.json` 是打包资产的风格参考，默认数量不驱动学生题组上限。当前应用允许 1–20 题，单次 Designer 请求最多 5 题。注册表、空间开关与未核实远端内容的状态见[接入指南](../../docs/integrations/knodo/DEPLOYMENT_GUIDE.md)。
