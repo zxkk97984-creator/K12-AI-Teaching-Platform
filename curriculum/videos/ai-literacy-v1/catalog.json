@@ -1,0 +1,195 @@
+{
+  "schema_version": "k12.video-catalog.v1",
+  "items": [
+    {
+      "file": "01-data-labels.mp4",
+      "sha256": "1e3a929b3895504b939f7e18a316ed49b6acc94caf7455599c3de4ac0db6f2fa",
+      "size_bytes": 3012033,
+      "resource": {
+        "title": "01 先把学习材料准备好——数据与标签",
+        "description": "人工智能通识课 · 第 1 支视频。建议小学 3–4 年级；认识训练数据和标签。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-01-data-labels-primary-lower",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "01-data-labels.mp4",
+      "sha256": "1e3a929b3895504b939f7e18a316ed49b6acc94caf7455599c3de4ac0db6f2fa",
+      "size_bytes": 3012033,
+      "resource": {
+        "title": "01 先把学习材料准备好——数据与标签",
+        "description": "人工智能通识课 · 第 1 支视频。建议小学 3–4 年级；认识训练数据和标签。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-01-data-labels-primary-upper",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "02-recognize-cat.mp4",
+      "sha256": "9031d88b53371f1fc228c7d6b29e2437038789d57162e8e1878715555c6792f6",
+      "size_bytes": 3810460,
+      "resource": {
+        "title": "02 AI 怎样认出一只猫",
+        "description": "人工智能通识课 · 第 2 支视频。建议小学 4–6 年级；认识图像分类。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-02-recognize-cat-primary-upper",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "03-speech-to-text.mp4",
+      "sha256": "b438f8529bdffa14a97ae7eb9fbc3b7b839b525033bf771d23084a4e146d12ea",
+      "size_bytes": 3647272,
+      "resource": {
+        "title": "03 AI 怎样把声音写成字",
+        "description": "人工智能通识课 · 第 3 支视频。建议小学 5–6 年级；认识语音识别。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-03-speech-to-text-primary-upper",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "04-recommendations.mp4",
+      "sha256": "79ca420d29c778fb323f47e577a42474f7e733439165c72c0062705d76a249d3",
+      "size_bytes": 4010247,
+      "resource": {
+        "title": "04 为什么总给我推荐这些——推荐系统",
+        "description": "人工智能通识课 · 第 4 支视频。适合初中；认识推荐系统。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-04-recommendations-junior",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "05-fact-checking.mp4",
+      "sha256": "ee078a8939138a8c54347e129c1e316571b3fc92d118c3b34965d8a0339b12fc",
+      "size_bytes": 3723579,
+      "resource": {
+        "title": "05 AI 为什么会一本正经地说错——事实核查",
+        "description": "人工智能通识课 · 第 5 支视频。适合初中；认识生成内容的错误与事实核查。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-05-fact-checking-junior",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "06-data-coverage.mp4",
+      "sha256": "82e6fac304c20bea7532c598892214d267395689589bafd0a39fd74fe371e853",
+      "size_bytes": 3358697,
+      "resource": {
+        "title": "06 训练数据少了谁——数据偏差与分组检验",
+        "description": "人工智能通识课 · 第 6 支视频。适合初中；认识训练数据覆盖、数据偏差和分组检验。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-06-data-coverage-junior",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "07-gradient-descent.mp4",
+      "sha256": "01ee76e10a8cb71b6f1723ffa1414cd9c67453ae7f524d1e6458c6c5be1b7a31",
+      "size_bytes": 3103382,
+      "resource": {
+        "title": "07 参数怎样一步步改好——梯度下降",
+        "description": "人工智能通识课 · 第 7 支视频。适合高中；认识参数优化和梯度下降。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-07-gradient-descent-senior",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "08-overfitting.mp4",
+      "sha256": "429a42732e903be8d6d088b54a4fb66a6085f9d7f16845d8588d967e75447f9e",
+      "size_bytes": 3337236,
+      "resource": {
+        "title": "08 为什么训练成绩好，考试却可能差——过拟合",
+        "description": "人工智能通识课 · 第 8 支视频。适合高中；认识过拟合与泛化。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-08-overfitting-senior",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "09-precision-recall.mp4",
+      "sha256": "74f2aee7783f82b851cb67d4c6eb921473245bae8ddb95ebb86aac7b8b78be4d",
+      "size_bytes": 4146493,
+      "resource": {
+        "title": "09 准确率够用吗——精确率与召回率",
+        "description": "人工智能通识课 · 第 9 支视频。适合高中；比较准确率、精确率和召回率。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频，按用户给定分类图登记；建议年级用于教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-09-precision-recall-senior",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    }
+  ]
+}
