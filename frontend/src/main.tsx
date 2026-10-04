@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { pages } from "./app/routing/pages";
 const {
-  Home, LoginPage, OnboardingPage, SettingsPage, WorkbenchPage, CourseListPage, CourseDetailPage,
+  Home, WelcomePage, LoginPage, OnboardingPage, SettingsPage, WorkbenchPage, CourseListPage, CourseDetailPage,
   ChapterReaderPage, ConversationRoutePage, LessonPage, StagePracticePage, HistoryPage, GrowthPage, NextStepPage,
   ResourceDetailPage, AnimationPage, AdminResourcesPage, AdminAIPage, AdminAuthoringPage, StudyPage,
   PicturebookPage, ResourceLibraryPage, InteractiveCatalogPage, InteractivePlayerPage, AdminInteractivePage,
@@ -19,6 +19,7 @@ import { navigate } from "./features/identity/session";
 
 function Page() {
   const { pathname: path, search } = useLocation();
+  if (path === "/" || path === "/about") return <WelcomePage />;
   if (path.startsWith("/login")) return <LoginPage />;
   if (path.startsWith("/onboarding")) return <OnboardingPage />;
   if (path.startsWith("/settings")) return <SettingsPage />;
@@ -50,7 +51,7 @@ function Page() {
   if (path === "/courses") return <CourseListPage />;
   if (path.startsWith("/courses/")) return <CourseDetailPage />;
   if (path.startsWith("/courses")) return <CourseListPage />;
-  if (path === "/" || path === "/home")
+  if (path === "/home")
     return <Navigate to="/workbench" replace />;
   if (path === "/admin") return <Navigate to="/admin/resources" replace />;
   if (path === "/status") return <Home />;
@@ -75,7 +76,7 @@ function App() {
   return (
     <>
       <NavigationBridge />
-      {location.pathname === "/login" || location.pathname === "/status" ? (
+      {["/", "/about", "/login", "/status"].includes(location.pathname) || location.pathname.startsWith("/login/") ? (
         page
       ) : (
         <AppLayout>{page}</AppLayout>
@@ -90,7 +91,7 @@ function App() {
 // entries.  Page remains the compatibility dispatcher for legacy paths and
 // query-driven variants; unknown paths still reach its honest 404 state.
 const ROUTE_PATHS = [
-  "/", "/home", "/login", "/onboarding", "/conversations", "/study", "/study/lesson",
+  "/", "/about", "/home", "/login", "/onboarding", "/conversations", "/study", "/study/lesson",
   "/resources", "/resources/:resourceId", "/courses", "/courses/:courseId", "/chapters/:chapterId",
   "/books/:bookSlug", "/picturebooks", "/picturebooks/:storyId",
   "/practice", "/practice/sessions/:quizId", "/history", "/code", "/growth", "/settings", "/workbench",

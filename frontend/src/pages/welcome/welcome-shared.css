@@ -1,0 +1,34 @@
+.welcome-surface {
+  --welcome-ink: #293545;
+  --welcome-muted: #606665;
+  --welcome-bg: #faf8f3;
+  --welcome-paper: #f5edd9;
+  --welcome-line: #e6e0d5;
+  --welcome-line-dark: #bbb5a7;
+  --welcome-gold: #f4cc71;
+  --welcome-gold-ink: #805c20;
+  --welcome-blue: #6890b8;
+  --welcome-blue-soft: #e8f0f7;
+  --welcome-mint: #afcdb9;
+  min-height: 100dvh;
+  background: var(--welcome-bg);
+  color: var(--welcome-ink);
+}
+.welcome-surface :is(h1,h2,h3) { color: var(--welcome-ink); }
+.welcome-surface :is(a,button,input):focus-visible { outline: 2px solid #245f98; outline-offset: 4px; }
+.welcome-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--welcome-ink); text-decoration: none; flex-shrink: 0; }
+.welcome-brand span { display: grid; gap: 0; }
+.welcome-brand strong { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
+.welcome-brand small { font-size: 11px; color: var(--welcome-muted); }
+.welcome-button { display: inline-flex; min-height: 48px; justify-content: center; align-items: center; gap: 24px; padding: 12px 22px; border: 1px solid var(--welcome-ink); border-radius: 10px; background: var(--welcome-ink); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; transition: background .2s, transform .2s, box-shadow .2s; }
+.welcome-button:hover { background: #3a4859; transform: translateY(-2px); box-shadow: 0 6px 16px #29354518; }
+.welcome-button svg { width: 19px; height: 19px; }
+.welcome-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--welcome-gold-ink); font-size: 13px; font-weight: 600; letter-spacing: .06em; }
+.welcome-kicker::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+.welcome-art { display: block; width: 100%; height: auto; }
+.welcome-art-book { animation: welcome-float 7s ease-in-out infinite; }
+.welcome-art-orbit { animation: welcome-float 9s ease-in-out infinite reverse; }
+@keyframes welcome-float { 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-surface *, .welcome-surface *::before, .welcome-surface *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
