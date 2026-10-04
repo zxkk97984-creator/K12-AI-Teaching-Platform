@@ -1,151 +1,164 @@
 import { PageHeading } from "../../app/layout/pageChrome";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAccount } from "../identity/AccountContext";
 import { openCompanion } from "../companion/openCompanion";
-import { studyBooks } from "../books/catalog";
-import { listInteractive, type InteractiveItem } from "../interactive/api";
-import { learningForm } from "./presentation";
-import {
-  addBookmark, getStudentContent, isStudentFacingLearningItem, listCatalog,
-  removeBookmark, type LearningItem, type StudentPicturebook,
-} from "../study/api";
+import { addBookmark, listLibrary, removeBookmark, type LibraryCategory, type LibraryItem } from "../study/api";
+import { LIBRARY_STAGES } from "../study/libraryNavigation";
 import "./resource-library.css";
 
-type Filter = "ALL" | "BOOK" | "PICTUREBOOK" | LearningItem["kind"];
-const labels: Record<Filter, string> = {
-  ALL: "全部", BOOK: "专题教材", PICTUREBOOK: "绘本", COURSE: "课程讲义",
-  RESOURCE: "教学资料", ANIMATION: "动画讲解",
-};
+type Filter = "ALL" | LibraryCategory;
+const categories: Array<[Filter, string]> = [
+  ["ALL", "全部"], ["TEXTBOOK", "教材"], ["PICTUREBOOK", "绘本"], ["COURSE", "课程讲义"],
+  ["ANIMATION", "动画讲解"], ["EXPERIMENT", "互动实验"], ["GAME", "趣味小游戏"], ["DOCUMENT", "文档课件"],
+];
+const labels = Object.fromEntries(categories) as Record<Filter, string>;
 
-function BookCover({ label, tone = "book", playable = false }: { label: string; tone?: string; playable?: boolean }) {
+function BookCover({ label, tone, playable }: { label: string; tone: string; playable: boolean }) {
   return <div className="library-cover" data-tone={tone} aria-hidden="true">
     <svg viewBox="0 0 32 32" fill="none">{playable ? <><rect x="4" y="5" width="24" height="20" rx="3" stroke="currentColor" strokeWidth="1.5" /><path d="m13 10 8 5-8 5Z" fill="currentColor" /></> : <path d="M5 6h15a5 5 0 0 1 5 5v17H10a5 5 0 0 1-5-5V6Zm0 16h20M10 6v16M14 12h7M14 16h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />}</svg>
     <span>{label}</span>
   </div>;
 }
 
-function LibrarySection({ title, count, children, rows = false }: {
-  title: string; count: number; children: ReactNode; rows?: boolean;
-}) {
+function LibrarySection({ title, count, children, rows }: { title: string; count: number; children: ReactNode; rows: boolean }) {
   if (!count) return null;
   return <section className="library-section" aria-label={title}>
-    <header className="library-section-heading"><div><h2>{title}</h2></div><span>{count} 项</span></header>
+    <header className="library-section-heading"><h2>{title}</h2><span>{count} 项</span></header>
     <div className={rows ? "library-material-list" : "library-book-grid"}>{children}</div>
   </section>;
 }
 
 export function ResourceLibraryPage() {
   const account = useAccount();
-  const stage = account?.profile?.stage;
   const userId = account?.user.id;
-  const [items, setItems] = useState<LearningItem[]>([]);
-  const [interactive, setInteractive] = useState<InteractiveItem[]>([]);
-  const [picturebooks, setPicturebooks] = useState<StudentPicturebook[]>([]);
-  const [query, setQuery] = useState("");
-  const [applied, setApplied] = useState("");
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const [showExamples, setShowExamples] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const applied = params.get("q")?.trim() ?? "";
+  const filterValue = params.get("category") ?? (params.get("type") === "course" ? "COURSE" : null);
+  const filter = categories.some(([value]) => value === filterValue) ? filterValue as Filter : "ALL";
+  const stageValue = params.get("stage");
+  const stage = LIBRARY_STAGES.some(([value]) => value === stageValue) ? stageValue! : "";
+  const showExamples = params.get("include_examples") === "true";
+  const returnTo = `/resources${params.size ? `?${params}` : ""}`;
+  const [query, setQuery] = useState(applied);
+  const [items, setItems] = useState<LibraryItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const [bookmarkError, setBookmarkError] = useState("");
   const [busyBookmark, setBusyBookmark] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const contextKey = `${userId}:${applied}:${filter}:${stage}:${showExamples}`;
+  const [catalogContext, setCatalogContext] = useState("");
+  const moreController = useRef<AbortController | null>(null);
+  const requestGeneration = useRef(0);
+  // A return to the same account/filter is a new visit. Invalidate before
+  // passive effects so an earlier visit cannot update its data or busy state.
+  useLayoutEffect(() => {
+    requestGeneration.current += 1;
+    return () => { requestGeneration.current += 1; };
+  }, [contextKey, refresh]);
+  const displayedItems = catalogContext === contextKey ? items : [];
+  const reading = loading || catalogContext !== contextKey;
+  useEffect(() => setQuery(applied), [applied]);
+
+  function updateFilters(values: { q?: string; category?: Filter; stage?: string; includeExamples?: boolean }) {
+    const next = new URLSearchParams(params);
+    if (next.get("type") === "course" && !next.has("category")) next.set("category", "COURSE");
+    for (const [key, value] of Object.entries(values)) {
+      const name = key === "includeExamples" ? "include_examples" : key;
+      if (!value || value === "ALL") next.delete(name); else next.set(name, String(value));
+    }
+    next.delete("type");
+    setParams(next);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
+    const generation = requestGeneration.current;
     let active = true;
-    setLoading(true); setError(""); setItems([]); setPicturebooks([]); setInteractive([]);
-    void Promise.all([
-      listCatalog({ q: applied, limit: 100 }, controller.signal),
-      getStudentContent(controller.signal),
-      // A missing supplementary catalogue must not hide documents or books.
-      listInteractive(undefined, undefined, controller.signal).catch(() => null),
-    ]).then(([catalog, content, activities]) => {
-      if (!active || content.stage !== stage) return;
-      setItems(catalog.items.filter(isStudentFacingLearningItem));
-      setPicturebooks(content.picturebooks);
-      if (activities?.stage === stage) setInteractive(activities.items.filter(item => item.stage === stage));
-    }).catch((caught: unknown) => {
-      if (active && !controller.signal.aborted) setError(caught instanceof Error ? caught.message : "资料库暂时无法读取");
-    }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; controller.abort(); };
-  }, [stage, userId, applied, refresh]);
+    const current = () => active && requestGeneration.current === generation;
+    moreController.current?.abort();
+    setLoading(true); setLoadingMore(false); setError(""); setBookmarkError(""); setBusyBookmark(""); setItems([]); setTotal(0); setOffset(0);
+    void listLibrary({ q: applied, category: filter === "ALL" ? undefined : filter, stage: stage || undefined, includeExamples: showExamples }, controller.signal)
+      .then((catalog) => {
+        if (!current()) return;
+        setCatalogContext(contextKey); setItems(catalog.items); setTotal(catalog.total); setOffset(catalog.offset + catalog.items.length);
+      }).catch((caught: unknown) => {
+        if (current() && !controller.signal.aborted) { setCatalogContext(contextKey); setError(caught instanceof Error ? caught.message : "教学资料暂时无法读取"); }
+      }).finally(() => { if (current()) setLoading(false); });
+    return () => { active = false; controller.abort(); moreController.current?.abort(); };
+  }, [userId, applied, filter, stage, showExamples, refresh]);
 
-  const matches = (text: string) => text.toLocaleLowerCase().includes(applied.toLocaleLowerCase());
-  const books = (filter === "ALL" || filter === "BOOK") ? studyBooks.filter((book) =>
-    (stage === "SENIOR" || (stage === "JUNIOR" && book.slug === "python3")) &&
-    matches(`${book.title} ${book.description} ${book.topic}`),
-  ) : [];
-  const stories = (filter === "ALL" || filter === "PICTUREBOOK") ? picturebooks.filter((book) =>
-    matches(`${book.title} ${book.subtitle} ${book.topic}`),
-  ) : [];
-  const interactiveById = useMemo(() => new Map(interactive.map(item => [item.id, item])), [interactive]);
-  const isAnimation = (item: LearningItem) => item.kind === "ANIMATION" || item.kind === "RESOURCE" && item.resource_type === "INTERACTIVE" && interactiveById.get(item.id)?.purpose === "LESSON";
-  const filtered = items.filter((item) => filter === "ALL" || (filter === "BOOK" ? item.is_textbook : filter === "ANIMATION" ? isAnimation(item) : item.kind === filter && !item.is_textbook));
-  const unavailable = filtered.filter((item) => item.available === false);
-  const teaching = filtered.filter((item) => !item.is_test_fixture && item.available !== false);
-  const examples = filtered.filter((item) => item.is_test_fixture && item.available !== false);
-  const textbooks = teaching.filter((item) => item.is_textbook);
-  const courses = teaching.filter((item) => item.kind === "COURSE" && !item.is_textbook);
-  const materials = teaching.filter((item) => item.kind !== "COURSE");
-  const count = books.length + stories.length + teaching.length + (showExamples ? examples.length : 0);
-  const heading = stage === "PRIMARY_LOWER" ? "绘本书库" : stage === "JUNIOR" ? "学科资料" : stage === "SENIOR" ? "专题资料" : "学习书库";
-
-  async function toggle(item: LearningItem) {
-    const key = `${item.kind}:${item.id}`;
-    if (busyBookmark) return;
-    setBusyBookmark(key); setError("");
+  async function loadMore() {
+    if (loadingMore) return;
+    const generation = requestGeneration.current;
+    const controller = new AbortController(); moreController.current = controller;
+    setLoadingMore(true); setError("");
     try {
-      if (item.is_bookmarked) await removeBookmark(item.kind, item.id);
-      else await addBookmark(item.kind, item.id);
-      setItems((rows) => rows.map((row) => row.id === item.id && row.kind === item.kind ? { ...row, is_bookmarked: !item.is_bookmarked } : row));
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "收藏状态未保存"); }
-    finally { setBusyBookmark(""); }
+      const catalog = await listLibrary({ q: applied, category: filter === "ALL" ? undefined : filter, stage: stage || undefined, offset, includeExamples: showExamples }, controller.signal);
+      if (requestGeneration.current !== generation) return;
+      setItems((rows) => [...rows, ...catalog.items]); setTotal(catalog.total); setOffset(catalog.offset + catalog.items.length);
+    } catch (caught) { if (requestGeneration.current === generation) setError(caught instanceof Error ? caught.message : "更多资料暂时无法读取"); }
+    finally { if (requestGeneration.current === generation) setLoadingMore(false); }
   }
 
-  function itemCard(item: LearningItem) {
-    const form = learningForm(item, interactiveById.get(item.id));
-    return <article className="library-book-card" key={`${item.kind}:${item.id}`}>
-      <a className="library-cover-link" href={form.href} aria-label={`打开${form.label}：${item.title}`}><BookCover label={form.cover} tone={item.is_test_fixture ? "example" : form.tone} playable={form.playable} /></a>
+  async function toggle(item: LibraryItem) {
+    if (busyBookmark || !item.can_bookmark || !["RESOURCE", "COURSE", "ANIMATION"].includes(item.kind)) return;
+    const kind = item.kind as "RESOURCE" | "COURSE" | "ANIMATION";
+    const generation = requestGeneration.current;
+    setBusyBookmark(`${kind}:${item.id}`); setBookmarkError("");
+    try {
+      if (item.is_bookmarked) await removeBookmark(kind, item.id, "library");
+      else await addBookmark(kind, item.id, "library");
+      if (requestGeneration.current === generation) setItems((rows) => rows.map((row) => row.id === item.id && row.kind === kind ? { ...row, is_bookmarked: !item.is_bookmarked } : row));
+    } catch (caught) { if (requestGeneration.current === generation) setBookmarkError(caught instanceof Error ? caught.message : "收藏状态未保存"); }
+    finally { if (requestGeneration.current === generation) setBusyBookmark(""); }
+  }
+
+  function itemCard(item: LibraryItem) {
+    const url = new URL(item.route, window.location.origin);
+    url.searchParams.set("returnTo", returnTo);
+    const href = `${url.pathname}${url.search}${url.hash}`;
+    const label = labels[item.category];
+    const stages = item.recommended_stages ?? [];
+    const playable = ["ANIMATION", "EXPERIMENT", "GAME"].includes(item.category);
+    const action = item.category === "ANIMATION" ? "打开讲解" : item.category === "EXPERIMENT" ? "打开实验" : item.category === "GAME" ? "开始体验" : item.category === "DOCUMENT" ? "打开资料" : "开始阅读";
+    return <article className={`library-book-card${item.cover ? " library-picturebook" : ""}`} key={`${item.kind}:${item.id}`}>
+      <a className="library-cover-link" href={href} aria-label={`打开${label}：${item.title}`}>{item.cover ? <img src={item.cover} alt={`${item.title}插图`} /> : <BookCover label={label} tone={playable ? "animation" : item.category === "COURSE" || item.category === "DOCUMENT" ? "course" : "book"} playable={playable} />}</a>
       <div className="library-book-copy">
-        <p className="library-item-meta"><span className="library-format-tag" data-format={form.label}>{form.label}</span>{item.is_test_fixture ? " · 合成演示" : ""}{item.chapter_count != null ? ` · ${item.chapter_count} 个可读章节` : ""}{item.body_han_chars ? ` · 正文 ${(item.body_han_chars / 10000).toFixed(1)} 万字` : ""}</p>
-        <h3><a href={form.href}>{item.title}</a></h3><p className="library-book-description" title={item.description}>{item.description}</p>
-        {item.is_textbook ? <p className="library-book-provenance">AI 辅助原创 · 未经人工教学审校</p> : null}
-        {item.available === false ? <p className="library-unavailable">{item.unavailable_reason || "内容暂不可用"}</p> : null}
-        <div className="library-card-actions">
-          <a href={form.href}>{form.action}<span aria-hidden="true"> →</span></a>
-          <button type="button" aria-label={`${item.is_bookmarked ? "取消收藏" : "收藏"}${item.title}`} aria-pressed={Boolean(item.is_bookmarked)} disabled={busyBookmark === `${item.kind}:${item.id}`} onClick={() => void toggle(item)}>{item.is_bookmarked ? "已收藏" : "收藏"}</button>
-        </div>
+        <p className="library-item-meta"><span className="library-format-tag" data-format={label}>{item.format}</span>{item.is_test_fixture ? " · 示例内容" : ""}{item.chapter_count != null ? ` · ${item.chapter_count} 个可读章节` : ""}{item.body_han_chars ? ` · 正文 ${(item.body_han_chars / 10000).toFixed(1)} 万字` : ""}</p>
+        <h3><a href={href}>{item.title}</a></h3><p className="library-book-description" title={item.description}>{item.description}</p>
+        <p className="library-stage-tags">适用：{stages.length ? stages.map((value) => LIBRARY_STAGES.find(([stageId]) => stageId === value)?.[1] ?? value).join("、") : "全部学段"}</p>
+        {item.content_notice ? <p className="library-book-provenance">{item.content_notice}</p> : null}
+        <div className="library-card-actions"><a href={href}>{action}<span aria-hidden="true"> →</span></a>{item.can_bookmark ? <button type="button" aria-label={`${item.is_bookmarked ? "取消收藏" : "收藏"}${item.title}`} aria-pressed={item.is_bookmarked} disabled={busyBookmark === `${item.kind}:${item.id}`} onClick={() => void toggle(item)}>{item.is_bookmarked ? "已收藏" : "收藏"}</button> : null}</div>
       </div>
     </article>;
   }
 
   return <main className="od-library" data-testid="resource-center">
-    <PageHeading title={heading} />
+    <PageHeading title="教学资料" />
     <div className="od-library-tools">
-      <div className="library-search-line"><form role="search" onSubmit={(event) => { event.preventDefault(); setApplied(query.trim()); }}>
-        <label><span className="library-search-label">搜索学习内容</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索书名、课程或知识点" /></label>
-        <button type="submit" disabled={loading}>搜索</button>
-      </form><button type="button" onClick={() => openCompanion({ page_type: "library", visible_section: heading, activity_type: "search", suggestedQuestion: "请帮我找适合当前学段的学习内容。" })}>问问老师</button></div>
-      <div className="library-filter-line"><div className="od-library-filters" role="group" aria-label="内容类型">{(Object.keys(labels) as Filter[]).filter((kind) => (kind !== "PICTUREBOOK" || picturebooks.length > 0) && (kind !== "BOOK" || Boolean(stage))).map((kind) => <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>{labels[kind]}</button>)}</div>
-        <label className="library-example-switch"><input type="checkbox" checked={showExamples} onChange={(event) => setShowExamples(event.target.checked)} />显示演示内容</label><div className="library-results-meta" aria-live="polite">{loading ? "正在读取当前学段内容…" : `共 ${count} 项${applied ? ` · 搜索“${applied}”` : ""}`}{!loading && !showExamples && examples.length ? <span>另有 {examples.length} 项演示内容已收起</span> : null}</div>
+      <div className="library-search-line"><form role="search" onSubmit={(event) => { event.preventDefault(); updateFilters({ q: query.trim() }); }}>
+        <label><span className="library-search-label">搜索教学资料</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索书名、课程或知识点" /></label>
+        <label className="library-stage-filter"><span>适用学段</span><select value={stage} onChange={(event) => updateFilters({ stage: event.target.value })}><option value="">全部学段</option>{LIBRARY_STAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <button type="submit" disabled={reading}>搜索</button>
+      </form><button type="button" onClick={() => openCompanion({ page_type: "library", visible_section: "教学资料", activity_type: "search", suggestedQuestion: "请帮我查找想学习的教学资料。" })}>问问老师</button></div>
+      <div className="library-filter-line"><div className="od-library-filters" role="group" aria-label="内容类型">{categories.map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => updateFilters({ category: value })}>{label}</button>)}</div>
+        <label className="library-example-switch"><input type="checkbox" checked={showExamples} onChange={(event) => updateFilters({ includeExamples: event.target.checked })} />显示演示内容</label><div className="library-results-meta" aria-live="polite">{reading ? "正在读取教学资料…" : `共 ${total} 项${applied ? ` · 搜索“${applied}”` : ""}`}</div>
       </div>
+      {(applied || filter !== "ALL" || stage) ? <button type="button" className="library-clear-filters" onClick={() => { setQuery(""); setParams({}); }}>清除筛选</button> : null}
     </div>
-
-    {!loading && unavailable.length ? <p className="content-note">另有 {unavailable.length} 项资料暂不可用，已从书架收起。</p> : null}
-    {loading ? <p role="status">正在整理书架…</p> : null}
-    {error ? <div role="alert" className="od-library-error">{error} <button type="button" onClick={() => setRefresh((n) => n + 1)}>重试</button></div> : null}
-    {!loading && !error && count === 0 ? <div className="od-library-empty"><h2>没有找到匹配内容</h2><p>试试更短的关键词，或查看其他内容类型。</p><button type="button" onClick={() => { setQuery(""); setApplied(""); setFilter("ALL"); }}>清除筛选</button></div> : null}
-    {!loading ? <>
-      <LibrarySection title="专题教材" count={textbooks.length + books.length}>
-        {textbooks.map(itemCard)}
-        {books.map((book) => <article className="library-book-card" key={book.slug}><BookCover label={book.topic} /><div className="library-book-copy"><p className="library-item-meta">内置教材 · {book.chapters.length} 章 · {book.level}</p><h3><a href={`/books/${book.slug}`}>{book.title}</a></h3><p>{book.description}</p><div className="library-card-actions"><a href={`/books/${book.slug}`}>开始阅读<span aria-hidden="true"> →</span></a></div></div></article>)}
-      </LibrarySection>
-      <LibrarySection title="故事阅读" count={stories.length}>
-        {stories.map((book) => <article className="library-book-card library-picturebook" key={book.id}><img src={book.image} alt={`${book.title}插图`} /><div className="library-book-copy"><p className="library-item-meta">绘本 · 原创示例故事</p><h3><a href={`/picturebooks/${book.id}`}>{book.title}</a></h3><p>{book.subtitle}</p><div className="library-card-actions"><a href={`/picturebooks/${book.id}`}>开始阅读<span aria-hidden="true"> →</span></a></div></div></article>)}
-      </LibrarySection>
-      <LibrarySection title="课程讲义" count={courses.length}>{courses.map(itemCard)}</LibrarySection>
-      <LibrarySection title="教学资料与讲解" count={materials.length} rows>{materials.map(itemCard)}</LibrarySection>
-      {showExamples ? <LibrarySection title="演示内容" count={examples.length}>{examples.map(itemCard)}</LibrarySection> : null}
-    </> : null}
+    {reading ? <p role="status">正在整理资料…</p> : null}
+    {error ? <div role="alert" className="od-library-error">{error} <button type="button" onClick={() => items.length ? void loadMore() : setRefresh((value) => value + 1)}>重试</button></div> : null}
+    {bookmarkError ? <p role="alert" className="od-library-error">{bookmarkError}</p> : null}
+    {!reading && !error && total === 0 ? <div className="od-library-empty"><h2>没有找到匹配内容</h2><p>试试更短的关键词，或选择其他分类、学段。</p><button type="button" onClick={() => { setQuery(""); setParams({}); }}>清除筛选</button></div> : null}
+    {!reading ? categories.filter(([value]) => value !== "ALL").map(([value, label]) => {
+      const rows = displayedItems.filter((item) => item.category === value);
+      return <LibrarySection key={value} title={label} count={rows.length} rows={["ANIMATION", "EXPERIMENT", "GAME", "DOCUMENT"].includes(value)}>{rows.map(itemCard)}</LibrarySection>;
+    }) : null}
+    {!reading && offset < total ? <div className="library-load-more"><button type="button" className="secondary" disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? "正在读取…" : `加载更多（已显示 ${displayedItems.length} / ${total} 项）`}</button></div> : null}
   </main>;
 }

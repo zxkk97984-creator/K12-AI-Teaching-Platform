@@ -10,9 +10,9 @@
   gap: 10px;
   margin: 16px 0;
   padding: 16px;
-  border: 1px solid #e7e7e5;
+  border: 1px solid var(--visual-line, #e7e7e5);
   border-radius: 12px;
-  background: #fff;
+  background: var(--visual-surface, #fff);
 }
 
 .animation-picker label {
@@ -32,7 +32,7 @@
 .animation-summary,
 .animation-precondition {
   font-size: 0.9rem;
-  color: #25272a;
+  color: var(--visual-ink, #25272a);
 }
 
 .animation-notice {
@@ -54,9 +54,9 @@
 .animation-player {
   margin-top: 16px;
   padding: 16px;
-  border: 1px solid #e7e7e5;
+  border: 1px solid var(--visual-line, #e7e7e5);
   border-radius: 12px;
-  background: #fff;
+  background: var(--visual-surface, #fff);
 }
 
 .animation-cells {
@@ -72,7 +72,7 @@
   min-width: 48px;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #d7d8d5;
+  border: 1px solid var(--visual-line, #d7d8d5);
   background: #fafafa;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -106,7 +106,7 @@
 .animation-range,
 .animation-invariant {
   font-size: 0.88rem;
-  color: #25272a;
+  color: var(--visual-ink, #25272a);
 }
 
 .animation-narration {
@@ -118,7 +118,7 @@
 .animation-text-alternative {
   margin-top: 8px;
   font-size: 0.9rem;
-  color: #25272a;
+  color: var(--visual-ink, #25272a);
 }
 
 .animation-controls {
@@ -161,7 +161,7 @@
     flex: 1 1 40%;
   }
 }
-.guided-animation { display:grid; gap:18px; padding:24px; margin-bottom:28px; border:1px solid var(--student-line,#e2e2df); border-radius:12px; background:#fff; }
+.guided-animation { display:grid; gap:18px; padding:24px; margin-bottom:28px; border:1px solid var(--student-line,#e2e2df); border-radius:12px; background:var(--visual-surface, #fff); }
 .guided-animation-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
 .guided-animation-heading span,.guided-animation-copy>span { color:var(--student-muted,#575b60); font-size:14px; }
 .guided-animation-heading h2 { margin:6px 0 0; font-size:24px; }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { AccessScope } from "../study/libraryNavigation";
 import { ApiError } from "../identity/api";
 import { getChapter, getReadingState, postPageContext, postReadingEvent } from "./api";
 import type { ChapterDetailDTO, ReadingEventRequest, ReadingStateDTO } from "./types";
@@ -39,7 +40,7 @@ function errorState(reason: unknown): ReaderState {
  * page context server-validated. Behaviour events are best-effort: a failed
  * event must never break reading, and no event records mastery.
  */
-export function useReader(chapterId: string, requestedRevision?: number) {
+export function useReader(chapterId: string, requestedRevision?: number, scope?: AccessScope, stage?: string) {
   const [state, setState] = useState<ReaderState>({ kind: "loading" });
   const [resume, setResume] = useState<ReadingStateDTO | null>(null);
   const [context, setContext] = useState<PageContextView | null>(null);
@@ -56,7 +57,7 @@ export function useReader(chapterId: string, requestedRevision?: number) {
 
   // Leaving or switching a chapter must never keep the previous selection.
   useEffect(() => {
-    const key = `${chapterId}:${requestedRevision ?? "latest"}`;
+    const key = `${chapterId}:${requestedRevision ?? "latest"}:${scope ?? "stage"}:${stage ?? ""}`;
     if (visitKey.current === key) return;
     visitKey.current = key;
     visitId.current = newEventId(`visit-${chapterId.replace(/-/g, "").slice(0, 8)}`);
@@ -69,22 +70,22 @@ export function useReader(chapterId: string, requestedRevision?: number) {
     positionSequence.current = 0;
     if (positionTimer.current !== null) window.clearTimeout(positionTimer.current);
     positionTimer.current = null;
-  }, [chapterId, requestedRevision]);
+  }, [chapterId, requestedRevision, scope, stage]);
 
   const sendEvent = useCallback(async (payload: ReadingEventRequest) => {
     try {
-      await postReadingEvent(payload);
+      await postReadingEvent(payload, scope);
     } catch {
       /* behaviour records are best effort */
     }
-  }, []);
+  }, [scope]);
 
   useEffect(() => {
     let active = true;
     setState({ kind: "loading" });
     Promise.all([
-      getChapter(chapterId, requestedRevision),
-      getReadingState(chapterId, requestedRevision).catch(() => null),
+      getChapter(chapterId, requestedRevision, scope, stage),
+      getReadingState(chapterId, requestedRevision, scope, stage).catch(() => null),
     ])
       .then(([chapter, readingState]) => {
         if (!active) return;
@@ -106,7 +107,7 @@ export function useReader(chapterId: string, requestedRevision?: number) {
     return () => {
       active = false;
     };
-  }, [chapterId, requestedRevision, sendEvent]);
+  }, [chapterId, requestedRevision, scope, stage, sendEvent]);
 
   const selectText = useCallback(
     async (blockId: string | null, rawText: string) => {
@@ -119,7 +120,7 @@ export function useReader(chapterId: string, requestedRevision?: number) {
           revision: chapter.revision,
           block_id: blockId,
           selected_text: rawText,
-        });
+        }, scope);
         setContext({
           sourceId: validated.source_id,
           revision: validated.revision,
@@ -149,7 +150,7 @@ export function useReader(chapterId: string, requestedRevision?: number) {
         setContextError(reason instanceof Error ? reason.message : "选中文字校验失败");
       }
     },
-    [sendEvent],
+    [sendEvent, scope],
   );
 
   const clearContext = useCallback(() => {
@@ -182,7 +183,7 @@ export function useReader(chapterId: string, requestedRevision?: number) {
         });
       }, 250);
     },
-    [sendEvent],
+    [sendEvent, scope],
   );
 
   return { state, resume, context, contextError, selectText, clearContext, recordPosition };

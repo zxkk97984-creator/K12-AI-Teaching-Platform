@@ -1,3 +1,4 @@
+import { libraryReturn } from "../../features/study/libraryNavigation";
 import { PageHeading } from "../../app/layout/pageChrome";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -80,7 +81,8 @@ export function AdminInteractivePage() {
     Awaited<ReturnType<typeof adminListInteractiveOverview>>["items"]
   >([]);
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedId = searchParams.get("resource") ?? "";
+  const previewResource = searchParams.get("preview");
+  const selectedId = searchParams.get("resource") ?? previewResource ?? "";
   const [resource, setResource] = useState<ResourceSummary | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -226,6 +228,18 @@ export function AdminInteractivePage() {
       active = false;
     };
   }, [selectedId, versionAttempt]);
+  useEffect(() => {
+    if (previewResource !== selectedId || !activeId) return;
+    let active = true;
+    setSelectedVersion(activeId);
+    void adminPreviewInteractive(selectedId, activeId).then((result) => {
+      if (active) {
+        instanceId.current = crypto.randomUUID(); setPreviewEvents([]);
+        setPreview({ html: result.document_html, manifest: result.manifest, revisionId: result.revision_id });
+      }
+    }).catch((caught) => { if (active) setError(message(caught)); });
+    return () => { active = false; };
+  }, [previewResource, selectedId, activeId]);
   useEffect(() => {
     setManifestText(version ? JSON.stringify(version.manifest, null, 2) : "");
   }, [version?.id, JSON.stringify(version?.manifest)]);
@@ -455,7 +469,7 @@ export function AdminInteractivePage() {
             : "";
   return (
     <main className="admin-interactive">
-      <PageHeading title="互动内容">
+      <PageHeading title="互动内容">{previewResource ? <a href={libraryReturn()}>← 返回教学资料</a> : null}
 
         <div className="admin-header-actions">
           <span className="admin-page-count">

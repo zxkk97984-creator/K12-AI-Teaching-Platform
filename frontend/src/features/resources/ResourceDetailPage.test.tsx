@@ -13,7 +13,7 @@ describe("resource player return navigation", () => {
   it.each([
     ["animations", "动画讲解", "/animations"],
     ["activities", "动画与实验", "/activities"],
-    ["https://untrusted.example", "资源中心", "/resources"],
+    ["https://untrusted.example", "教学资料", "/resources"],
   ])("returns safely from %s to the entry catalogue", async (from, label, path) => {
     render(<MemoryRouter initialEntries={[`/resources/video?from=${encodeURIComponent(from)}`]}><Routes>
       <Route path="/resources/video" element={<ResourceDetailPage />} />

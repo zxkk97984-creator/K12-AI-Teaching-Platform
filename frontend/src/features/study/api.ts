@@ -1,4 +1,6 @@
 import { ApiError, ensureCsrfToken } from "../identity/api";
+import type { components } from "../../shared/types/generated/learning";
+import { scopedUrl, type AccessScope } from "./libraryNavigation";
 
 export type LearningItem = {
   kind: "COURSE" | "RESOURCE" | "ANIMATION";
@@ -80,11 +82,24 @@ export function listCatalog(options: {
     { signal },
   );
 }
+export type LibraryItem = components["schemas"]["LibraryItemDTO"];
+export type LibraryCatalog = components["schemas"]["LibraryCatalogDTO"];
+export type LibraryCategory = LibraryItem["category"];
+export function listLibrary(options: { q?: string; category?: LibraryCategory; stage?: string; limit?: number; offset?: number; includeExamples?: boolean } = {}, signal?: AbortSignal) {
+  const params = new URLSearchParams();
+  if (options.q?.trim()) params.set("q", options.q.trim());
+  if (options.category) params.set("category", options.category);
+  if (options.stage) params.set("stage", options.stage);
+  params.set("limit", String(options.limit ?? 100));
+  params.set("offset", String(options.offset ?? 0));
+  if (options.includeExamples) params.set("include_examples", "true");
+  return request<LibraryCatalog>(`/api/v1/learning/library?${params}`, { signal });
+}
 export const getBookshelf = () => request<{ items: Bookmark[]; total: number }>("/api/v1/learning/bookshelf");
 export const getHistory = () => request<{ items: HistoryItem[]; total: number }>("/api/v1/learning/history");
 export const getContinue = () => request<{ item: ContinueItem | null }>("/api/v1/learning/continue");
-export const addBookmark = (kind: LearningItem["kind"], id: string) => request<Bookmark>(`/api/v1/learning/bookshelf/${kind}/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({}) }, true);
-export const removeBookmark = (kind: LearningItem["kind"], id: string) => request<void>(`/api/v1/learning/bookshelf/${kind}/${encodeURIComponent(id)}`, { method: "DELETE" }, true);
+export const addBookmark = (kind: LearningItem["kind"], id: string, scope?: AccessScope) => request<Bookmark>(scopedUrl(`/api/v1/learning/bookshelf/${kind}/${encodeURIComponent(id)}`, scope), { method: "PUT", body: JSON.stringify({}) }, true);
+export const removeBookmark = (kind: LearningItem["kind"], id: string, scope?: AccessScope) => request<void>(scopedUrl(`/api/v1/learning/bookshelf/${kind}/${encodeURIComponent(id)}`, scope), { method: "DELETE" }, true);
 export function newOpenEventId(kind: LearningItem["kind"], id: string): string {
   const random = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()
@@ -96,7 +111,8 @@ export const recordOpen = (
   kind: LearningItem["kind"],
   id: string,
   clientEventId = newOpenEventId(kind, id),
-) => request(`/api/v1/learning/open-events`, { method: "POST", body: JSON.stringify({ target_kind: kind, target_id: id, client_event_id: clientEventId }) }, true);
+  scope?: AccessScope,
+) => request(scopedUrl(`/api/v1/learning/open-events`, scope), { method: "POST", body: JSON.stringify({ target_kind: kind, target_id: id, client_event_id: clientEventId }) }, true);
 
 export type PicturebookProgress = { story_id: string; page_index: number; updated_at: string | null };
 export type StudentPicturebook = {
@@ -109,11 +125,16 @@ export type GuidedStudentAnimation = {
   version: string; is_test_fixture: boolean; steps: string[];
 };
 export type StudentContent = {
-  stage: string;
+  stage: string | null;
   picturebooks: StudentPicturebook[];
   guided_animation: GuidedStudentAnimation | null;
 };
-export const getStudentContent = (signal?: AbortSignal) => request<StudentContent>("/api/v1/learning/student-content", { signal });
+export const getStudentContent = (signal?: AbortSignal, scope?: AccessScope, guided?: string) => {
+  const params = new URLSearchParams();
+  if (scope) params.set("scope", scope);
+  if (guided) params.set("guided", guided);
+  return request<StudentContent>(`/api/v1/learning/student-content${params.size ? `?${params}` : ""}`, { signal });
+};
 export const getPicturebookProgress = (storyId: string) =>
   request<PicturebookProgress>(`/api/v1/learning/picturebooks/${encodeURIComponent(storyId)}/progress`);
 export const savePicturebookProgress = (storyId: string, pageIndex: number) =>

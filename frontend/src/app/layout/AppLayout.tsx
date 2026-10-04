@@ -14,6 +14,8 @@ import { practiceReturn } from "../../pages/practice/navigation";
 import { PageChromeContext, routeChrome } from "./pageChrome";
 import "./pageChrome.css";
 import { EditingGuardProvider } from "../editing/EditingGuard";
+import { StudentVisualThemeContext, studentVisualTheme } from "./studentVisualTheme";
+import "./student-visual-theme.css";
 
 type NavigationItem = { path: string; label: string; mobileLabel: string; icon: string; end?: boolean };
 
@@ -21,7 +23,7 @@ function studentNavigation(stage: Stage | null | undefined, mobile = false): Nav
   const lower = stage === "PRIMARY_LOWER";
   const upper = stage === "PRIMARY_UPPER";
   const junior = stage === "JUNIOR";
-  const book = lower ? "绘本书库" : upper ? "学习书库" : junior ? "学科资料" : "专题资料";
+  const book = "教学资料";
   const practice = "趣味练习";
   const teacher = lower || upper ? "AI 老师" : "AI 教师";
   if (mobile) return [
@@ -73,7 +75,7 @@ function studentSection(pathname: string, search = "", stage?: Stage | null): st
   }
   if (pathname.startsWith("/interactive")) {
     const from = new URLSearchParams(search).get("from");
-    if (returnTo === "/resources" || from === "resources") return "/resources";
+    if (returnTo?.startsWith("/resources") || from === "resources") return "/resources";
     return from === "practice" ? "/practice" : from === "animations" && stage?.startsWith("PRIMARY") ? "/animations" : "/activities";
   }
   if (pathname.startsWith("/code")) return "/code";
@@ -244,7 +246,8 @@ function AccountFrame({ me, children }: { me: MeResponse; children: ReactNode })
   const startConversation = () => { void controller.start().then((id) => { if (id) navigateTo(`/conversations?session=${id}`); }); };
 
   const readingSurface = pathname === "/resources" || pathname.startsWith("/books/");
-  return <PageChromeContext.Provider value={chromeContext}><div className="app-shell" data-page-layout={chrome.layout} data-stage={stage ?? ""} data-admin={adminPage} data-interactive-surface={interactiveSurface} data-interactive-focused={interactiveSurface && interactiveFocused} data-reading-surface={readingSurface} data-code-surface={codeSurface}>
+  const visualTheme = studentVisualTheme(me, pathname);
+  return <StudentVisualThemeContext.Provider value={visualTheme}><PageChromeContext.Provider value={chromeContext}><div className="app-shell" data-student-visual={visualTheme} data-page-layout={chrome.layout} data-stage={stage ?? ""} data-admin={adminPage} data-interactive-surface={interactiveSurface} data-interactive-focused={interactiveSurface && interactiveFocused} data-reading-surface={readingSurface} data-code-surface={codeSurface}>
     <a href="#page-content" className="skip-link">跳到主要内容</a>
     {adminPage ? <button type="button" className="app-mobile-toggle" aria-label={mobileNavOpen ? "关闭导航" : "打开导航"} aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((value) => !value)}><Icon name="book" /></button> : <NavLink to="/settings" className="k12-mobile-settings" aria-label="打开学习设置"><Icon name="settings" /></NavLink>}
     {mobileNavOpen ? <button type="button" className="app-sidebar-backdrop" aria-label="关闭导航" onClick={closeMobile} /> : null}
@@ -270,5 +273,5 @@ function AccountFrame({ me, children }: { me: MeResponse; children: ReactNode })
     {conversationPage ? <dialog ref={historyDialog} className="k12-history-dialog" onClick={(event) => { if (event.target === event.currentTarget) historyDialog.current?.close(); }}><div className="k12-dialog-heading"><h2>对话记录</h2><button type="button" className="secondary" aria-label="关闭对话记录" onClick={() => historyDialog.current?.close()}>关闭</button></div><GlobalConversationHistory onSelect={() => historyDialog.current?.close()} /></dialog> : null}
     {!adminPage ? <nav className="k12-mobile-nav" aria-label="主要导航">{studentNavigation(stage, true).map((item) => <Link key={item.path} to={item.path} className={mobileSection === item.path ? "active" : ""} aria-current={mobileSection === item.path ? "page" : undefined}><Icon name={item.icon} /><span>{item.mobileLabel}</span></Link>)}</nav> : null}
     {!admin && !adminPage ? <Companion userId={me.user.id} /> : null}
-  </div></PageChromeContext.Provider>;
+  </div></PageChromeContext.Provider></StudentVisualThemeContext.Provider>;
 }

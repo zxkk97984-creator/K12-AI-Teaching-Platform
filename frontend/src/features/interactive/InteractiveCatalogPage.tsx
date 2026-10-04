@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAccount } from "../identity/AccountContext";
 import { listInteractive, type InteractivePurpose } from "./api";
-import { INTERACTIVE_FORM, interactiveEntry } from "./presentation";
+import { INTERACTIVE_FORM, interactiveEntry, htmlTitle } from "./presentation";
 import { contentUrl, listResources } from "../resources/api";
 import type { ResourceSummary } from "../resources/types";
 import "./interactive.css";
@@ -13,10 +13,6 @@ const STATUS_LABEL = { NOT_STARTED: "未开始", ACTIVE: "进行中", COMPLETED:
 
 function videoSubject(item: ResourceSummary) {
   return item.description.includes("人工智能通识课") ? "计算机与人工智能" : "综合";
-}
-
-function htmlTitle(title: string) {
-  return /^[（(]html[）)]/i.test(title) ? title : `（html）${title}`;
 }
 
 export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: InteractivePurpose } = {}) {
@@ -84,7 +80,7 @@ export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: 
     <div className="interactive-filters"><form onSubmit={(event) => { event.preventDefault(); setApplied(query.trim()); }}><label>搜索内容<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="标题或知识点" /></label><button type="submit">搜索</button></form><label>学科<select value={subject} onChange={(event) => { setSubject(event.target.value); setKnowledge("ALL"); }}>{subjects.map((item) => <option value={item} key={item}>{item === "ALL" ? "全部学科" : item}</option>)}</select></label><label>知识点<select value={knowledge} onChange={(event) => setKnowledge(event.target.value)}>{points.map((item) => <option value={item} key={item}>{item === "ALL" ? "全部知识点" : item}</option>)}</select></label><label>学习状态<select value={progress} onChange={(event) => setProgress(event.target.value)}><option value="ALL">全部状态</option>{purpose === "LESSON" ? <option value="VIEWED">已看完</option> : null}{Object.entries(STATUS_LABEL).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label></div>
     {loading && <p role="status">正在读取当前学段内容…</p>}
     {error && <div className="interactive-error" role="alert">{error}<button type="button" onClick={() => setRetry((value) => value + 1)}>重试</button></div>}
-    {!loading && !error && visible.length === 0 && visibleVideos.length === 0 && <section className="interactive-empty"><h2>这个分类还没有内容</h2><p>新内容发布后会出现在这里。现在可以先查看学习书库，或请 AI 教师讲解一个知识点。</p><div><a href="/resources">打开学习书库 →</a><a href="/conversations">问问老师 →</a>{primary && purpose === "LESSON" ? <a href="/animations?legacy=1">查看现有示例讲解 →</a> : null}</div></section>}
+    {!loading && !error && visible.length === 0 && visibleVideos.length === 0 && <section className="interactive-empty"><h2>这个分类还没有内容</h2><p>新内容发布后会出现在这里。现在可以先查看教学资料，或请 AI 教师讲解一个知识点。</p><div><a href="/resources">打开教学资料 →</a><a href="/conversations">问问老师 →</a>{primary && purpose === "LESSON" ? <a href="/animations?legacy=1">查看现有示例讲解 →</a> : null}</div></section>}
     <div className="interactive-grid">{visible.map((item) => {
       const entry = interactiveEntry(item);
       const title = item.purpose === "LESSON" ? htmlTitle(item.title) : item.title;

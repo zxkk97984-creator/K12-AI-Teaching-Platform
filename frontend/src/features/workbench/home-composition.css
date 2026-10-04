@@ -1,0 +1,290 @@
+/* Home-only composition, shared by four stages. Artwork occupies its own
+   column; controls and learning copy always remain real components. */
+.app-shell[data-student-visual] .od-home {
+  --home-entry: #ffc950;
+  --home-entry-ink: #49370c;
+  --home-entry-hover: #ffd774;
+  --home-entry-active: #f2bc39;
+  --home-hero-line: #e5ddb6;
+  --home-hero-radius: 20px;
+  --home-art-height: 228px;
+  --home-title-size: 26px;
+  --home-art-radius: 44px 16px 16px 16px;
+  --home-control-radius: 12px;
+  --home-art-column: 34%;
+  --home-category: #edf7ef;
+  --home-category-ink: #3e634b;
+  --home-link-surface: #edf5fc;
+}
+.app-shell[data-student-visual="primary-upper"] .od-home {
+  --home-entry: var(--student-primary);
+  --home-entry-ink: var(--student-on-primary);
+  --home-entry-hover: var(--student-primary-hover);
+  --home-entry-active: #224c78;
+  --home-hero-line: var(--student-line);
+  --home-hero-radius: 16px;
+  --home-title-size: 24px;
+  --home-art-height: 200px;
+  --home-art-column: 30%;
+  --home-art-radius: 24px 12px 12px 12px;
+  --home-control-radius: 10px;
+  --home-category: #edf4f9;
+  --home-category-ink: #3c627e;
+}
+
+.app-shell:is([data-student-visual="junior"], [data-student-visual="senior"]) .od-home {
+  --home-entry: var(--student-primary);
+  --home-entry-ink: var(--student-on-primary);
+  --home-entry-hover: var(--student-primary-hover);
+  --home-entry-active: var(--student-primary-hover);
+  --home-hero-line: var(--student-line);
+  --home-hero-radius: var(--student-radius-hero);
+  --home-title-size: 26px;
+  --home-art-height: 188px;
+  --home-art-column: 30%;
+  --home-art-radius: 14px;
+  --home-control-radius: var(--student-radius-control);
+  --home-category: var(--student-soft);
+  --home-category-ink: var(--student-action);
+}
+.app-shell[data-student-visual="junior"] .od-home { --home-hero-line: #e2d4b5; --home-category-ink: #805c20; }
+.app-shell[data-student-visual="senior"] .od-home { --home-art-radius: 8px; }
+.app-shell[data-student-visual] .od-home .home-art--junior { background: #f8f1e4; border-color: #fffcf4; }
+.app-shell[data-student-visual] .od-home .home-art--senior { background: #eaf3fb; }
+.app-shell[data-student-visual] .od-home :is(.home-art--junior, .home-art--senior) img {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: auto;
+  height: 280px;
+  max-width: none;
+}
+.app-shell[data-student-visual] .od-home :is(.home-art--junior, .home-art--senior)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--student-paper), transparent 32%);
+}
+
+.app-shell[data-student-visual="primary-upper"] .od-home .primary-home-book-scene { width: 100%; height: 100%; display: block; }
+.app-shell[data-student-visual] .od-home .home-recommendation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, var(--home-art-column));
+  gap: 12px 24px;
+  padding: 20px;
+  border-color: var(--home-hero-line);
+  border-radius: var(--home-hero-radius);
+  background: var(--student-paper);
+  box-shadow: 0 3px 12px #315f7d06;
+}
+.app-shell[data-student-visual] .od-home .home-recommendation header {
+  grid-column: 1 / -1;
+  gap: 8px 16px;
+  margin: 0;
+}
+.app-shell[data-student-visual] .od-home .home-recommendation header h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.app-shell[data-student-visual] .od-home .home-recommendation header > div { gap: 12px; }
+.app-shell[data-student-visual] .od-home .home-recommendation header .secondary {
+  min-height: 40px;
+  padding: 7px 12px;
+  font-weight: 550;
+  background: var(--student-surface);
+}
+.app-shell[data-student-visual] .od-home .home-recommendation-main {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+}
+.app-shell[data-student-visual] .od-home .home-recommendation-main > div { display: contents; }
+.app-shell[data-student-visual] .od-home .home-recommendation-kind { grid-row: 1; color: var(--student-muted); }
+.app-shell[data-student-visual] .od-home .home-recommendation-main h3 {
+  grid-row: 2;
+  margin: 0;
+  font-size: var(--home-title-size);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.app-shell[data-student-visual] .od-home .home-recommendation-main p:not(.home-recommendation-target) { grid-row: 4; }
+.app-shell[data-student-visual] .od-home .home-recommendation-target { grid-row: 3; }
+.app-shell[data-student-visual] .od-home .home-recommendation-main > a {
+  grid-row: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  max-width: 100%;
+}
+.app-shell[data-student-visual] .od-home .home-recommendation-main:has(.home-recommendation-target) > a { grid-row: 4; }
+.app-shell[data-student-visual] .od-home .home-recommendation-main:has(.home-recommendation-target) p:not(.home-recommendation-target) { grid-row: 5; }
+.app-shell[data-student-visual] .od-home .home-recommendation-action {
+  padding: 10px 24px;
+  border: 1px solid transparent;
+  border-radius: var(--home-control-radius);
+  background: var(--home-entry);
+  color: var(--home-entry-ink);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.app-shell[data-student-visual] .od-home .home-recommendation > p[role] { grid-column: 1; grid-row: 2; align-self: center; }
+.app-shell[data-student-visual] .od-home .home-recommendation-alternative {
+  grid-column: 1 / -1;
+  border-color: var(--student-line);
+  margin: 0;
+  gap: 12px;
+}
+.app-shell[data-student-visual] .od-home .home-art {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  height: var(--home-art-height);
+  overflow: hidden;
+  border: 2px solid var(--student-surface);
+  border-radius: var(--home-art-radius);
+  background: #e6f5ff;
+  pointer-events: none;
+}
+.app-shell[data-student-visual] .od-home .home-art--primary_lower img {
+  position: absolute;
+  top: -18px;
+  right: 0;
+  width: auto;
+  height: 388px;
+  max-width: none;
+}
+.app-shell[data-student-visual] .od-home .od-home-continue {
+  padding: 16px;
+  border-color: var(--student-line);
+  background: var(--home-link-surface);
+  box-shadow: none;
+}
+.app-shell[data-student-visual] .od-home .od-home-copy { gap: 16px; }
+.app-shell[data-student-visual] .od-home .home-continue-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--student-action);
+  background: var(--student-surface);
+}
+.app-shell[data-student-visual] .od-home .od-home-copy h2 { font-size: 20px; font-weight: 650; }
+.app-shell[data-student-visual] .od-home .od-home-actions .od-home-primary {
+  border: 1px solid #bad5e9;
+  color: var(--student-action);
+  background: var(--student-surface);
+  padding: 8px 16px;
+  font-weight: 600;
+}
+.app-shell[data-student-visual] .od-home .od-home-section-head { margin-bottom: 10px; gap: 12px; }
+.app-shell[data-student-visual] .od-home .od-home-section-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 650;
+}
+.app-shell[data-student-visual] .od-home .home-section-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--home-category-ink);
+}
+.app-shell[data-student-visual] .od-home .home-section-icon--book { color: var(--student-accent-ink); }
+.app-shell[data-student-visual] .od-home .home-section-icon--history { color: var(--student-action); }
+.app-shell[data-student-visual] .od-home .od-stage-path-grid article {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 16px;
+  align-content: stretch;
+  border-color: var(--student-line);
+  box-shadow: none;
+}
+.app-shell[data-student-visual] .od-home .home-content-icon {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--home-category);
+  color: var(--home-category-ink);
+}
+.app-shell[data-student-visual] .od-home .od-stage-path-grid :is(small, h3, p, a) { grid-column: 2; }
+.app-shell[data-student-visual] .od-home .od-stage-path-grid small { color: var(--student-muted); font-size: 13px; }
+.app-shell[data-student-visual] .od-home .od-stage-path-grid h3 { font-weight: 650; margin: 0; }
+.app-shell[data-student-visual] .od-home .od-stage-path-grid p { margin: 0; }
+.app-shell[data-student-visual] .od-home .od-stage-path-grid a,
+.app-shell[data-student-visual] .od-home .od-home-book div > a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--home-link-surface);
+  justify-self: start;
+}
+.app-shell[data-student-visual] .od-home .od-stage-path-grid:has(> article:only-child) { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.app-shell[data-student-visual] .od-home .od-stage-path-grid > article:only-child { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-rows: auto auto auto; }
+.app-shell[data-student-visual] .od-home .od-stage-path-grid > article:only-child > a { grid-column: 3; grid-row: 1 / span 3; align-self: center; }
+.app-shell[data-student-visual] .od-home .od-home-book { box-shadow: none; border-color: var(--student-line); }
+.app-shell[data-student-visual] .od-home .od-home-book > div { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; }
+.app-shell[data-student-visual] .od-home .od-home-book div > a { font-size: 14px; }
+.app-shell[data-student-visual] .od-home .od-home-books:has(> article:only-child) { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.app-shell[data-student-visual] .od-home .od-home-books > article:only-child > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-self: start; }
+.app-shell[data-student-visual] .od-home .od-home-books > article:only-child :is(span, h3, p) { grid-column: 1; margin: 0; }
+.app-shell[data-student-visual] .od-home .od-home-books > article:only-child div > a { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+.app-shell[data-student-visual] .od-home .od-home-activity {
+  padding: 0 16px;
+  border: 1px solid var(--student-line);
+  border-radius: var(--student-radius-card);
+  overflow: hidden;
+}
+.app-shell[data-student-visual] .od-home .od-home-activity li { padding: 12px 0; }
+.app-shell[data-student-visual] .od-home .od-home-activity li:last-child { border-bottom: 0; }
+@media (hover: hover) {
+  .app-shell[data-student-visual] .od-home .home-recommendation-action:hover { background: var(--home-entry-hover); color: var(--home-entry-ink); }
+  .app-shell[data-student-visual] .od-home .od-home-actions .od-home-primary:hover,
+  .app-shell[data-student-visual] .od-home .od-stage-path-grid a:hover,
+  .app-shell[data-student-visual] .od-home .od-home-book div > a:hover { background: #e1eef9; color: var(--student-action-hover); }
+}
+.app-shell[data-student-visual] .od-home .home-recommendation-action:active { background: var(--home-entry-active); color: var(--home-entry-ink); }
+@media (max-width: 1023px) {
+  .app-shell[data-student-visual] .od-home .home-recommendation { grid-template-columns: minmax(0, 1fr); }
+  .app-shell[data-student-visual] .od-home .home-art { display: none; }
+  .app-shell[data-student-visual] .od-home .home-recommendation-main h3 { font-size: 24px; }
+}
+@media (max-width: 767px) {
+  html:has(.app-shell[data-student-visual] .od-home) { scroll-padding-block-end: 84px; }
+  .app-shell[data-student-visual] .od-home :is(a, button) { scroll-margin-block-end: 8px; }
+  .app-shell[data-student-visual] .od-home .home-recommendation { padding: 16px; gap: 12px; }
+  .app-shell[data-student-visual] .od-home .home-recommendation header { gap: 8px; }
+  .app-shell[data-student-visual] .od-home .home-recommendation header > div { gap: 8px; flex-wrap: wrap; }
+  .app-shell[data-student-visual] .od-home .home-recommendation header .secondary { padding: 7px 10px; }
+  .app-shell[data-student-visual] .od-home .home-recommendation-main h3 { font-size: 22px; }
+  .app-shell[data-student-visual] .od-home .home-recommendation-main p { text-wrap: balance; }
+  .app-shell[data-student-visual] .od-home .home-continue-icon { display: none; }
+  .app-shell[data-student-visual] .od-home .od-home-copy { gap: 8px; }
+  .app-shell[data-student-visual] .od-home .od-home-continue { padding: 14px; }
+  .app-shell[data-student-visual] .od-home .od-home-section-head h2 { font-size: 19px; gap: 6px; }
+  .app-shell[data-student-visual] .od-home .home-section-icon svg { width: 20px; height: 20px; }
+  .app-shell[data-student-visual] .od-home .od-stage-path-grid > article:only-child { grid-template-columns: 36px minmax(0, 1fr); }
+  .app-shell[data-student-visual] .od-home .home-content-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .app-shell[data-student-visual] .od-home .od-stage-path-grid > article:only-child > a { grid-column: 2; grid-row: auto; }
+  .app-shell[data-student-visual] .od-home .od-home-books > article:only-child > div { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .app-shell[data-student-visual] .od-home .od-home-books > article:only-child div > a { grid-column: 1; grid-row: auto; }
+  .app-shell[data-student-visual] .od-home .od-home-activity li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px 12px; }
+  .app-shell[data-student-visual] .od-home .od-home-activity li > div { grid-column: 2; }
+  .app-shell[data-student-visual] .od-home .od-home-activity li > a { grid-column: 2; justify-self: start; margin-left: 0; }
+}

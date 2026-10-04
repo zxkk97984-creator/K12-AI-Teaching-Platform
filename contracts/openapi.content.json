@@ -14,6 +14,36 @@
         "operationId": "list_courses_api_v1_courses_get",
         "parameters": [
           {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
             "name": "sl_session",
             "in": "cookie",
             "required": false,
@@ -70,6 +100,36 @@
               "type": "string",
               "format": "uuid",
               "title": "Course Id"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
             }
           },
           {
@@ -147,6 +207,36 @@
                 }
               ],
               "title": "Revision"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
             }
           },
           {
@@ -228,6 +318,36 @@
             }
           },
           {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
             "name": "sl_session",
             "in": "cookie",
             "required": false,
@@ -305,6 +425,36 @@
             }
           },
           {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
             "name": "sl_session",
             "in": "cookie",
             "required": false,
@@ -361,6 +511,36 @@
         "summary": "Post Page Context",
         "operationId": "post_page_context_api_v1_content_page_context_post",
         "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
           {
             "name": "Origin",
             "in": "header",
@@ -469,6 +649,36 @@
         "operationId": "post_reading_event_api_v1_reading_events_post",
         "parameters": [
           {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
             "name": "Origin",
             "in": "header",
             "required": false,
@@ -576,6 +786,37 @@
         "description": "The packaged synthetic stories and guided animation for this account stage.",
         "operationId": "read_student_content_api_v1_learning_student_content_get",
         "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "guided",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guided"
+            }
+          },
           {
             "name": "sl_session",
             "in": "cookie",
@@ -791,6 +1032,146 @@
         }
       }
     },
+    "/api/v1/learning/library": {
+      "get": {
+        "tags": [
+          "learning"
+        ],
+        "summary": "Shared Library",
+        "operationId": "shared_library_api_v1_learning_library_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEXTBOOK",
+                    "PICTUREBOOK",
+                    "COURSE",
+                    "ANIMATION",
+                    "EXPERIMENT",
+                    "GAME",
+                    "DOCUMENT"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Stage"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
+            "name": "include_examples",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Examples"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "sl_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sl Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCatalogDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/learning/catalog": {
       "get": {
         "tags": [
@@ -961,6 +1342,20 @@
         "operationId": "learning_bookshelf_api_v1_learning_bookshelf_get",
         "parameters": [
           {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "library",
+              "title": "Scope"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -1055,6 +1450,20 @@
               "minLength": 1,
               "maxLength": 160,
               "title": "Target Id"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
             }
           },
           {
@@ -1178,6 +1587,20 @@
             }
           },
           {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
+          {
             "name": "Origin",
             "in": "header",
             "required": false,
@@ -1278,6 +1701,20 @@
         "summary": "Record Open Event",
         "operationId": "record_open_event_api_v1_learning_open_events_post",
         "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "learner",
+              "title": "Scope"
+            }
+          },
           {
             "name": "Origin",
             "in": "header",
@@ -1386,6 +1823,20 @@
         "operationId": "learning_history_api_v1_learning_history_get",
         "parameters": [
           {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "library",
+              "title": "Scope"
+            }
+          },
+          {
             "name": "kind",
             "in": "query",
             "required": false,
@@ -1477,6 +1928,20 @@
         "summary": "Continue Learning",
         "operationId": "continue_learning_api_v1_learning_continue_get",
         "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learner",
+                "library"
+              ],
+              "type": "string",
+              "default": "library",
+              "title": "Scope"
+            }
+          },
           {
             "name": "sl_session",
             "in": "cookie",
@@ -1906,6 +2371,20 @@
             ],
             "title": "Content Notice"
           },
+          "available_stages": {
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "type": "array",
+            "title": "Available Stages"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ChapterVariantDTO"
+            },
+            "type": "array",
+            "title": "Variants"
+          },
           "objectives": {
             "items": {
               "type": "string"
@@ -2100,6 +2579,20 @@
               }
             ],
             "title": "Content Notice"
+          },
+          "available_stages": {
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "type": "array",
+            "title": "Available Stages"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ChapterVariantDTO"
+            },
+            "type": "array",
+            "title": "Variants"
           }
         },
         "additionalProperties": false,
@@ -2124,6 +2617,36 @@
           "content_notice"
         ],
         "title": "ChapterSummaryDTO"
+      },
+      "ChapterVariantDTO": {
+        "properties": {
+          "chapter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chapter Id"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "revision_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Revision Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chapter_id",
+          "stage",
+          "revision",
+          "revision_id"
+        ],
+        "title": "ChapterVariantDTO"
       },
       "ContinueDTO": {
         "properties": {
@@ -2726,6 +3249,177 @@
           "route"
         ],
         "title": "LearningItemDTO"
+      },
+      "LibraryCatalogDTO": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryItemDTO"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "profile"
+        ],
+        "title": "LibraryCatalogDTO"
+      },
+      "LibraryItemDTO": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "COURSE",
+              "RESOURCE",
+              "ANIMATION",
+              "BOOK",
+              "PICTUREBOOK",
+              "GUIDED_ANIMATION"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "TEXTBOOK",
+              "PICTUREBOOK",
+              "COURSE",
+              "ANIMATION",
+              "EXPERIMENT",
+              "GAME",
+              "DOCUMENT"
+            ],
+            "title": "Category"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "recommended_stages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Stages"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Ids"
+          },
+          "is_bookmarked": {
+            "type": "boolean",
+            "title": "Is Bookmarked",
+            "default": false
+          },
+          "can_bookmark": {
+            "type": "boolean",
+            "title": "Can Bookmark",
+            "default": false
+          },
+          "is_test_fixture": {
+            "type": "boolean",
+            "title": "Is Test Fixture",
+            "default": false
+          },
+          "chapter_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Count"
+          },
+          "body_han_chars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Han Chars"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover"
+          },
+          "content_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Notice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "route",
+          "category",
+          "format"
+        ],
+        "title": "LibraryItemDTO"
       },
       "LicenseCode": {
         "type": "string",

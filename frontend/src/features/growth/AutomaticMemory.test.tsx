@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AutomaticMemory } from "./AutomaticMemory";
@@ -112,6 +113,51 @@ it("can stop recall without disabling automatic collection", async () => {
       base_revision: 1,
     }),
   );
+});
+
+it("bulk selects history and submits only after explicit confirmation", async () => {
+  const history = [
+    { id: "session-1", title: "星空", message_count: 2 },
+    { id: "session-2", title: "编程", message_count: 3 },
+    { id: "session-3", title: "新对话", message_count: 0 },
+  ];
+  const fetchBefore = globalThis.fetch;
+  vi.stubGlobal("fetch", vi.fn((input: string, init?: RequestInit) =>
+    String(input).startsWith("/api/v1/conversations?")
+      ? Promise.resolve(new Response(JSON.stringify(history), {
+        headers: { "Content-Type": "application/json" },
+      }))
+      : fetchBefore(input, init),
+  ));
+  render(<AutomaticMemory />);
+  fireEvent.click(await screen.findByRole("button", { name: "整理历史聊天" }));
+  const dialog = within(screen.getByRole("dialog", { name: "整理历史聊天" }));
+  const selectAll = await dialog.findByRole("button", { name: "全选" });
+  const choices = dialog.getAllByRole("checkbox") as HTMLInputElement[];
+  const submit = dialog.getByRole("button", { name: "开始整理所选聊天" }) as HTMLButtonElement;
+  expect(choices.map(choice => choice.checked)).toEqual([false, false, false]);
+  expect(submit.disabled).toBe(true);
+  expect(writes).toHaveLength(0);
+
+  fireEvent.click(selectAll);
+  expect(choices.map(choice => choice.checked)).toEqual([true, true, true]);
+  expect(dialog.getByText("已选 3 / 3 条聊天")).toBeTruthy();
+  fireEvent.click(choices[1]);
+  expect(dialog.getByText("已选 2 / 3 条聊天")).toBeTruthy();
+  fireEvent.click(dialog.getByRole("button", { name: "全选" }));
+  expect(choices.map(choice => choice.checked)).toEqual([true, true, true]);
+  fireEvent.click(dialog.getByRole("button", { name: "取消全选" }));
+  expect(choices.map(choice => choice.checked)).toEqual([false, false, false]);
+  expect(submit.disabled).toBe(true);
+  expect(writes).toHaveLength(0);
+
+  fireEvent.click(dialog.getByRole("button", { name: "全选" }));
+  fireEvent.click(submit);
+  await waitFor(() => expect(writes).toEqual([{
+    path: "/api/v1/growth/personal-memory/backfill",
+    body: { session_ids: ["session-1", "session-2", "session-3"] },
+  }]));
+  expect(await screen.findByText("所选聊天已加入整理队列")).toBeTruthy();
 });
 
 it("marks expired and unconfirmed memories as excluded from tutoring", async () => {

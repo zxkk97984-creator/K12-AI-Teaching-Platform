@@ -1,3 +1,4 @@
+import { visualColor } from "./visual-assertions";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fixture, session } from "./ui-reuse-fixtures";
 import { expectCompactChoices } from "./choice-input-assertions";
@@ -17,7 +18,7 @@ for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"]) {
         const tab=tabs.getByRole("tab",{name:label,exact:true});
         await tab.click();
         await expect(tab).toHaveAttribute("aria-selected","true");
-        await expect(tab).toHaveCSS("background-color","rgb(255, 244, 210)");
+        await expect(tab).toHaveCSS("background-color",await visualColor(page,"--visual-selected","#fff4d2"));
         await expect(tab).toHaveCSS("border-bottom-width","0px");
         await expect(tab).toHaveCSS("border-radius","8px");
         expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(stage.startsWith("PRIMARY")?48:44);
@@ -43,18 +44,18 @@ async function expectSelectionStates(page: Page, group: Locator, attribute = "ar
     const button=buttons.filter({hasText:new RegExp(`^${label.trim()}$`)});
     await page.mouse.move(0,0);
     const wasSelected=await button.getAttribute(attribute)===selectedValue;
-    await expect(button).toHaveCSS("background-color",wasSelected ? "rgb(255, 244, 210)" : "rgb(255, 255, 255)");
+    await expect(button).toHaveCSS("background-color",wasSelected ? await visualColor(page,"--visual-selected","#fff4d2") : "rgb(255, 255, 255)");
     await button.hover();
-    await expect(button).toHaveCSS("background-color",wasSelected ? "rgb(255, 244, 210)" : "rgb(255, 248, 229)");
+    await expect(button).toHaveCSS("background-color",wasSelected ? await visualColor(page,"--visual-selected","#fff4d2") : await visualColor(page,"--visual-hover","#fff8e5"));
     await expect(button).not.toHaveCSS("color","rgb(255, 255, 255)");
     expect(await button.getAttribute(attribute)===selectedValue).toBe(wasSelected);
     await button.press("Enter");
     await expect(button).toHaveAttribute(attribute,selectedValue);
     await page.mouse.move(0,0);
-    await expect(button).toHaveCSS("background-color","rgb(255, 244, 210)");
+    await expect(button).toHaveCSS("background-color",await visualColor(page,"--visual-selected","#fff4d2"));
     await expect(button).not.toHaveCSS("color","rgb(255, 255, 255)");
     await button.hover();
-    await expect(button).toHaveCSS("background-color","rgb(255, 244, 210)");
+    await expect(button).toHaveCSS("background-color",await visualColor(page,"--visual-selected","#fff4d2"));
   }
 }
 
@@ -69,14 +70,14 @@ for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"]) {
       await page.goto("/resources");
       const filters=page.getByRole("group",{name:"内容类型",exact:true});
       await filters.locator('button[aria-pressed="false"]').first().hover();
-      await expect(filters.locator('button[aria-pressed="false"]').first()).toHaveCSS("background-color","rgb(255, 248, 229)");
+      await expect(filters.locator('button[aria-pressed="false"]').first()).toHaveCSS("background-color",await visualColor(page,"--visual-hover","#fff8e5"));
       await expectSelectionStates(page,filters);
       // Reproduce the report: keep All selected while hovering another category.
       await filters.getByRole("button",{name:"全部",exact:true}).press("Enter");
       await expect(filters.getByRole("button",{name:"全部",exact:true})).toHaveAttribute("aria-pressed","true");
       const bookFilter=filters.getByRole("button",{name:/教材|绘本/,exact:false}).first();
       await bookFilter.hover();
-      await expect(bookFilter).toHaveCSS("background-color","rgb(255, 248, 229)");
+      await expect(bookFilter).toHaveCSS("background-color",await visualColor(page,"--visual-hover","#fff8e5"));
       await page.screenshot({path:`test-results/selection-library-${stage}-${width}.png`});
       if(width===1440) await filters.screenshot({path:`test-results/selection-library-states-${stage}.png`});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -118,12 +119,15 @@ test("native choices keep compact boxes in every stage and responsive library", 
       const choice = page.getByRole("checkbox", { name: "显示演示内容" });
       await expect(choice).toBeVisible();
       await expectCompactChoices(page);
-      await choice.check();
+      // Query filters commit through a router transition; observe the settled
+      // controlled state rather than native check() immediately after click.
+      await choice.click();
+      await expect(choice).toBeChecked();
       await choice.press("Space");
       await expect(choice).not.toBeChecked();
       await expect(choice).toBeFocused();
       await expectCompactChoices(page);
-      expect(await page.getByRole("searchbox", { name: "搜索学习内容" }).evaluate((el) => parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(44);
+      expect(await page.getByRole("searchbox", { name: "搜索教学资料" }).evaluate((el) => parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(44);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     }
   }

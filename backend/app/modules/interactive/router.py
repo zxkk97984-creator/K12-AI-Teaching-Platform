@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -16,10 +16,11 @@ from app.modules.content.service import viewer_scope_from_profile
 from app.modules.identity.dependencies import (
     SessionContext,
     csrf_dependency,
+    get_session_context,
     require_admin,
     require_student,
 )
-from app.modules.identity.models import LearnerProfile
+from app.modules.identity.models import LearnerProfile, Stage, UserRole
 from app.modules.interactive.models import InteractiveFile, InteractiveRevision, InteractiveSession
 from app.modules.interactive.schemas import (
     InteractiveAdminListDTO,
@@ -34,6 +35,7 @@ from app.modules.interactive.schemas import (
     InteractiveVersionsDTO,
 )
 from app.modules.interactive.service import (
+    LIBRARY_ACCESS_KEY,
     InteractiveError,
     _session_public,
     activate_version,
@@ -106,11 +108,20 @@ def fail(error: InteractiveError) -> None:
     ) from error
 
 
-async def viewer_for(request: Request, db: AsyncSession, user_id: uuid.UUID):
+async def viewer_for(
+    request: Request,
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    scope: Literal["learner", "library"] = "learner",
+    stage: Stage | None = None,
+):
     profile = await db.scalar(select(LearnerProfile).where(LearnerProfile.user_id == user_id))
-    if profile is None or not profile.stage:
+    if (profile is None or not profile.stage) and scope != "library":
         raise HTTPException(status_code=409, detail="STAGE_REQUIRED: 请先设置学段")
-    return viewer_scope_from_profile(profile, request.app.state.settings)
+    return viewer_scope_from_profile(
+        profile, request.app.state.settings, access_scope=scope, preferred_stage=stage
+    )
 
 
 class SessionCreate(BaseModel):
@@ -411,10 +422,12 @@ async def student_catalog(
     request: Request,
     purpose: str | None = Query(default=None, pattern=r"^(LESSON|GAME|EXPERIMENT)$"),
     q: str | None = Query(default=None, max_length=100),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     return {
         "items": await catalog(
             db,
@@ -432,10 +445,14 @@ async def student_catalog(
 async def student_content(
     resource_id: uuid.UUID,
     request: Request,
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    if scope != "library" and context.user.role != UserRole.STUDENT.value:
+        raise HTTPException(status_code=403, detail="仅学生可使用此接口")
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         resource, revision = await visible_resource(
             db, resource_id=resource_id, viewer=viewer, settings=request.app.state.settings
@@ -458,10 +475,14 @@ async def student_content(
 async def student_cover(
     resource_id: uuid.UUID,
     request: Request,
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> FileResponse:
-    viewer = await viewer_for(request, db, context.user.id)
+    if scope != "library" and context.user.role != UserRole.STUDENT.value:
+        raise HTTPException(status_code=403, detail="仅学生可使用此接口")
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         _resource, revision = await visible_resource(
             db, resource_id=resource_id, viewer=viewer, settings=request.app.state.settings
@@ -491,10 +512,12 @@ async def student_cover(
 async def begin_activity(
     body: SessionCreate,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         return await start_session(
             db,
@@ -511,16 +534,28 @@ async def begin_activity(
 @router.get("/interactive/sessions", response_model=InteractiveHistoryDTO)
 async def activity_history(
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     rows = list(
         await db.scalars(
             select(InteractiveSession)
             .where(
                 InteractiveSession.owner_user_id == context.user.id,
-                InteractiveSession.stage == viewer.stage.value,
+                *(
+                    []
+                    if scope == "library"
+                    else [
+                        or_(
+                            InteractiveSession.stage == viewer.stage.value,
+                            InteractiveSession.host_state[LIBRARY_ACCESS_KEY].as_string()
+                            == "library",
+                        )
+                    ]
+                ),
             )
             .order_by(InteractiveSession.created_at.desc())
             .limit(100)
@@ -540,18 +575,17 @@ async def activity_history(
         item = _session_public(row)
         resource = resources.get(row.resource_id)
         item["resource_title"] = resource.title if resource else "已移除的互动内容"
-        item["resource_available"] = bool(
-            resource
-            and resource.active_interactive_revision_id
-            and (
-                resource.publication_status == "PUBLISHED"
-                or (
-                    (resource.is_test_fixture or resource.local_demo_visible)
-                    and resource.publication_status != "WITHDRAWN"
-                    and request.app.state.settings.app_env != "production"
-                )
+        try:
+            await owned_session(
+                db,
+                session_id=row.id,
+                owner_id=context.user.id,
+                viewer=viewer,
+                settings=request.app.state.settings,
             )
-        )
+            item["resource_available"] = True
+        except InteractiveError:
+            item["resource_available"] = False
         items.append(item)
     return {"items": items}
 
@@ -560,10 +594,12 @@ async def activity_history(
 async def activity_detail(
     session_id: uuid.UUID,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         session, resource, version = await owned_session(
             db,
@@ -590,10 +626,12 @@ async def activity_detail(
 async def activity_document(
     session_id: uuid.UUID,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         session, _resource, version = await owned_session(
             db,
@@ -623,10 +661,12 @@ async def activity_audio(
     session_id: uuid.UUID,
     prompt_id: str,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> FileResponse:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         _session, _resource, version = await owned_session(
             db,
@@ -663,10 +703,12 @@ async def activity_checkpoint(
     session_id: uuid.UUID,
     body: ActivityPatch,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         session, _resource, revision = await owned_session(
             db,
@@ -683,6 +725,7 @@ async def activity_checkpoint(
             event_id=body.event_id,
             base_revision=body.base_revision,
             kind="CHECKPOINT",
+            access_scope=viewer.access_scope,
             playback_step=body.playback_step,
             game_state=body.game_state,
             scene_id=body.scene_id,
@@ -700,10 +743,12 @@ async def activity_complete(
     session_id: uuid.UUID,
     body: ActivityComplete,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         session, _resource, revision = await owned_session(
             db,
@@ -720,6 +765,7 @@ async def activity_complete(
             event_id=body.event_id,
             base_revision=body.base_revision,
             kind="COMPLETE",
+            access_scope=viewer.access_scope,
             game_state=body.game_state,
             scene_id=body.scene_id,
             game_result=body.game_result,
@@ -744,10 +790,12 @@ async def activity_viewed(
     session_id: uuid.UUID,
     body: ActivityViewed,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    viewer = await viewer_for(request, db, context.user.id)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
     try:
         session, _resource, revision = await owned_session(
             db,
@@ -764,6 +812,7 @@ async def activity_viewed(
             event_id=body.event_id,
             base_revision=body.base_revision,
             kind="VIEWED",
+            access_scope=viewer.access_scope,
         )
     except InteractiveError as caught:
         fail(caught)

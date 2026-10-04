@@ -1,18 +1,18 @@
 import type { LearningItem } from "../study/api";
 import type { InteractiveItem } from "../interactive/api";
-import { INTERACTIVE_FORM, interactiveEntry } from "../interactive/presentation";
+import { INTERACTIVE_FORM, interactiveEntry, htmlTitle } from "../interactive/presentation";
 
-type Form = { label: string; cover: string; tone: string; playable: boolean; action: string; href: string };
+type Form = { title: string; label: string; cover: string; tone: string; playable: boolean; action: string; href: string };
 
 /** Format comes from the server's resource type and matching interactive ID. */
 export function learningForm(item: LearningItem, interactive?: InteractiveItem): Form {
-  const base = { href: item.route, tone: "course", playable: false };
+  const base = { title: item.title, href: item.route, tone: "course", playable: false };
   if (item.kind === "COURSE") return { ...base, label: item.is_textbook ? "原创教材" : "课程讲义", cover: item.is_textbook ? "原创教材" : "讲义", tone: item.is_textbook ? "book" : "course", action: "查看目录" };
   if (item.kind === "ANIMATION") return { ...base, label: "动画讲解", cover: "动画", tone: "animation", playable: true, action: "观看讲解" };
   if (item.resource_type === "INTERACTIVE") {
     if (interactive?.id === item.id) {
       const entry = interactiveEntry(interactive, "/resources");
-      return { label: INTERACTIVE_FORM[interactive.purpose], cover: { LESSON: "动画", EXPERIMENT: "实验", GAME: "小游戏" }[interactive.purpose], tone: interactive.purpose === "LESSON" ? "animation" : "course", playable: true, action: entry.label, href: entry.href };
+      return { title: interactive.purpose === "LESSON" ? htmlTitle(item.title) : item.title, label: INTERACTIVE_FORM[interactive.purpose], cover: { LESSON: "动画", EXPERIMENT: "实验", GAME: "小游戏" }[interactive.purpose], tone: interactive.purpose === "LESSON" ? "animation" : "course", playable: true, action: entry.label, href: entry.href };
     }
     return { ...base, label: "互动课件", cover: "互动", playable: true, action: "打开课件" };
   }

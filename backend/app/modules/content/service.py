@@ -16,8 +16,10 @@ always mark them as test content. Non-fixture drafts are never student visible.
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -45,6 +47,7 @@ from app.modules.content.schemas import (
     ChapterDetailDTO,
     ChapterNavigationDTO,
     ChapterSummaryDTO,
+    ChapterVariantDTO,
     CourseSummaryDTO,
     KnowledgePointDTO,
     NeighborRefDTO,
@@ -60,7 +63,7 @@ from app.modules.content.schemas import (
     ViewerScope,
 )
 from app.modules.content.textbook_answers import question_locators
-from app.modules.identity.models import LearnerProfile
+from app.modules.identity.models import LearnerProfile, Stage
 
 FIXTURE_NOTICE = "测试内容，未作人工教学审校"
 AUTO_VALIDATION_ACTOR = "auto-validation"
@@ -78,11 +81,19 @@ def content_profile_for(settings: Settings) -> ContentProfile:
     return ContentProfile.FORMAL if settings.app_env == "production" else ContentProfile.DEVELOPMENT
 
 
-def viewer_scope_from_profile(profile: LearnerProfile | None, settings: Settings) -> ViewerScope:
+def viewer_scope_from_profile(
+    profile: LearnerProfile | None,
+    settings: Settings,
+    *,
+    access_scope: Literal["learner", "library"] = "learner",
+    preferred_stage: Stage | None = None,
+) -> ViewerScope:
     return ViewerScope(
         stage=profile.stage if profile is not None else None,
         grade=profile.grade if profile is not None else None,
         profile=content_profile_for(settings),
+        access_scope=access_scope,
+        preferred_stage=preferred_stage,
     )
 
 
@@ -127,11 +138,13 @@ def _summary(
 def visibility_conditions(viewer: ViewerScope):
     """Return the SQL predicate for one viewer, or None when nothing may be read."""
 
-    if viewer.stage is None:
+    if viewer.stage is None and viewer.access_scope != "library":
         return None
-    stage = viewer.stage.value
+    stage_conditions = (
+        [ChapterRevision.stage == viewer.stage.value] if viewer.access_scope == "learner" else []
+    )
     published = and_(
-        ChapterRevision.stage == stage,
+        *stage_conditions,
         Release.is_test_fixture.is_(False),
         ChapterReviewState.review_status == ReviewStatus.HUMAN_APPROVED.value,
         ChapterReviewState.publication_status == PublicationStatus.PUBLISHED.value,
@@ -143,13 +156,13 @@ def visibility_conditions(viewer: ViewerScope):
         # PUBLISHED (database trigger). Withdrawn fixtures stay hidden.
         alternatives.append(
             and_(
-                ChapterRevision.stage == stage,
+                *stage_conditions,
                 or_(Release.is_test_fixture.is_(True), Release.local_demo_visible.is_(True)),
                 ChapterReviewState.publication_status != PublicationStatus.WITHDRAWN.value,
             )
         )
     condition = or_(*alternatives)
-    if viewer.grade is not None:
+    if viewer.grade is not None and viewer.access_scope == "learner":
         condition = and_(
             condition,
             or_(
@@ -161,6 +174,58 @@ def visibility_conditions(viewer: ViewerScope):
             ),
         )
     return condition
+
+
+STAGE_ORDER = [Stage.PRIMARY_LOWER, Stage.PRIMARY_UPPER, Stage.JUNIOR, Stage.SENIOR]
+
+
+def _library_chapters(rows, viewer: ViewerScope) -> list[ChapterSummaryDTO]:
+    """One original textbook chapter per position, with distinct stage versions."""
+    grouped = {}
+    for row in rows:
+        revision, chapter, course, _release, _review = row
+        manifest = revision.source_manifest
+        key = (
+            (course.id, chapter.order_index)
+            if manifest.get("conversion") == "original-textbook-v1"
+            else (chapter.id,)
+        )
+        grouped.setdefault(key, []).append(row)
+    preference = list(
+        dict.fromkeys(
+            [
+                item
+                for item in [viewer.preferred_stage, viewer.stage, *STAGE_ORDER]
+                if item is not None
+            ]
+        )
+    )
+    result = []
+    for group in grouped.values():
+        group.sort(key=lambda row: (preference.index(Stage(row[0].stage)), str(row[1].id)))
+        summary = _summary(*group[0])
+        summary.available_stages = [
+            stage for stage in STAGE_ORDER if any(row[0].stage == stage.value for row in group)
+        ]
+        source_keys = {
+            (
+                row[0].source_manifest.get("original_sha256"),
+                json.dumps(row[0].body, ensure_ascii=False, sort_keys=True),
+            )
+            for row in group
+        }
+        if len(source_keys) > 1:
+            summary.variants = [
+                ChapterVariantDTO(
+                    chapter_id=row[1].id,
+                    stage=row[0].stage,
+                    revision=row[0].revision,
+                    revision_id=row[0].id,
+                )
+                for row in group
+            ]
+        result.append(summary)
+    return result
 
 
 async def visible_chapters(db: AsyncSession, viewer: ViewerScope) -> list[ChapterSummaryDTO]:
@@ -178,7 +243,11 @@ async def visible_chapters(db: AsyncSession, viewer: ViewerScope) -> list[Chapte
         .order_by(ChapterRevision.chapter_id, ChapterRevision.revision.desc())
     )
     rows = (await db.execute(statement)).all()
-    summaries = [_summary(*row) for row in rows]
+    summaries = (
+        _library_chapters(rows, viewer)
+        if viewer.access_scope == "library"
+        else [_summary(*row) for row in rows]
+    )
     summaries.sort(key=lambda item: (item.course_slug, item.order_index, item.chapter_slug))
     return summaries
 
@@ -284,6 +353,15 @@ async def _chapter_navigation(
         (position for position, item in enumerate(siblings) if item.chapter_id == chapter.id),
         None,
     )
+    if index is None and viewer.access_scope == "library":
+        index = next(
+            (
+                position
+                for position, item in enumerate(siblings)
+                if item.order_index == chapter.order_index
+            ),
+            None,
+        )
     if index is None:
         return ChapterNavigationDTO(prev=None, next=None)
 
@@ -342,6 +420,18 @@ async def visible_chapter_detail(
         )
     ).scalars()
     summary = _summary(revision_row, chapter, course, release, review_state)
+    if viewer.access_scope == "library":
+        shared = next(
+            (
+                item
+                for item in await visible_chapters(db, viewer)
+                if item.course_id == course.id and item.order_index == chapter.order_index
+            ),
+            None,
+        )
+        if shared is not None:
+            summary.available_stages = shared.available_stages
+            summary.variants = shared.variants
     questions = []
     if manifest.get("conversion") == "original-textbook-v1":
         questions = question_locators(list(revision_row.body))

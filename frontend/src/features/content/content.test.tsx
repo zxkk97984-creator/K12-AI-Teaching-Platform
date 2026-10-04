@@ -224,7 +224,21 @@ describe("useReader", () => {
         chapter_id: chapter.chapter_id,
         revision: 1,
       }),
+      undefined,
     );
+  });
+
+  it("uses library access for chapter reads, personal progress and context validation", async () => {
+    vi.mocked(api.getChapter).mockResolvedValue(chapter);
+    vi.mocked(api.getReadingState).mockResolvedValue(null);
+    vi.mocked(api.postPageContext).mockResolvedValue({ chapter_id: chapter.chapter_id, source_id: chapter.chapter_id, revision: 1, block_id: null, section_key: null, selected_text: "共享章节", selected_text_chars: 4, generated_at: "2026-10-04T00:00:00Z" });
+    const { result } = renderHook(() => useReader(chapter.chapter_id, undefined, "library", "JUNIOR"));
+    await waitFor(() => expect(result.current.state.kind).toBe("ready"));
+    expect(api.getChapter).toHaveBeenCalledWith(chapter.chapter_id, undefined, "library", "JUNIOR");
+    expect(api.getReadingState).toHaveBeenCalledWith(chapter.chapter_id, undefined, "library", "JUNIOR");
+    expect(api.postReadingEvent).toHaveBeenCalledWith(expect.objectContaining({event_kind: "ENTER"}), "library");
+    await act(async () => result.current.selectText(null, "共享章节"));
+    expect(api.postPageContext).toHaveBeenCalledWith(expect.objectContaining({chapter_id: chapter.chapter_id, selected_text: "共享章节"}), "library");
   });
 
   it("validates selections through the server and keeps the returned context", async () => {

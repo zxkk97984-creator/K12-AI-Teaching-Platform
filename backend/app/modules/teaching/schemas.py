@@ -23,6 +23,7 @@ class SceneSnapshot(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     route: str = Field(default="", max_length=240)
+    access_scope: Literal["learner", "library"] = "learner"
     page_type: str = Field(default="", max_length=64)
     chapter_id: str | None = Field(default=None, max_length=80)
     chapter_title: str | None = Field(default=None, max_length=200)

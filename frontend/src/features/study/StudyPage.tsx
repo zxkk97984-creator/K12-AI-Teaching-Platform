@@ -27,10 +27,10 @@ import "./study.css";
 type CatalogFilter = LearningItem["kind"] | "BOOK" | "ALL";
 
 const STAGE_VIEW: Record<Stage, { headline: string; intro: string; library: string; practice: string; focus: string; paths: Array<{ title: string; detail: string; href: string }> }> = {
-  PRIMARY_LOWER: { headline: "今天，想发现什么？", intro: "读一个故事，观察一个问题，再动手试一试。", library: "绘本书库", practice: "趣味练习", focus: "认识平面图形", paths: [{ title: "读绘本", detail: "跟着故事慢慢读", href: "/picturebooks" }, { title: "看动画", detail: "一步一步观察变化", href: "/animations" }, { title: "问老师", detail: "说出你想知道的", href: "/conversations" }] },
-  PRIMARY_UPPER: { headline: "让好奇心，带你向前一步", intro: "从知识点出发，读一读、看一看，再用练习检验理解。", library: "学习书库", practice: "趣味练习", focus: "比较分数大小", paths: [{ title: "查找资料", detail: "整理知识点与例子", href: "/resources" }, { title: "动画讲解", detail: "把步骤看清楚", href: "/animations" }, { title: "做小练习", detail: "按自己的节奏巩固", href: "/history?type=questions" }] },
-  JUNIOR: { headline: "理解之后，再向前一步", intro: "读懂原理，针对难点练习，留下自己的问题。", library: "学习书库", practice: "趣味练习", focus: "食物链与生态关系", paths: [{ title: "课程与资料", detail: "先建立概念和关系", href: "/resources" }, { title: "专项练习", detail: "针对知识点检查理解", href: "/history?type=questions" }, { title: "向教师提问", detail: "回到原理与证据", href: "/conversations" }] },
-  SENIOR: { headline: "从理解，到独立解决问题", intro: "围绕学习目标整理资料，用情境问题巩固推理。", library: "学科资料", practice: "趣味练习", focus: "函数的单调性", paths: [{ title: "学科资料", detail: "梳理目标、定义与依据", href: "/resources" }, { title: "巩固练习", detail: "检验关键推理步骤", href: "/history?type=questions" }, { title: "复盘与记忆", detail: "回看解释并记录收获", href: "/growth" }] },
+  PRIMARY_LOWER: { headline: "今天，想发现什么？", intro: "读一个故事，观察一个问题，再动手试一试。", library: "教学资料", practice: "趣味练习", focus: "认识平面图形", paths: [{ title: "读绘本", detail: "跟着故事慢慢读", href: "/picturebooks" }, { title: "看动画", detail: "一步一步观察变化", href: "/animations" }, { title: "问老师", detail: "说出你想知道的", href: "/conversations" }] },
+  PRIMARY_UPPER: { headline: "让好奇心，带你向前一步", intro: "从知识点出发，读一读、看一看，再用练习检验理解。", library: "教学资料", practice: "趣味练习", focus: "比较分数大小", paths: [{ title: "查找资料", detail: "整理知识点与例子", href: "/resources" }, { title: "动画讲解", detail: "把步骤看清楚", href: "/animations" }, { title: "做小练习", detail: "按自己的节奏巩固", href: "/history?type=questions" }] },
+  JUNIOR: { headline: "理解之后，再向前一步", intro: "读懂原理，针对难点练习，留下自己的问题。", library: "教学资料", practice: "趣味练习", focus: "食物链与生态关系", paths: [{ title: "课程与资料", detail: "先建立概念和关系", href: "/resources" }, { title: "专项练习", detail: "针对知识点检查理解", href: "/history?type=questions" }, { title: "向教师提问", detail: "回到原理与证据", href: "/conversations" }] },
+  SENIOR: { headline: "从理解，到独立解决问题", intro: "围绕学习目标整理资料，用情境问题巩固推理。", library: "教学资料", practice: "趣味练习", focus: "函数的单调性", paths: [{ title: "教学资料", detail: "梳理目标、定义与依据", href: "/resources" }, { title: "巩固练习", detail: "检验关键推理步骤", href: "/history?type=questions" }, { title: "复盘与记忆", detail: "回看解释并记录收获", href: "/growth" }] },
 };
 const STAGE_EXPLAIN: Record<Stage, string> = {
   PRIMARY_LOWER: "先看看图形有没有直直的边。圆形没有直边；三角形有 3 条边；正方形有 4 条一样长的边和 4 个直角。",
@@ -258,7 +258,7 @@ export function StudyPage({
     ? `最近读了「${next.course_title}」，可以从上次的位置继续。`
     : recentLearning
     ? `最近学了「${recentLearning.title}」，可以从这里接着读。`
-    : `当前学段${stageName ? `为${stageName}` : "暂无阅读记录"}；先从学习书库选择适合的内容。`;
+    : `当前学段${stageName ? `为${stageName}` : "暂无阅读记录"}；先从教学资料选择适合的内容。`;
 
   return (
     <main className={`study-page od-stack${home ? " study-home" : ""} study-stage-${stage.toLowerCase()}`} data-testid={home ? "workbench-shell" : resourcesOnly ? "resource-center" : "study-center"}>
@@ -272,7 +272,7 @@ export function StudyPage({
           </div>
         ) : (
           <>
-            {resourcesOnly ? <button className="secondary od-fixed" type="button" onClick={() => openCompanion({ page_type: "library", activity_type: "search", visible_section: "学习书库", suggestedQuestion: "我想找适合当前学段的学习内容，请帮我梳理选择。" })}>问问老师</button> : null}
+            {resourcesOnly ? <button className="secondary od-fixed" type="button" onClick={() => openCompanion({ page_type: "library", activity_type: "search", visible_section: "教学资料", suggestedQuestion: "我想找适合当前学段的学习内容，请帮我梳理选择。" })}>问问老师</button> : null}
             <button className="secondary od-fixed" type="button" disabled={loading} onClick={() => void refresh(query, kindFilter)}>{loading ? "读取中…" : "刷新内容"}</button>
           </>
         )}
@@ -342,7 +342,7 @@ export function StudyPage({
             <div className="shelf-empty">
               <strong>书架还空着</strong>
               <p>收藏感兴趣的内容，或打开一节课程，学习记录就会出现在这里。</p>
-              <a href="/resources">去学习书库 →</a>
+              <a href="/resources">去教学资料 →</a>
             </div>
           ) : (
             <div className="shelf-list">

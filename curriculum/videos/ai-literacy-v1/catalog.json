@@ -21,6 +21,44 @@
       }
     },
     {
+      "file": "02-recognize-cat.mp4",
+      "sha256": "9031d88b53371f1fc228c7d6b29e2437038789d57162e8e1878715555c6792f6",
+      "size_bytes": 3810460,
+      "resource": {
+        "title": "02 AI 怎样认出一只猫",
+        "description": "人工智能通识课 · 第 2 支视频。建议小学 4–6 年级；认识图像分类。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频；用户确认小学低段和高段共用第 01–03 支，建议年级保留为教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-02-recognize-cat-primary-lower",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
+      "file": "03-speech-to-text.mp4",
+      "sha256": "b438f8529bdffa14a97ae7eb9fbc3b7b839b525033bf771d23084a4e146d12ea",
+      "size_bytes": 3647272,
+      "resource": {
+        "title": "03 AI 怎样把声音写成字",
+        "description": "人工智能通识课 · 第 3 支视频。建议小学 5–6 年级；认识语音识别。时长约 90 秒，720p，带音轨。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的视频；用户确认小学低段和高段共用第 01–03 支，建议年级保留为教学说明。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-literacy-video-03-speech-to-text-primary-lower",
+        "license_note": "用户提供的教学演示视频；用户授权收录至当前 GitHub 仓库，未指定开放许可证。"
+      }
+    },
+    {
       "file": "01-data-labels.mp4",
       "sha256": "1e3a929b3895504b939f7e18a316ed49b6acc94caf7455599c3de4ac0db6f2fa",
       "size_bytes": 3012033,

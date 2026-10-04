@@ -300,6 +300,8 @@ async def create_lesson_turn(
 
     try:
         scene = body.scene.model_dump(mode="json") if body.scene else None
+        if scene and scene.get("access_scope") != "library":
+            scene.pop("access_scope", None)  # Preserve pre-library scene idempotency hashes.
         scene = (
             await bind_interactive_scene(
                 db,
@@ -388,6 +390,8 @@ async def create_conversation_message(
 
     try:
         scene = body.scene.model_dump(mode="json") if body.scene else None
+        if scene and scene.get("access_scope") != "library":
+            scene.pop("access_scope", None)  # Preserve pre-library scene idempotency hashes.
         scene = (
             await bind_interactive_scene(
                 db,

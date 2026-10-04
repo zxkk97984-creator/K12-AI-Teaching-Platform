@@ -1,3 +1,4 @@
+import type { AccessScope } from "../study/libraryNavigation";
 import { completeInteractive, saveInteractive, viewedInteractive, type InteractiveSession } from "./api";
 
 export type ActivityPatch = {
@@ -16,6 +17,7 @@ export class ActivitySaveQueue {
   private epoch = 0;
   constructor(private readonly options: {
     session: () => InteractiveSession | null;
+    scope?: () => AccessScope;
     saved: (session: InteractiveSession) => void;
     status: (status: "saving" | "saved" | "unsaved", error?: string) => void;
   }) {}
@@ -42,11 +44,12 @@ export class ActivitySaveQueue {
           ...(entry.patch.playback_step === undefined ? {} : {playback_step: entry.patch.playback_step}),
           ...(entry.patch.game_state === undefined ? {} : { game_state: entry.patch.game_state }),
         };
+        const scope = this.options.scope?.();
         saved = entry.patch.viewed
-          ? await viewedInteractive(session.id, {base_revision: entry.body.base_revision, event_id: entry.body.event_id})
+          ? await viewedInteractive(session.id, {base_revision: entry.body.base_revision, event_id: entry.body.event_id}, scope)
           : entry.patch.complete
-          ? await completeInteractive(session.id, { ...entry.body, game_result: entry.patch.game_result, source: entry.patch.source })
-          : await saveInteractive(session.id, entry.body);
+          ? await completeInteractive(session.id, { ...entry.body, game_result: entry.patch.game_result, source: entry.patch.source }, scope)
+          : await saveInteractive(session.id, entry.body, scope);
         if (epoch !== this.epoch) return null;
         const current = this.options.session();
         if (saved.id !== session.id || saved.revision_id !== session.revision_id) throw new Error("活动回执不匹配，请重新读取");

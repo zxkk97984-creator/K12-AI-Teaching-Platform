@@ -1,3 +1,4 @@
+import { libraryReturn, libraryScope } from "../study/libraryNavigation";
 import { PageHeading } from "../../app/layout/pageChrome";
 /** Student animation page (T21).
  *
@@ -45,6 +46,8 @@ function valuesText(value: unknown): string {
 
 export function AnimationPage() {
   const stage = useAccount()?.profile?.stage;
+  const scope = libraryScope();
+  const guidedId = new URLSearchParams(window.location.search).get("guided") ?? undefined;
   const routeId = window.location.pathname.split("/").filter(Boolean)[1] ?? null;
   const [definitions, setDefinitions] = useState<AnimationDefinition[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +62,8 @@ export function AnimationPage() {
     setError(null);
     setSpec(null);
     try {
-      const payload = await listAnimations();
+      if (guidedId) { setDefinitions([]); setSelectedId(null); return; }
+      const payload = await listAnimations(scope);
       setDefinitions(payload.items);
       setSelectedId((current) => {
         if (current && payload.items.some((item) => item.id === current)) return current;
@@ -77,7 +81,7 @@ export function AnimationPage() {
       setDefinitions(null);
       setError(textOf(caught, "动画列表加载失败，请稍后重试。"));
     }
-  }, [routeId]);
+  }, [routeId, scope, guidedId]);
 
   useEffect(() => {
     void load();
@@ -95,10 +99,10 @@ export function AnimationPage() {
       openEventId.current = null;
     }
     openEventId.current ??= newOpenEventId("ANIMATION", selected.id);
-    void recordOpen("ANIMATION", selected.id, openEventId.current).catch(() => {
+    void recordOpen("ANIMATION", selected.id, openEventId.current, scope).catch(() => {
       // An unavailable history service must not block the deterministic player.
     });
-  }, [routeId, selected]);
+  }, [routeId, selected, scope]);
 
   useEffect(() => {
     if (!selected) return;
@@ -121,11 +125,11 @@ export function AnimationPage() {
       params.target = Number(targetText.trim());
     }
     try {
-      setSpec(await requestAnimationSpec(selected.id, params));
+      setSpec(await requestAnimationSpec(selected.id, params, scope));
     } catch (caught) {
       setError(textOf(caught, "参数被拒绝，请检查后重试。"));
     }
-  }, [selected, errorInput, targetText]);
+  }, [selected, errorInput, targetText, scope]);
 
   const steps = useMemo(() => {
     if (!spec) return null;
@@ -140,8 +144,9 @@ export function AnimationPage() {
   useLearningPageContext(selected ? { page_type:"animation",activity_type:"animation",visible_section:selected.title, selected_text:selected.title } : null);
   return (
     <main className="animation-page" data-testid="animation-page">
+      {scope ? <a href={libraryReturn()}>← 返回教学资料</a> : null}
       {routeId ? <header className="animation-header"><h1>{selected?.title ?? "动画讲解"}</h1></header> : <PageHeading title="动画讲解" />}
-      {stage ? <GuidedAnimation stage={stage} /> : null}
+      {!routeId && (stage || guidedId) ? <GuidedAnimation stage={stage ?? undefined} scope={scope} guidedId={guidedId} /> : null}
 
       {error ? (
         <p className="animation-error" role="alert" data-testid="animation-error">
@@ -149,7 +154,7 @@ export function AnimationPage() {
         </p>
       ) : null}
 
-      {definitions && definitions.length === 0 ? (
+      {!guidedId && definitions && definitions.length === 0 ? (
         <p data-testid="animation-empty-state">
           你所在学段目前没有已发布的动画。老师发布后会出现在这里。
         </p>

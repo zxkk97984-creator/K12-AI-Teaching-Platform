@@ -80,24 +80,33 @@ test("library labels real formats, filters interactive lessons and returns to it
   const state = await fixture(page, { stage: "PRIMARY_LOWER", interactive: true, interactivePurpose: "LESSON" });
   state.interactiveStarted = true;
   state.interactiveRevision = 1;
-  await page.route("**/api/v1/learning/catalog**", route => route.fulfill({ json: { items: [
-    { kind: "RESOURCE", id: "interactive-ui", title: "SDK 技术校验", description: "合成动画课件", route: "/interactive/interactive-ui", resource_type: "INTERACTIVE", is_test_fixture: true, available: true },
-    { kind: "RESOURCE", id: "video-ui", title: "录制视频", description: "合成视频目录条目", route: "/resources/video-ui", resource_type: "VIDEO", is_test_fixture: true, available: true },
-  ], total: 2, limit: 100, offset: 0 } }));
+  const materials = [
+    { kind: "RESOURCE", id: "interactive-ui", title: "（html）SDK 技术校验", description: "合成动画课件", route: "/interactive/interactive-ui?scope=library", category: "ANIMATION", format: "HTML", recommended_stages: ["PRIMARY_LOWER"], source_ids: ["interactive-ui"], is_test_fixture: true, is_bookmarked: false, can_bookmark: true },
+    { kind: "RESOURCE", id: "video-ui", title: "录制视频", description: "合成视频目录条目", route: "/resources/video-ui?scope=library", category: "ANIMATION", format: "MP4", recommended_stages: ["PRIMARY_LOWER"], source_ids: ["video-ui"], is_test_fixture: true, is_bookmarked: false, can_bookmark: true },
+  ];
+  await page.route("**/api/v1/learning/library**", route => {
+    const query = new URL(route.request().url()).searchParams;
+    const items = query.get("include_examples") === "true" ? materials.filter(item => !query.get("category") || item.category === query.get("category")) : [];
+    return route.fulfill({ json: {items, total: items.length, limit: 100, offset: 0, profile: "DEVELOPMENT"} });
+  });
   await page.goto("/resources");
-  await page.getByLabel("显示演示内容").check();
-  await expect(page.locator('.library-format-tag[data-format="动画讲解"]')).toHaveCount(1);
-  await expect(page.locator('.library-format-tag[data-format="视频"]')).toHaveCount(1);
+  const examples = page.getByLabel("显示演示内容");
+  await examples.click();
+  await expect(examples).toBeChecked();
+  await expect(page.locator('.library-format-tag').filter({hasText: "HTML"})).toHaveCount(1);
+  await expect(page.locator('.library-format-tag').filter({hasText: "MP4"})).toHaveCount(1);
   await page.getByRole("button", { name: "动画讲解", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "录制视频", exact: true })).toHaveCount(0);
-  const card = page.locator(".library-book-card").filter({ has: page.getByRole("heading", { name: "SDK 技术校验", exact: true }) });
-  await expect(card.getByRole("button", { name: "收藏SDK 技术校验" })).toBeVisible();
-  await card.getByRole("link", { name: "打开动画讲解：SDK 技术校验", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "录制视频", exact: true })).toHaveCount(1);
+  const card = page.locator(".library-book-card").filter({ has: page.getByRole("heading", { name: "（html）SDK 技术校验", exact: true }) });
+  await expect(card.getByRole("button", { name: "收藏（html）SDK 技术校验" })).toBeVisible();
+  await card.getByRole("link", { name: "打开动画讲解：（html）SDK 技术校验", exact: true }).click();
   await expect(page).toHaveURL(/returnTo=%2Fresources/);
   await expect(page.locator(".interactive-player-header")).toBeVisible();
   await expect(page.locator('.app-sidebar-nav a[href="/resources"]')).toHaveAttribute("aria-current", "page");
   await page.locator(".interactive-player-header > a").click();
-  await expect(page).toHaveURL(/\/resources$/);
+  await expect(page).toHaveURL(/\/resources\?/);
+  expect(new URL(page.url()).searchParams.get("category")).toBe("ANIMATION");
+  expect(new URL(page.url()).searchParams.get("include_examples")).toBe("true");
 });
 
 test("junior students can find animation lessons under animations and experiments", async ({ page }) => {

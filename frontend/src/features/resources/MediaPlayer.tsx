@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useState } from "react";
+import type { AccessScope } from "../study/libraryNavigation";
 import { contentUrl } from "./api";
 
 type PlayerState = "idle" | "loading" | "ready" | "failed" | "ended";
@@ -14,10 +15,12 @@ export function MediaPlayer({
   resourceId,
   variant = "SOURCE",
   title,
+  scope,
 }: {
   resourceId: string;
   variant?: "SOURCE" | "PREVIEW";
   title: string;
+  scope?: AccessScope;
 }) {
   const [state, setState] = useState<PlayerState>("idle");
   const [message, setMessage] = useState<string | null>(null);
@@ -38,7 +41,7 @@ export function MediaPlayer({
         data-testid={`resource-video-${resourceId}`}
         controls
         preload="metadata"
-        src={contentUrl(resourceId, variant, "inline")}
+        src={contentUrl(resourceId, variant, "inline", scope)}
         onLoadStart={() => setState((current) => (current === "failed" ? current : "loading"))}
         onLoadedData={onLoaded}
         onError={onError}

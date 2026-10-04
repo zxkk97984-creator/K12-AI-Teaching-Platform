@@ -12,6 +12,7 @@ export function ContentLayout({
   variant = "default",
   className = "",
   eyebrow = "霜铃 · 课程",
+  returnTo = "/resources",
 }: {
   title: string;
   subtitle?: string;
@@ -22,12 +23,13 @@ export function ContentLayout({
   variant?: "default" | "reading" | "catalog";
   className?: string;
   eyebrow?: string;
+  returnTo?: string;
 }) {
   return (
     <main className={`content-page content-page--${variant} ${className}`}>
       {variant === "catalog" ? <PageHeading title={title}>{toolbar}</PageHeading> : <header className="content-page__header">
         <div className="content-page__heading">
-          {variant === "reading" ? <a className="reader-library-back" href="/resources">← 返回资料库</a> : eyebrow !== "霜铃 · 课程" ? <p className="eyebrow">{eyebrow}</p> : null}
+          {variant === "reading" ? <a className="reader-library-back" href={returnTo}>← 返回教学资料</a> : eyebrow !== "霜铃 · 课程" ? <p className="eyebrow">{eyebrow}</p> : null}
           {variant === "reading" ? <p className="reader-course-name">{title}</p> : <h1 className="content-page__title">{title}</h1>}
           {subtitle ? <p className="content-page__subtitle">{subtitle}</p> : null}
         </div>

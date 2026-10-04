@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
+import type { AccessScope } from "../study/libraryNavigation";
 import type { ChapterDetailDTO, RenderedBlock, UnknownBlockDTO } from "./types";
 import type { ReadingStateDTO } from "./types";
 import { isUnsupportedBlock } from "./types";
 import "./content.css";
+import { ReadableTitle } from "../../shared/ui/ReadableTitle";
 
 const ChapterMarkdown = lazy(() => import("./ChapterMarkdown").then((module) => ({ default: module.ChapterMarkdown })));
 const SelfTestMarkdown = lazy(() => import("./SelfTestMarkdown").then((module) => ({ default: module.SelfTestMarkdown })));
@@ -56,13 +58,13 @@ function FigureBlock({ block }: { block: RenderedBlock }) {
   );
 }
 
-function BlockBody({ block, chapter, accountId }: { block: RenderedBlock; chapter: ChapterDetailDTO; accountId?: string }) {
+function BlockBody({ block, chapter, accountId, scope }: { block: RenderedBlock; chapter: ChapterDetailDTO; accountId?: string; scope?: AccessScope }) {
   switch (block.type) {
     case "MARKDOWN":
       if (chapter.self_test_questions?.some((question) => question.end_block_id === block.block_id)) {
         return <Suspense fallback={<p role="status">正在排版讲义…</p>}><SelfTestMarkdown
           text={block.text ?? ""} questions={chapter.self_test_questions.filter((question) => question.end_block_id === block.block_id)}
-          chapterId={chapter.chapter_id} revisionId={chapter.revision_id} accountId={accountId}
+          chapterId={chapter.chapter_id} revisionId={chapter.revision_id} accountId={accountId} scope={scope}
         /></Suspense>;
       }
       return <Suspense fallback={<p role="status">正在排版讲义…</p>}><ChapterMarkdown text={block.text ?? ""} /></Suspense>;
@@ -134,6 +136,7 @@ export function ChapterReader({
   locationHash,
   accountId,
   onAnswerSelect,
+  scope,
 }: {
   chapter: ChapterDetailDTO;
   resume?: ReadingStateDTO | null;
@@ -141,6 +144,7 @@ export function ChapterReader({
   onSelect?: (blockId: string | null, selectedText: string) => void;
   locationHash?: string;
   accountId?: string;
+  scope?: AccessScope;
   onAnswerSelect?: (blockId: string | null, selectedText: string) => void;
 }) {
   const readerRef = useRef<HTMLElement | null>(null);
@@ -213,7 +217,7 @@ export function ChapterReader({
     >
       <header className="content-reader__head">
         <p className="eyebrow">{chapter.course_title}</p>
-        <h1 className="content-reader__title">{chapter.title}</h1>
+        <h1 className="content-reader__title" aria-label={chapter.title}><ReadableTitle text={chapter.title} /></h1>
         <p className="content-reader__meta" data-testid="chapter-meta">
           版本 r{chapter.revision} ·{" "}
           {chapter.content_notice ?? (chapter.publication_status === "PUBLISHED"
@@ -241,7 +245,7 @@ export function ChapterReader({
             {block.type === "TITLE" && block.text === chapter.title ? null : isUnsupportedBlock(block) ? (
               <UnsupportedBlock block={block} />
             ) : (
-              <BlockBody block={block} chapter={chapter} accountId={accountId} />
+              <BlockBody block={block} chapter={chapter} accountId={accountId} scope={scope} />
             )}
           </div>
         ))}

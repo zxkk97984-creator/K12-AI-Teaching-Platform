@@ -24,10 +24,10 @@ for (const item of cases) test(`${item.stage}: original textbooks directory, rea
   await page.getByRole("button", { name: "登录并继续" }).click();
   await expect(page).toHaveURL(/\/workbench$/);
   await page.goto("/resources");
-  await page.getByRole("button", { name: "专题教材", exact: true }).click();
-  const library = page.getByRole("region", { name: "专题教材" });
+  await page.getByRole("button", { name: "教材", exact: true }).click();
+  const library = page.getByRole("region", { name: "教材" });
   await expect(library.getByRole("heading", { name: item.title, exact: true })).toBeVisible();
-  await expect(library.getByText(/原创教材 · 12 个可读章节/)).toHaveCount(2);
+  await expect(library.getByText(/在线阅读 · 12 个可读章节/)).toHaveCount(6);
   await page.screenshot({ path: `${evidence}/${item.stage}-library.png` });
   const catalog = await (await page.request.get("/api/v1/courses")).json();
   const course = catalog.items.find((entry: { slug: string }) => entry.slug === item.slug);
@@ -39,7 +39,7 @@ for (const item of cases) test(`${item.stage}: original textbooks directory, rea
   await page.getByText("阅读前言与学习指南", { exact: true }).click();
   await page.screenshot({ path: `${evidence}/${item.stage}-directory.png` });
   await page.getByTestId("chapter-link").first().click();
-  await expect(page).toHaveTitle("章节阅读 · K12学习平台");
+  await expect(page).toHaveTitle("章节学习 · K12学习平台");
   await expect(page.locator("#reader-navigation-list li")).toHaveCount(12);
   await expect(page.locator(".chapter-markdown").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "练习与自测", exact: true })).toBeAttached();

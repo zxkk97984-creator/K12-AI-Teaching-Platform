@@ -1,106 +1,184 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResourceLibraryPage } from "./ResourceLibraryPage";
 import * as api from "../study/api";
-import * as interactiveApi from "../interactive/api";
 
-vi.mock("../interactive/api", () => ({ listInteractive: vi.fn() }));
-vi.mock("../identity/AccountContext", () => ({ useAccount: () => ({ user: { id: "reader" }, profile: { stage: "SENIOR" } }) }));
+let identity = { user: { id: "reader" }, profile: { stage: "SENIOR" } };
+vi.mock("../identity/AccountContext", () => ({ useAccount: () => identity }));
 vi.mock("../study/api", async (original) => ({
-  ...await original<typeof api>(), listCatalog: vi.fn(), getStudentContent: vi.fn(), addBookmark: vi.fn(), removeBookmark: vi.fn(),
+  ...await original<typeof api>(), listLibrary: vi.fn(), addBookmark: vi.fn(), removeBookmark: vi.fn(),
 }));
 
+function item(id: string, category: api.LibraryCategory = "ANIMATION", overrides: Partial<api.LibraryItem> = {}): api.LibraryItem {
+  return { kind: "RESOURCE", id, title: id, description: "教学内容", route: `/resources/${id}?scope=library`, category,
+    format: "MP4", recommended_stages: ["PRIMARY_LOWER", "PRIMARY_UPPER"], source_ids: [id],
+    is_bookmarked: false, can_bookmark: true, is_test_fixture: false, chapter_count: null, body_han_chars: null,
+    cover: null, content_notice: null, ...overrides };
+}
+const items = [item("教材", "TEXTBOOK", {kind: "COURSE", format: "Markdown", chapter_count: 12}), item("故事", "PICTUREBOOK", {kind: "PICTUREBOOK", can_bookmark: false}),
+  item("课程", "COURSE", {kind: "COURSE"}), item("（html）讲解", "ANIMATION", {format:"HTML", route:"/interactive/html?scope=library"}),
+  item("视频", "ANIMATION"), item("实验", "EXPERIMENT"), item("游戏", "GAME"), item("文档", "DOCUMENT")];
+function catalog(rows = items, total = rows.length, offset = 0): api.LibraryCatalog { return { items: rows, total, limit: 100, offset, profile: "DEVELOPMENT" }; }
+function Location() { const location = useLocation(); return <output data-testid="location">{location.pathname}{location.search}</output>; }
+function Library() { return <><ResourceLibraryPage /><Location /></>; }
+function open(path = "/resources") { return render(<MemoryRouter initialEntries={[path]}><Library /></MemoryRouter>); }
+
 beforeEach(() => {
-  vi.mocked(interactiveApi.listInteractive).mockResolvedValue({ stage: "SENIOR", items: [] });
-  vi.mocked(api.listCatalog).mockResolvedValue({ items: [
-    { kind: "COURSE", id: "course", title: "数据结构讲义", description: "连续阅读算法。", route: "/courses/course", chapter_count: 12, is_test_fixture: false },
-    { kind: "COURSE", id: "demo", title: "AI 演示课程", description: "只用来演示流程。", route: "/courses/demo", chapter_count: 1, is_test_fixture: true },
-  ], total: 2, limit: 100, offset: 0 });
-  vi.mocked(api.getStudentContent).mockResolvedValue({ stage: "SENIOR", picturebooks: [], guided_animation: null });
+  identity = { user: { id: "reader" }, profile: { stage: "SENIOR" } };
+  vi.mocked(api.listLibrary).mockReset().mockImplementation(async (options) => catalog(items.filter((row) => !options?.category || row.category === options.category)));
+  vi.mocked(api.addBookmark).mockReset().mockResolvedValue({} as api.Bookmark);
+  vi.mocked(api.removeBookmark).mockReset().mockResolvedValue();
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-describe("reading library", () => {
-  it("labels interactive lesson formats by matching ID and includes them in the animation filter", async () => {
-    vi.mocked(api.listCatalog).mockResolvedValueOnce({ items: [
-      { kind: "RESOURCE", id: "lesson", title: "样例与测试", description: "动画与操作。", route: "/interactive/lesson", resource_type: "INTERACTIVE" },
-      { kind: "RESOURCE", id: "experiment", title: "样例与测试", description: "另一种形式。", route: "/interactive/experiment", resource_type: "INTERACTIVE" },
-      { kind: "RESOURCE", id: "video", title: "动画的录制视频", description: "教学视频。", route: "/resources/video", resource_type: "VIDEO" },
-      { kind: "RESOURCE", id: "word", title: "文档资料", description: "Word 文件。", route: "/resources/word", resource_type: "WORD" },
-    ], total: 4, limit: 100, offset: 0 });
-    const base: interactiveApi.InteractiveItem = { id: "lesson", title: "样例与测试", description: "", purpose: "LESSON", subject: "计算思维", stage: "SENIOR", grade_min: null, grade_max: null, knowledge_points: [], cover: null, revision: 1, capabilities: [], is_test_fixture: false, local_demo_visible: true, activity_status: "ACTIVE", can_resume: true, session_id: "saved-lesson" };
-    vi.mocked(interactiveApi.listInteractive).mockResolvedValueOnce({ stage: "SENIOR", items: [base, { ...base, id: "experiment", purpose: "EXPERIMENT" }] });
-    render(<ResourceLibraryPage />);
-    await screen.findByText("互动实验", { selector: ".library-format-tag" });
-    expect(screen.getByText("动画讲解", { selector: ".library-format-tag" })).toBeTruthy();
-    expect(screen.getByText("视频", { selector: ".library-format-tag" })).toBeTruthy();
-    expect(screen.getByText("Word 文档", { selector: ".library-format-tag" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "打开动画讲解：样例与测试" }).getAttribute("href")).toContain("returnTo=%2Fresources");
+describe("shared teaching library", () => {
+  it("uses the single shared catalog and seven mutually exclusive classifications", async () => {
+    open();
+    await screen.findByRole("heading", { name: "视频" });
+    expect(screen.getByRole("heading", { name: "教学资料", level: 1 })).toBeTruthy();
+    expect(screen.getAllByRole("group", { name: "内容类型" })[0].querySelectorAll("button")).toHaveLength(8);
+    expect(screen.getByRole("heading", { name: "实验" }).closest("section")?.getAttribute("aria-label")).toBe("互动实验");
+    expect(screen.getByRole("heading", { name: "游戏" }).closest("section")?.getAttribute("aria-label")).toBe("趣味小游戏");
+    expect(screen.getByRole("heading", { name: "视频" }).closest("section")?.getAttribute("aria-label")).toBe("动画讲解");
+    expect(screen.getByRole("combobox", { name: "适用学段" }).getAttribute("value")).toBeNull();
+    expect((screen.getByRole("combobox", { name: "适用学段" }) as HTMLSelectElement).value).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "动画讲解" }));
-    expect(screen.getAllByRole("heading", { name: "样例与测试" })).toHaveLength(1);
-    expect(screen.queryByRole("heading", { name: "动画的录制视频" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "收藏样例与测试" }));
-    await waitFor(() => expect(api.addBookmark).toHaveBeenCalledWith("RESOURCE", "lesson"));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "实验" })).toBeNull());
+    expect(screen.getByRole("heading", { name: "视频" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "（html）讲解" })).toBeTruthy();
   });
 
-  it("retains books and uses an honest format fallback when supplementary metadata fails", async () => {
-    vi.mocked(interactiveApi.listInteractive).mockRejectedValueOnce(new Error("metadata unavailable"));
-    vi.mocked(api.listCatalog).mockResolvedValueOnce({ items: [
-      { kind: "RESOURCE", id: "unknown", title: "待分类课件", description: "", route: "/interactive/unknown", resource_type: "INTERACTIVE" },
-    ], total: 1, limit: 100, offset: 0 });
-    render(<ResourceLibraryPage />);
-    await screen.findByText("互动课件", { selector: ".library-format-tag" });
-    expect(screen.getByRole("heading", { name: "Python 3：从基础到项目" })).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
+  it("restores combined URL filters and keeps their exact return path on detail links", async () => {
+    open("/resources?q=数据&category=ANIMATION&stage=PRIMARY_LOWER");
+    await screen.findByRole("heading", { name: "视频" });
+    expect(api.listLibrary).toHaveBeenCalledWith({ q: "数据", category: "ANIMATION", stage: "PRIMARY_LOWER", includeExamples: false }, expect.any(AbortSignal));
+    const href = screen.getByRole("link", { name: "打开动画讲解：视频" }).getAttribute("href")!;
+    const url = new URL(href, "http://localhost");
+    expect(url.searchParams.get("scope")).toBe("library");
+    expect(url.searchParams.get("returnTo")).toBe("/resources?q=%E6%95%B0%E6%8D%AE&category=ANIMATION&stage=PRIMARY_LOWER");
+    fireEvent.click(screen.getByRole("button", { name: "清除筛选" }));
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/resources"));
+    expect((screen.getByRole("searchbox", { name: "搜索教学资料" }) as HTMLInputElement).value).toBe("");
   });
 
-  it("classifies imported textbooks separately from lectures and keeps their real chapter counts", async () => {
-    vi.mocked(api.listCatalog).mockResolvedValueOnce({ items: [
-      { kind: "COURSE", id: "book", title: "数据结构与算法实践", description: "一部完整教材。", route: "/courses/book", chapter_count: 12, is_textbook: true, body_han_chars: 44551 },
-      { kind: "COURSE", id: "lecture", title: "算法课堂讲义", description: "课堂阅读材料。", route: "/courses/lecture", chapter_count: 6 },
-    ], total: 2, limit: 100, offset: 0 });
-    render(<ResourceLibraryPage />);
-    const bookHeading = await screen.findByRole("heading", { name: "数据结构与算法实践" });
-    expect(bookHeading.closest("section")?.getAttribute("aria-label")).toBe("专题教材");
-    expect(screen.getByText(/12 个可读章节 · 正文 4.5 万字/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "课程讲义" }));
-    expect(screen.queryByRole("heading", { name: "数据结构与算法实践" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "算法课堂讲义" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "专题教材" }));
-    expect(screen.queryByRole("heading", { name: "算法课堂讲义" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "数据结构与算法实践" })).toBeTruthy();
-  });
-  it("never advertises a missing file as an openable teaching material", async () => {
-    vi.mocked(api.listCatalog).mockResolvedValueOnce({ items: [
-      { kind: "RESOURCE", id: "missing", title: "缺失的资料", description: "文件已不存在", route: "/resources/missing", available: false, unavailable_reason: "RESOURCE_FILE_MISSING", is_test_fixture: false },
-    ], total: 1, limit: 100, offset: 0 });
-    render(<ResourceLibraryPage />);
-    await screen.findByRole("region", { name: "专题教材" });
-    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-    expect(screen.queryByRole("heading", { name: "缺失的资料" })).toBeNull();
-    expect(screen.getByText(/1 项资料暂不可用/)).toBeTruthy();
+  it("changes only the library filter when choosing a different school stage", async () => {
+    open(); await screen.findByRole("heading", { name: "视频" });
+    fireEvent.change(screen.getByRole("combobox", { name: "适用学段" }), { target: { value: "JUNIOR" } });
+    await waitFor(() => expect(api.listLibrary).toHaveBeenLastCalledWith({ q: "", category: undefined, stage: "JUNIOR", includeExamples: false }, expect.any(AbortSignal)));
+    expect(identity.profile.stage).toBe("SENIOR");
+    expect(screen.getByTestId("location").textContent).toContain("stage=JUNIOR");
   });
 
-  it("keeps real lecture counts visible and puts synthetic courses behind an explicit switch", async () => {
-    render(<ResourceLibraryPage />);
-    await screen.findByRole("heading", { name: "课程讲义" });
-    expect(screen.getByText(/12 个可读章节/)).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "AI 演示课程" })).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: "显示演示内容" }));
-    expect(screen.getByRole("heading", { name: "AI 演示课程" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("checkbox", { name: "显示演示内容" }));
-    expect(screen.queryByRole("heading", { name: "AI 演示课程" })).toBeNull();
+  it("updates the examples checkbox, URL and shared request together and removes the filter when cleared", async () => {
+    vi.mocked(api.listLibrary).mockImplementation(async (options) => catalog(options?.includeExamples ? [...items, item("演示课", "COURSE", {is_test_fixture: true})] : items));
+    open(); await screen.findByRole("heading", {name: "视频"});
+    const examples = screen.getByRole("checkbox", {name: "显示演示内容"}) as HTMLInputElement;
+    fireEvent.click(examples);
+    await screen.findByRole("heading", {name: "演示课"});
+    expect(examples.checked).toBe(true);
+    expect(screen.getByTestId("location").textContent).toBe("/resources?include_examples=true");
+    expect(api.listLibrary).toHaveBeenLastCalledWith(expect.objectContaining({includeExamples: true}), expect.any(AbortSignal));
+    fireEvent.click(examples);
+    await waitFor(() => expect(screen.queryByRole("heading", {name: "演示课"})).toBeNull());
+    expect(examples.checked).toBe(false);
+    expect(screen.getByTestId("location").textContent).toBe("/resources");
+    expect(api.listLibrary).toHaveBeenLastCalledWith(expect.objectContaining({includeExamples: false}), expect.any(AbortSignal));
   });
 
-  it("filters built-in books separately and preserves the catalogue after a bookmark failure", async () => {
+  it("uses the server total and loads items beyond the first 100", async () => {
+    const first = Array.from({ length: 100 }, (_, index) => item(`视频 ${index}`));
+    vi.mocked(api.listLibrary).mockResolvedValueOnce(catalog(first, 101)).mockResolvedValueOnce(catalog([item("最后一项")], 101, 100));
+    open(); await screen.findByRole("button", { name: "加载更多（已显示 100 / 101 项）" });
+    expect(screen.getByText("共 101 项")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "加载更多（已显示 100 / 101 项）" }));
+    await screen.findByRole("heading", { name: "最后一项" });
+    expect(api.listLibrary).toHaveBeenLastCalledWith({ q: "", category: undefined, stage: undefined, offset: 100, includeExamples: false }, expect.any(AbortSignal));
+    expect(screen.queryByRole("button", { name: /加载更多/ })).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(101);
+  });
+
+  it("removes the current user's aggregate bookmark through library scope", async () => {
+    vi.mocked(api.listLibrary).mockResolvedValueOnce(catalog([item("共用视频", "ANIMATION", { is_bookmarked: true, source_ids: ["lower-id", "upper-id"] })]));
+    open(); await screen.findByRole("button", { name: "取消收藏共用视频" });
+    fireEvent.click(screen.getByRole("button", { name: "取消收藏共用视频" }));
+    await screen.findByRole("button", { name: "收藏共用视频" });
+    expect(api.removeBookmark).toHaveBeenCalledWith("RESOURCE", "共用视频", "library");
+    expect(api.addBookmark).not.toHaveBeenCalled();
+  });
+
+  it("preserves all materials after a bookmark failure", async () => {
     vi.mocked(api.addBookmark).mockRejectedValueOnce(new Error("收藏未保存"));
-    render(<ResourceLibraryPage />);
-    await screen.findByRole("heading", { name: "课程讲义" });
-    fireEvent.click(screen.getByRole("button", { name: "收藏数据结构讲义" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("收藏未保存"));
-    expect(screen.getByRole("heading", { name: "数据结构讲义" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "专题教材" }));
-    expect(screen.queryByRole("heading", { name: "数据结构讲义" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Python 3：从基础到项目" })).toBeTruthy();
+    open(); await screen.findByRole("heading", { name: "文档" });
+    fireEvent.click(screen.getByRole("button", { name: "收藏文档" }));
+    await screen.findByText("收藏未保存");
+    expect(screen.getByRole("heading", { name: "视频" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "文档" })).toBeTruthy();
   });
+
+  it("aborts the old request and ignores its late response when accounts change", async () => {
+    let resolveOld!: (value: api.LibraryCatalog) => void;
+    vi.mocked(api.listLibrary).mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve; })).mockResolvedValueOnce(catalog([item("新账号资料")]));
+    const view = open();
+    const oldSignal = vi.mocked(api.listLibrary).mock.calls[0][1]!;
+    identity = { user: { id: "different" }, profile: { stage: "PRIMARY_LOWER" } };
+    view.rerender(<MemoryRouter initialEntries={["/resources"]}><Library /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "新账号资料" });
+    expect(oldSignal.aborted).toBe(true);
+    resolveOld(catalog([item("旧账号资料", "ANIMATION", { is_bookmarked: true })]));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "旧账号资料" })).toBeNull());
+  });
+  it.each(["pending", "saved"] as const)("ignores an old bookmark completion after returning to an account with a %s new write", async (newWrite) => {
+    let resolveRemoval!: () => void;
+    let resolveAddition!: (value: api.Bookmark) => void;
+    vi.mocked(api.removeBookmark).mockReturnValueOnce(new Promise((resolve) => { resolveRemoval = resolve; }));
+    vi.mocked(api.addBookmark).mockReturnValueOnce(new Promise((resolve) => { resolveAddition = resolve; }));
+    vi.mocked(api.listLibrary).mockResolvedValueOnce(catalog([item("共用视频", "ANIMATION", { is_bookmarked: true })]))
+      .mockResolvedValueOnce(catalog([item("其他账号资料")]))
+      .mockResolvedValueOnce(catalog([item("共用视频", "ANIMATION", { is_bookmarked: false })]));
+    const view = open();
+    fireEvent.click(await screen.findByRole("button", { name: "取消收藏共用视频" }));
+    identity = { user: { id: "different" }, profile: { stage: "PRIMARY_LOWER" } };
+    view.rerender(<MemoryRouter><Library /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "其他账号资料" });
+    identity = { user: { id: "reader" }, profile: { stage: "SENIOR" } };
+    view.rerender(<MemoryRouter><Library /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", { name: "收藏共用视频" }));
+    if (newWrite === "saved") {
+      await act(async () => resolveAddition({} as api.Bookmark));
+      await screen.findByRole("button", { name: "取消收藏共用视频" });
+    }
+    await act(async () => resolveRemoval());
+    if (newWrite === "pending") {
+      expect((screen.getByRole("button", { name: "收藏共用视频" }) as HTMLButtonElement).disabled).toBe(true);
+      await act(async () => resolveAddition({} as api.Bookmark));
+    }
+    expect(screen.getByRole("button", { name: "取消收藏共用视频" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("ignores an old load-more response and busy cleanup after returning to the same filters", async () => {
+    let resolveOld!: (value: api.LibraryCatalog) => void;
+    let resolveNew!: (value: api.LibraryCatalog) => void;
+    vi.mocked(api.listLibrary).mockResolvedValueOnce(catalog([item("第一页")], 2))
+      .mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve; }))
+      .mockResolvedValueOnce(catalog([item("其他筛选", "DOCUMENT")]))
+      .mockResolvedValueOnce(catalog([item("新第一页")], 2))
+      .mockReturnValueOnce(new Promise((resolve) => { resolveNew = resolve; }));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "加载更多（已显示 1 / 2 项）" }));
+    const oldSignal = vi.mocked(api.listLibrary).mock.calls[1][1]!;
+    fireEvent.click(screen.getByRole("button", { name: "文档课件" }));
+    await screen.findByRole("heading", { name: "其他筛选" });
+    fireEvent.click(screen.getByRole("button", { name: "全部" }));
+    await screen.findByRole("heading", { name: "新第一页" });
+    fireEvent.click(screen.getByRole("button", { name: "加载更多（已显示 1 / 2 项）" }));
+    expect(oldSignal.aborted).toBe(true);
+    await act(async () => resolveOld(catalog([item("过期第二页")], 2, 1)));
+    expect(screen.queryByRole("heading", { name: "过期第二页" })).toBeNull();
+    expect((screen.getByRole("button", { name: "正在读取…" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => resolveNew(catalog([item("新第二页")], 2, 1)));
+    expect(screen.getByRole("heading", { name: "新第二页" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /加载更多/ })).toBeNull();
+  });
+
 });

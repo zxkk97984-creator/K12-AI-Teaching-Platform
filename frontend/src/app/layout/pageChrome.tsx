@@ -24,12 +24,12 @@ export function PageHeading({ title, children }: { title: string; children?: Rea
 
 export function routeChrome(path: string, search: string, stage?: Stage | null): { title: string; layout: PageLayout } {
   const primary = stage?.startsWith("PRIMARY");
-  const library = stage === "PRIMARY_LOWER" ? "绘本书库" : stage === "PRIMARY_UPPER" ? "学习书库" : stage === "JUNIOR" ? "学科资料" : "专题资料";
+  const library = "教学资料";
   const query = new URLSearchParams(search);
   if (path === "/onboarding") return { title: "学习档案", layout: "auth" };
   if (path === "/workbench" || path === "/learn") return { title: "学习首页", layout: "catalog" };
   if (path === "/study") return { title: "学习书架", layout: "catalog" };
-  if (path === "/resources") return { title: query.get("type") === "course" ? "课程讲义" : library, layout: "catalog" };
+  if (path === "/resources") return { title: library, layout: "catalog" };
   if (path === "/courses") return { title: "课程目录", layout: "catalog" };
   if (path === "/history") return { title: query.get("tab") === "wrong" ? "错题回顾" : "历史记录", layout: "catalog" };
   if (path === "/practice") return query.has("chapter") || query.has("job") ? { title: "题目练习", layout: "detail" } : { title: "趣味练习", layout: "catalog" };

@@ -11,8 +11,9 @@ export function practiceReturn(raw: string | null): string | null {
   if (url.origin !== window.location.origin || url.hash) return null;
   const allowed = ["/practice", "/history"].includes(url.pathname)
     ? ["view", "type", "status", "favorite", "tab", "q"]
-    : ["/workbench", "/study", "/resources", "/learn/next"].includes(url.pathname) ? []
-    : /^\/chapters\/[^/]+$/.test(url.pathname) ? []
+    : url.pathname === "/resources" ? ["q", "category", "stage", "include_examples", "type"]
+    : ["/workbench", "/study", "/learn/next"].includes(url.pathname) ? []
+    : /^\/chapters\/[^/]+$/.test(url.pathname) ? ["scope", "stage", "returnTo", "revision"]
     : ["/study/lesson", "/lessons", "/conversations"].includes(url.pathname) ? ["session"] : null;
   if (!allowed || [...url.searchParams.keys()].some(key => !allowed.includes(key))) return null;
   const legacyInteractiveHistory = url.pathname === "/history" && ["games", "interactive"].includes(url.searchParams.get("type") ?? "");

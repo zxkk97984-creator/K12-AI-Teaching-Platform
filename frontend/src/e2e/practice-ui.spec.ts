@@ -1,3 +1,4 @@
+import { visualColor } from "./visual-assertions";
 import { expect, test } from "@playwright/test";
 import { setup } from "./practice-fixtures";
 
@@ -13,9 +14,9 @@ for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"] as const
     for (const width of [1302,768,390,320]) {
       await page.setViewportSize({width,height:844});
       const selected = page.getByRole("group",{name:"题组范围"}).getByRole("button",{name:"全部",exact:true});
-      await expect(selected).toHaveCSS("background-color","rgb(255, 244, 210)");
+      await expect(selected).toHaveCSS("background-color",await visualColor(page,"--visual-selected","#fff4d2"));
       await selected.hover();
-      await expect(selected).toHaveCSS("color","rgb(32, 33, 36)");
+      await expect(selected).toHaveCSS("color",await visualColor(page,"--visual-ink","#202124"));
       const buttons = await page.locator(".history-record-actions .practice-primary-link").evaluateAll(elements => elements.map(element => {
         const rect=element.getBoundingClientRect();
         return {x:rect.x,width:rect.width,height:rect.height};
@@ -45,14 +46,14 @@ for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"] as const
       const tab=page.getByRole("group",{name:"题组范围"}).getByRole("button",{name:label,exact:true});
       await tab.click();
       await expect(tab).toHaveAttribute("aria-pressed","true");
-      await expect(tab).toHaveCSS("background-color","rgb(255, 244, 210)");
+      await expect(tab).toHaveCSS("background-color",await visualColor(page,"--visual-selected","#fff4d2"));
     }
     await page.goto("/code?tab=bank");
     for (const label of ["全部题目","我的收藏","练习记录"]) {
       const tab=page.getByRole("navigation",{name:"编程练习页面"}).getByRole("button",{name:label,exact:true});
       await tab.click();
       await expect(tab).toHaveAttribute("aria-current","page");
-      await expect(tab).toHaveCSS("background-color","rgb(255, 244, 210)");
+      await expect(tab).toHaveCSS("background-color",await visualColor(page,"--visual-selected","#fff4d2"));
       await expect(tab).toHaveCSS("border-bottom-color","rgba(0, 0, 0, 0)");
       await expect(page.locator(".codelab-tabs")).toHaveCSS("border-bottom-style","none");
       await tab.hover();

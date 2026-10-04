@@ -31,6 +31,7 @@ export type SessionSummary = {
 export type SceneSnapshot = {
   route: string;
   page_type: string;
+  access_scope?: "learner" | "library";
   chapter_id?: string | null;
   chapter_title?: string | null;
   chapter_revision?: number | null;

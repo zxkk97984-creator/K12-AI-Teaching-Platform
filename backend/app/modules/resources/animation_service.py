@@ -169,16 +169,13 @@ async def _chapter_is_visible(
 
     from app.modules.content.models import Chapter, Course
 
-    if viewer.stage is None:
-        return False
-    if entry.get("stage") != (
-        viewer.stage.value if hasattr(viewer.stage, "value") else viewer.stage
-    ):
-        return False
-    grade_min, grade_max = entry.get("grade_min"), entry.get("grade_max")
-    if viewer.grade is not None and grade_min is not None and grade_max is not None:
-        if not (grade_min <= viewer.grade <= grade_max):
+    if viewer.access_scope == "learner":
+        if viewer.stage is None or entry.get("stage") != viewer.stage.value:
             return False
+        grade_min, grade_max = entry.get("grade_min"), entry.get("grade_max")
+        if viewer.grade is not None and grade_min is not None and grade_max is not None:
+            if not (grade_min <= viewer.grade <= grade_max):
+                return False
     chapter_id = await db.scalar(
         select(Chapter.id)
         .join(Course, Course.id == Chapter.course_id)
@@ -198,7 +195,7 @@ async def _chapter_is_visible(
 async def visible_animations(db: AsyncSession, *, viewer: ViewerScope) -> list[dict[str, Any]]:
     """Server-side filtered catalogue: the only source of animation ids."""
 
-    if viewer.stage is None:
+    if viewer.stage is None and viewer.access_scope != "library":
         return []
     visible: list[dict[str, Any]] = []
     for entry in load_definitions():

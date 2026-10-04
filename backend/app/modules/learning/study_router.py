@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.core.database import get_session
-from app.modules.content.models import ChapterRevision, KnowledgePoint, ReadingEvent
+from app.modules.content.models import ChapterRevision, KnowledgePoint, ReadingEvent, Stage
 from app.modules.content.schemas import ViewerScope
 from app.modules.content.service import (
     viewer_scope_from_profile,
@@ -30,9 +30,20 @@ from app.modules.content.service import (
     visible_course,
     visible_courses,
 )
-from app.modules.identity.dependencies import SessionContext, csrf_dependency, require_student
+from app.modules.identity.dependencies import (
+    SessionContext,
+    csrf_dependency,
+    get_session_context,
+    require_student,
+)
 from app.modules.identity.models import LearnerProfile
 from app.modules.interactive.models import InteractiveRevision
+from app.modules.learning.library import (
+    LibraryCatalogDTO,
+    LibraryCategory,
+    library_items,
+    resource_alias_ids,
+)
 from app.modules.learning.models import LearningBookmark, LearningOpenEvent, PicturebookProgress
 from app.modules.learning.study_content import visible_guided_animation, visible_picturebooks
 from app.modules.resources.animation_service import (
@@ -60,13 +71,42 @@ PICTUREBOOK_IDS = frozenset(("crow", "tortoise"))
 
 @router.get("/learning/student-content")
 async def read_student_content(
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    guided: str | None = Query(default=None, max_length=80),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     """The packaged synthetic stories and guided animation for this account stage."""
     profile = await db.scalar(
         select(LearnerProfile).where(LearnerProfile.user_id == context.user.id)
     )
+    if scope == "library":
+        from app.modules.learning.study_content import catalog
+
+        content = catalog()
+        animation = (
+            next((item for item in content["guided_animations"] if item["id"] == guided), None)
+            if guided
+            else visible_guided_animation(profile.stage)
+            if profile and profile.stage
+            else None
+        )
+        return {
+            "stage": profile.stage if profile else None,
+            "picturebooks": [
+                {**book, "version": content["version"], "is_test_fixture": True}
+                for book in content["picturebooks"]
+            ],
+            "guided_animation": {
+                **animation,
+                "version": content["version"],
+                "is_test_fixture": True,
+            }
+            if animation
+            else None,
+        }
+    if context.user.role != "student":
+        raise HTTPException(status_code=403, detail="仅学生可使用此接口")
     if profile is None or not profile.stage:
         raise HTTPException(status_code=409, detail="请先选择学段")
     return {
@@ -276,11 +316,68 @@ async def save_picturebook_progress(
     return PicturebookProgressDTO(story_id=story_id, page_index=page_index, updated_at=updated_at)
 
 
-async def _viewer(context: SessionContext, db: AsyncSession, settings: Settings) -> ViewerScope:
+async def _viewer(
+    context: SessionContext,
+    db: AsyncSession,
+    settings: Settings,
+    *,
+    access_scope: Literal["learner", "library"] = "learner",
+) -> ViewerScope:
     profile = await db.scalar(
         select(LearnerProfile).where(LearnerProfile.user_id == context.user.id)
     )
-    return viewer_scope_from_profile(profile, settings)
+    return viewer_scope_from_profile(profile, settings, access_scope=access_scope)
+
+
+@router.get("/learning/library", response_model=LibraryCatalogDTO)
+async def shared_library(
+    request: Request,
+    q: str | None = Query(default=None, max_length=120),
+    category: LibraryCategory | None = Query(default=None),
+    stage: Stage | None = Query(default=None),
+    include_examples: bool = Query(default=False),
+    limit: int = Query(default=100, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    context: SessionContext = Depends(get_session_context),
+    db: AsyncSession = Depends(get_session),
+) -> LibraryCatalogDTO:
+    settings = _settings(request)
+    profile = await db.scalar(
+        select(LearnerProfile).where(LearnerProfile.user_id == context.user.id)
+    )
+    viewer = viewer_scope_from_profile(profile, settings, access_scope="library")
+    items = await library_items(
+        db,
+        viewer=viewer,
+        settings=settings,
+        owner_id=context.user.id,
+        student=context.user.role == "student",
+        include_examples=include_examples,
+    )
+    needle = q.casefold().strip() if q else ""
+    selected = [
+        item
+        for item in items
+        if (category is None or item.category == category)
+        and (stage is None or not item.recommended_stages or stage.value in item.recommended_stages)
+        and (
+            not needle or needle in " ".join([item.title, item.description, item.format]).casefold()
+        )
+    ]
+    if stage:
+        for item in selected:
+            if item.kind == "COURSE":
+                item.route += "&stage=" + stage.value
+    for item in selected:
+        if context.user.role == "admin" and item.format == "HTML":
+            item.route = f"/admin/resources/interactive?preview={item.id}"
+    return LibraryCatalogDTO(
+        items=selected[offset : offset + limit],
+        total=len(selected),
+        limit=limit,
+        offset=offset,
+        profile=viewer.profile.value,
+    )
 
 
 def _profile(viewer: ViewerScope) -> str:
@@ -677,19 +774,22 @@ async def _bookmark_projection(
             bookmarked_at=row.created_at,
             is_bookmarked=True,
         )
+    if viewer.access_scope == "library":
+        target["route"] += "?scope=library"
     return BookmarkDTO(**target, bookmarked_at=row.created_at, is_bookmarked=True)
 
 
 @router.get("/learning/bookshelf", response_model=PaginatedBookmarksDTO)
 async def learning_bookshelf(
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="library"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> PaginatedBookmarksDTO:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, access_scope=scope)
     total = int(
         await db.scalar(
             select(func.count())
@@ -725,11 +825,12 @@ async def add_bookmark(
     target_kind: TargetKind,
     target_id: TargetId,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> BookmarkDTO:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, access_scope=scope)
     target = await _resolve_visible_target(
         db,
         viewer=viewer,
@@ -778,19 +879,27 @@ async def add_bookmark(
 async def remove_bookmark(
     target_kind: TargetKind,
     target_id: TargetId,
+    request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, bool]:
-    row = await db.scalar(
-        select(LearningBookmark).where(
-            LearningBookmark.owner_user_id == context.user.id,
-            LearningBookmark.target_kind == target_kind,
-            LearningBookmark.target_id == target_id,
+    identifiers = [target_id]
+    if scope == "library" and target_kind == "RESOURCE":
+        identifiers = await resource_alias_ids(db, target_id)
+    rows = list(
+        await db.scalars(
+            select(LearningBookmark).where(
+                LearningBookmark.owner_user_id == context.user.id,
+                LearningBookmark.target_kind == target_kind,
+                LearningBookmark.target_id.in_(identifiers),
+            )
         )
     )
-    deleted = row is not None
-    if row is not None:
+    deleted = bool(rows)
+    for row in rows:
         await db.delete(row)
+    if rows:
         await db.commit()
     return {"deleted": deleted}
 
@@ -804,11 +913,12 @@ async def remove_bookmark(
 async def record_open_event(
     payload: OpenEventRequest,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> OpenEventReceipt:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, access_scope=scope)
     if payload.client_event_id:
         existing = await db.scalar(
             select(LearningOpenEvent).where(
@@ -940,6 +1050,8 @@ async def _reading_history_rows(
         )
         route_revision = event_revision if historical_detail is not None else detail.revision
         route = f"/chapters/{event.chapter_id}?revision={route_revision}"
+        if viewer.access_scope == "library":
+            route += "&scope=library"
         if event.block_id:
             route += f"#{event.block_id}"
         output.append(
@@ -985,6 +1097,8 @@ async def _open_history_rows(
             settings=settings,
             require_file=False,
         )
+        if target and viewer.access_scope == "library":
+            target["route"] += "?scope=library"
         output.append(
             HistoryItemDTO(
                 kind="OPEN",
@@ -994,8 +1108,12 @@ async def _open_history_rows(
                 description=target.get("description", "") if target else "",
                 target_version=event.target_version,
                 created_at=event.created_at,
-                available=target is not None,
-                unavailable_reason=None if target else "CONTENT_NOT_VISIBLE",
+                available=bool(target and target.get("available", True)),
+                unavailable_reason=None
+                if target and target.get("available", True)
+                else "RESOURCE_FILE_MISSING"
+                if target
+                else "CONTENT_NOT_VISIBLE",
                 route=target.get("route") if target else _route(event.target_kind, event.target_id),  # type: ignore[arg-type]
             )
         )
@@ -1005,6 +1123,7 @@ async def _open_history_rows(
 @router.get("/learning/history", response_model=PaginatedHistoryDTO)
 async def learning_history(
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="library"),
     kind: HistoryKind | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -1012,7 +1131,7 @@ async def learning_history(
     db: AsyncSession = Depends(get_session),
 ) -> PaginatedHistoryDTO:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, access_scope=scope)
     reading = (
         []
         if kind == "OPEN"
@@ -1033,10 +1152,11 @@ async def learning_history(
 @router.get("/learning/continue", response_model=ContinueDTO)
 async def continue_learning(
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="library"),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> ContinueDTO:
-    viewer = await _viewer(context, db, _settings(request))
+    viewer = await _viewer(context, db, _settings(request), access_scope=scope)
     events = list(
         await db.scalars(
             select(ReadingEvent)
@@ -1065,6 +1185,8 @@ async def continue_learning(
         )
         route_revision = revision if historical_detail is not None else detail.revision
         route = f"/chapters/{event.chapter_id}?revision={route_revision}"
+        if viewer.access_scope == "library":
+            route += "&scope=library"
         if event.block_id:
             route += f"#{event.block_id}"
         return ContinueDTO(

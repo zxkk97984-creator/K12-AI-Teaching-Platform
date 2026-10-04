@@ -54,7 +54,7 @@
   padding: 3px;
   border: 2px solid #e2d29c;
   border-radius: 50%;
-  background: #fff4d2;
+  background: var(--visual-selected, #fff4d2);
   box-shadow: 0 4px 14px #2021241c;
 }
 .companion-dock[data-minimized="true"] .companion-toggle:focus-visible {
@@ -68,7 +68,7 @@
 }
 @media (hover: hover) {
   body .companion-dock[data-minimized="true"] .companion-toggle:hover {
-    background: #fff4d2;
+    background: var(--visual-selected, #fff4d2);
     transform: translateY(-2px);
   }
 }
@@ -76,8 +76,8 @@
   position: fixed;
   z-index: 40;
   background: var(--sl-surface);
-  border: 1px solid #d7d8d5;
-  border-radius: 18px;
+  border: 1px solid var(--visual-line, #d7d8d5);
+  border-radius:var(--visual-radius-panel, 18px);
   box-shadow: 0 18px 50px #16253824;
   display: flex;
   flex-direction: column;
@@ -201,3 +201,7 @@ body .companion-dock .companion-minimize:not(:disabled):is(:hover,:focus-visible
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+.companion-panel[data-student-visual] .companion-panel-header { border-bottom:1px solid var(--student-line); }
+.companion-panel[data-student-visual] .companion-panel-header strong { font-weight:650; }
+.companion-panel[data-student-visual] .companion-panel-tools button:focus-visible { outline:2px solid var(--student-action); outline-offset:2px; }

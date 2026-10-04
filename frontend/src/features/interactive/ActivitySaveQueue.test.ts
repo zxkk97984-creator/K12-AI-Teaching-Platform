@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import {ActivitySaveQueue} from './ActivitySaveQueue';
 import type {InteractiveSession} from './api';
-import {saveInteractive, viewedInteractive} from './api';
+import {completeInteractive, saveInteractive, viewedInteractive} from './api';
 vi.mock('./api', () => ({saveInteractive: vi.fn(), completeInteractive: vi.fn(), viewedInteractive: vi.fn()}));
 const initial = {id: 'session', base_revision: 0, current_scene_id: 'first'} as InteractiveSession;
 
@@ -64,4 +64,18 @@ describe('viewing and stale receipts', () => {
     await expect(queue.enqueue({game_state: {local: 7}})).rejects.toThrow('活动已更新');
     expect(queue.dirty).toBe(true); expect(apply).not.toHaveBeenCalled();
   });
+  it('preserves explicit library scope when reusing a legacy session without a saved access flag', async () => {
+    let session = initial;
+    vi.mocked(saveInteractive).mockReset().mockImplementation(async (_id, body) => ({...session, base_revision: body.base_revision+1}));
+    vi.mocked(viewedInteractive).mockReset().mockImplementation(async (_id, body) => ({...session, base_revision: body.base_revision+1}));
+    vi.mocked(completeInteractive).mockReset().mockImplementation(async (_id, body) => ({...session, base_revision: body.base_revision+1}));
+    const queue = new ActivitySaveQueue({session: () => session, scope: () => 'library', saved: value => {session = value;}, status: vi.fn()});
+    await queue.enqueue({game_state: {step: 1}});
+    await queue.enqueue({viewed: true});
+    await queue.enqueue({complete: true, source: 'USER_CONFIRMED'});
+    expect(saveInteractive).toHaveBeenCalledWith('session', expect.objectContaining({base_revision: 0}), 'library');
+    expect(viewedInteractive).toHaveBeenCalledWith('session', expect.objectContaining({base_revision: 1}), 'library');
+    expect(completeInteractive).toHaveBeenCalledWith('session', expect.objectContaining({base_revision: 2, source: 'USER_CONFIRMED'}), 'library');
+  });
+
 });

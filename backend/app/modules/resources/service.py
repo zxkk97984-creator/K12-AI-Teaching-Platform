@@ -102,11 +102,13 @@ def store_for(settings: Settings) -> LocalFileStore:
 def visibility_condition(viewer: ViewerScope):
     """SQL predicate for one viewer, or ``None`` when nothing may be read."""
 
-    if viewer.stage is None:
+    if viewer.stage is None and viewer.access_scope != "library":
         return None
-    stage = viewer.stage.value if hasattr(viewer.stage, "value") else str(viewer.stage)
+    stage_conditions = (
+        [Resource.stage == viewer.stage.value] if viewer.access_scope == "learner" else []
+    )
     published = and_(
-        Resource.stage == stage,
+        *stage_conditions,
         Resource.is_test_fixture.is_(False),
         Resource.review_status == ReviewStatus.HUMAN_APPROVED.value,
         Resource.publication_status == PublicationStatus.PUBLISHED.value,
@@ -117,13 +119,13 @@ def visibility_condition(viewer: ViewerScope):
         # be PUBLISHED (DB trigger) and are always labelled in the response.
         alternatives.append(
             and_(
-                Resource.stage == stage,
+                *stage_conditions,
                 or_(Resource.is_test_fixture.is_(True), Resource.local_demo_visible.is_(True)),
                 Resource.publication_status != PublicationStatus.WITHDRAWN.value,
             )
         )
     condition = or_(*alternatives)
-    if viewer.grade is not None:
+    if viewer.grade is not None and viewer.access_scope == "learner":
         condition = and_(
             condition,
             or_(
@@ -707,7 +709,8 @@ async def issue_ticket(
         ttl_seconds=settings.resource_ticket_ttl_seconds,
     )
     return ResourceTicketDTO(
-        url=f"/api/v1/resources/content/{token}",
+        url=f"/api/v1/resources/content/{token}"
+        + ("?scope=library" if viewer.access_scope == "library" else ""),
         expires_at=datetime.fromtimestamp(expires, tz=UTC),
         variant=variant,  # type: ignore[arg-type]
         notice=TICKET_NOTICE,

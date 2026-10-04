@@ -41,10 +41,7 @@ function Page() {
   if (path.startsWith("/animations/")) return <AnimationPage />;
   if (path === "/animations") return new URLSearchParams(search).has("legacy") ? <AnimationPage /> : <InteractiveCatalogPage purposeOverride="LESSON" />;
   if (path.startsWith("/more")) return <MorePage />;
-  if (path === "/resources") {
-    const type = new URLSearchParams(search).get("type");
-    return type === "course" ? <StudyPage resourcesOnly catalogKind="COURSE" /> : <ResourceLibraryPage />;
-  }
+  if (path === "/resources") return <ResourceLibraryPage />;
   if (path.startsWith("/resources/")) return <ResourceDetailPage />;
   if (path.startsWith("/conversations")) return <ConversationRoutePage />;
   if (path.startsWith("/chapters/")) return <ChapterReaderPage />;

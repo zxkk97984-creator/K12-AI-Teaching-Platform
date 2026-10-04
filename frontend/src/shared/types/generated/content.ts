@@ -161,6 +161,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shared Library */
+        get: operations["shared_library_api_v1_learning_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/catalog": {
         parameters: {
             query?: never;
@@ -397,6 +414,10 @@ export interface components {
             is_test_fixture: boolean;
             /** Content Notice */
             content_notice: string | null;
+            /** Available Stages */
+            available_stages?: components["schemas"]["Stage"][];
+            /** Variants */
+            variants?: components["schemas"]["ChapterVariantDTO"][];
             /** Objectives */
             objectives: string[];
             /** Knowledge Points */
@@ -455,6 +476,26 @@ export interface components {
             is_test_fixture: boolean;
             /** Content Notice */
             content_notice: string | null;
+            /** Available Stages */
+            available_stages?: components["schemas"]["Stage"][];
+            /** Variants */
+            variants?: components["schemas"]["ChapterVariantDTO"][];
+        };
+        /** ChapterVariantDTO */
+        ChapterVariantDTO: {
+            /**
+             * Chapter Id
+             * Format: uuid
+             */
+            chapter_id: string;
+            stage: components["schemas"]["Stage"];
+            /** Revision */
+            revision: number;
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
         };
         /** ContinueDTO */
         ContinueDTO: {
@@ -660,6 +701,72 @@ export interface components {
              * @default false
              */
             is_bookmarked: boolean;
+        };
+        /** LibraryCatalogDTO */
+        LibraryCatalogDTO: {
+            /** Items */
+            items: components["schemas"]["LibraryItemDTO"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Profile */
+            profile: string;
+        };
+        /** LibraryItemDTO */
+        LibraryItemDTO: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "COURSE" | "RESOURCE" | "ANIMATION" | "BOOK" | "PICTUREBOOK" | "GUIDED_ANIMATION";
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Route */
+            route: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "TEXTBOOK" | "PICTUREBOOK" | "COURSE" | "ANIMATION" | "EXPERIMENT" | "GAME" | "DOCUMENT";
+            /** Format */
+            format: string;
+            /** Recommended Stages */
+            recommended_stages?: string[];
+            /** Source Ids */
+            source_ids?: string[];
+            /**
+             * Is Bookmarked
+             * @default false
+             */
+            is_bookmarked: boolean;
+            /**
+             * Can Bookmark
+             * @default false
+             */
+            can_bookmark: boolean;
+            /**
+             * Is Test Fixture
+             * @default false
+             */
+            is_test_fixture: boolean;
+            /** Chapter Count */
+            chapter_count?: number | null;
+            /** Body Han Chars */
+            body_han_chars?: number | null;
+            /** Cover */
+            cover?: string | null;
+            /** Content Notice */
+            content_notice?: string | null;
         };
         /**
          * LicenseCode
@@ -1085,7 +1192,10 @@ export type $defs = Record<string, never>;
 export interface operations {
     list_courses_api_v1_courses_get: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
+            };
             header?: never;
             path?: never;
             cookie?: {
@@ -1116,7 +1226,10 @@ export interface operations {
     };
     get_course_api_v1_courses__course_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
+            };
             header?: never;
             path: {
                 course_id: string;
@@ -1151,6 +1264,8 @@ export interface operations {
         parameters: {
             query?: {
                 revision?: number | null;
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
             };
             header?: never;
             path: {
@@ -1186,6 +1301,8 @@ export interface operations {
         parameters: {
             query: {
                 revision_id: string;
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
             };
             header?: never;
             path: {
@@ -1222,6 +1339,8 @@ export interface operations {
         parameters: {
             query?: {
                 revision?: number | null;
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
             };
             header?: never;
             path: {
@@ -1255,7 +1374,10 @@ export interface operations {
     };
     post_page_context_api_v1_content_page_context_post: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
+            };
             header?: {
                 Origin?: string | null;
                 "X-CSRF-Token"?: string | null;
@@ -1294,7 +1416,10 @@ export interface operations {
     };
     post_reading_event_api_v1_reading_events_post: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
+            };
             header?: {
                 Origin?: string | null;
                 "X-CSRF-Token"?: string | null;
@@ -1333,7 +1458,10 @@ export interface operations {
     };
     read_student_content_api_v1_learning_student_content_get: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+                guided?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: {
@@ -1438,6 +1566,44 @@ export interface operations {
             };
         };
     };
+    shared_library_api_v1_learning_library_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                category?: ("TEXTBOOK" | "PICTUREBOOK" | "COURSE" | "ANIMATION" | "EXPERIMENT" | "GAME" | "DOCUMENT") | null;
+                stage?: components["schemas"]["Stage"] | null;
+                include_examples?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                sl_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryCatalogDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     learning_catalog_api_v1_learning_catalog_get: {
         parameters: {
             query?: {
@@ -1480,6 +1646,7 @@ export interface operations {
     learning_bookshelf_api_v1_learning_bookshelf_get: {
         parameters: {
             query?: {
+                scope?: "learner" | "library";
                 limit?: number;
                 offset?: number;
             };
@@ -1513,7 +1680,9 @@ export interface operations {
     };
     add_bookmark_api_v1_learning_bookshelf__target_kind___target_id__put: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+            };
             header?: {
                 Origin?: string | null;
                 "X-CSRF-Token"?: string | null;
@@ -1551,7 +1720,9 @@ export interface operations {
     };
     remove_bookmark_api_v1_learning_bookshelf__target_kind___target_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+            };
             header?: {
                 Origin?: string | null;
                 "X-CSRF-Token"?: string | null;
@@ -1591,7 +1762,9 @@ export interface operations {
     };
     record_open_event_api_v1_learning_open_events_post: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+            };
             header?: {
                 Origin?: string | null;
                 "X-CSRF-Token"?: string | null;
@@ -1631,6 +1804,7 @@ export interface operations {
     learning_history_api_v1_learning_history_get: {
         parameters: {
             query?: {
+                scope?: "learner" | "library";
                 kind?: ("READING" | "OPEN") | null;
                 limit?: number;
                 offset?: number;
@@ -1665,7 +1839,9 @@ export interface operations {
     };
     continue_learning_api_v1_learning_continue_get: {
         parameters: {
-            query?: never;
+            query?: {
+                scope?: "learner" | "library";
+            };
             header?: never;
             path?: never;
             cookie?: {

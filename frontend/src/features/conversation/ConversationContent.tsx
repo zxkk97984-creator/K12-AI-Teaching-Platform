@@ -10,6 +10,7 @@ import { QuizGenerationCard } from "./QuizGenerationCard";
 import "./conversation.css";
 import { navigate } from "../identity/session";
 import { useAccount } from "../identity/AccountContext";
+import { useStudentVisualTheme } from "../../app/layout/studentVisualTheme";
 import { ConversationComposer } from "./ConversationComposer";
 import { useReplyAutoNarration } from "../voice/useReplyAutoNarration";
 
@@ -42,19 +43,19 @@ function failureText(category: string | null): string {
 }
 
 const WELCOME_PROMPTS = [
-  { title: "认识 AI", value: "请用一个贴近生活的例子，解释什么是人工智能。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
-  { title: "读懂代码", value: "我想理解 Python 的 if 条件语句，可以举个例子吗？", path: "m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14" },
-  { title: "梳理思路", value: "我正在学习输入、条件和输出，应该怎么整理思路？", path: "M5 6h14M5 12h10M5 18h6" },
+  { title: "认识 AI", description: "用生活例子讲清概念", value: "请用一个贴近生活的例子，解释什么是人工智能。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
+  { title: "读懂代码", description: "把一段代码拆开看懂", value: "我想理解 Python 的 if 条件语句，可以举个例子吗？", path: "m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14" },
+  { title: "梳理思路", description: "找到卡住的那一步", value: "我正在学习输入、条件和输出，应该怎么整理思路？", path: "M5 6h14M5 12h10M5 18h6" },
 ];
 const YOUNG_PROMPTS = [
-  { title: "聊聊故事", value: "我刚读完一个故事，请问我记住了什么，再帮我想想故事里的问题。", path: "M5 6h14v14H5zM8 9h8M8 13h6" },
-  { title: "看懂图形", value: "请用身边的东西，帮我认识圆形、三角形和正方形。", path: "M4 18h16L12 5z" },
-  { title: "一步一步想", value: "我有一道题没想明白，请先问我卡在哪一步，再给我一个小提示。", path: "M5 6h14M5 12h10M5 18h6" },
+  { title: "聊聊故事", description: "说说故事里的小发现", value: "我刚读完一个故事，请问我记住了什么，再帮我想想故事里的问题。", path: "M5 6h14v14H5zM8 9h8M8 13h6" },
+  { title: "看懂图形", description: "从身边的东西找图形", value: "请用身边的东西，帮我认识圆形、三角形和正方形。", path: "M4 18h16L12 5z" },
+  { title: "一步一步想", description: "先给一点提示，自己试试", value: "我有一道题没想明白，请先问我卡在哪一步，再给我一个小提示。", path: "M5 6h14M5 12h10M5 18h6" },
 ];
 const UPPER_PROMPTS = [
-  { title: "比较分数", value: "请用分数条或生活中的例子，帮我理解分数大小。", path: "M4 7h16M4 12h16M4 17h16" },
-  { title: "梳理知识点", value: "帮我把正在学的知识点分成几个清楚的步骤。", path: "M5 6h14M5 12h10M5 18h6" },
-  { title: "给点提示", value: "我想自己完成练习，请先给我提示，不要直接说答案。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
+  { title: "比较分数", description: "用分数条理解大小", value: "请用分数条或生活中的例子，帮我理解分数大小。", path: "M4 7h16M4 12h16M4 17h16" },
+  { title: "梳理知识点", description: "把知识分成清楚的步骤", value: "帮我把正在学的知识点分成几个清楚的步骤。", path: "M5 6h14M5 12h10M5 18h6" },
+  { title: "给点提示", description: "留点空间，自己想一想", value: "我想自己完成练习，请先给我提示，不要直接说答案。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
 ];
 const MINI_PROMPTS = [
   { title: "讲清概念", value: "请用一个生活中的例子，帮我理解正在学习的概念。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
@@ -179,12 +180,15 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
           onDraft={updateDraft} onVoice={updateDraftFromVoice} onSend={() => void send()} onCancel={() => void controller.cancel()} /> :
           <>
             <div className="conv-welcome-scroll">
+            <header className="conv-welcome" data-pet-avoid>
+              <h2>今天想学点什么？</h2>
+              <p>说说你不懂的地方，霜铃陪你一步步想明白。</p>
+            </header>
             <section className="conv-prompt-section" aria-label="推荐问题">
-              <div className="conv-prompt-label od-row"><span>试试这些</span><span className="conv-prompt-line od-fill" aria-hidden="true" /></div>
               <div className="conv-quick-prompts" role="group" aria-label="推荐问题">
                 {welcomePrompts.map((prompt) => <button key={prompt.title} type="button" className="conv-prompt-card" onClick={() => applySuggestion(prompt.value)}>
                   <span className="conv-prompt-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={prompt.path} /></svg></span>
-                  <span className="conv-prompt-copy"><strong>{prompt.title}</strong></span>
+                  <span className="conv-prompt-copy"><strong>{prompt.title}</strong><span>{prompt.description}</span></span>
                   <svg className="conv-prompt-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
                 </button>)}
               </div>
@@ -305,6 +309,7 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
 }
 
 function SessionActions({ sessionId, title, controller }: { sessionId: string; title: string; controller: ReturnType<typeof useConversation>["controller"] }) {
+  const visualTheme = useStudentVisualTheme();
   // R30: renaming and archiving are not idempotent from the UI's point of view,
   // so a second click while one is in flight must be refused rather than
   // firing a duplicate request.
@@ -350,7 +355,7 @@ function SessionActions({ sessionId, title, controller }: { sessionId: string; t
     const bounds = trigger.current!.getBoundingClientRect();
     setMenuPosition({ left: Math.max(12, Math.min(bounds.right - 172, window.innerWidth - 184)), top: Math.max(12, Math.min(bounds.bottom + 4, window.innerHeight - 144)) });
   }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg></button>
-    {menuPosition ? createPortal(<div ref={menu} id={menuId} popover="auto" className="conv-session-menu" role="menu" aria-label={`对话操作：${title}`} style={menuPosition} onKeyDown={menuKeys} onToggle={(event) => { if ((event.nativeEvent as ToggleEvent).newState === "closed") setMenuPosition(null); }}>
+    {menuPosition ? createPortal(<div ref={menu} id={menuId} popover="auto" className="conv-session-menu" data-student-visual={visualTheme} role="menu" aria-label={`对话操作：${title}`} style={menuPosition} onKeyDown={menuKeys} onToggle={(event) => { if ((event.nativeEvent as ToggleEvent).newState === "closed") setMenuPosition(null); }}>
       <button type="button" role="menuitem" className="secondary" disabled={busyAction !== null} onClick={() => {
         setMenuPosition(null);
         const next = window.prompt("给这段对话取个名字", title);
@@ -363,8 +368,9 @@ function SessionActions({ sessionId, title, controller }: { sessionId: string; t
 }
 
 function DeleteConversationDialog({ busy, onClose, onDelete }: { busy: boolean; onClose: () => void; onDelete: (forget: boolean) => void }) {
+  const visualTheme = useStudentVisualTheme();
   const ref = useRef<HTMLDialogElement>(null);
   const [forget, setForget] = useState(false);
   useEffect(() => { ref.current?.showModal(); }, []);
-  return createPortal(<dialog className="memory-native-dialog" ref={ref} onCancel={onClose} aria-labelledby="delete-conversation-title"><h2 id="delete-conversation-title">删除这段对话？</h2><p>聊天记录删除后不可恢复。默认保留已整理的个人记忆。</p><label><input type="checkbox" checked={forget} onChange={(e) => setForget(e.target.checked)} /> 同时遗忘相关自动记忆（保留手写内容）</label><div className="memory-actions"><button type="button" disabled={busy} onClick={onClose}>取消</button><button type="button" disabled={busy} onClick={() => onDelete(forget)}>确认删除</button></div></dialog>, document.body);
+  return createPortal(<dialog className="memory-native-dialog" data-student-visual={visualTheme} ref={ref} onCancel={onClose} aria-labelledby="delete-conversation-title"><h2 id="delete-conversation-title">删除这段对话？</h2><p>聊天记录删除后不可恢复。默认保留已整理的个人记忆。</p><label><input type="checkbox" checked={forget} onChange={(e) => setForget(e.target.checked)} /> 同时遗忘相关自动记忆（保留手写内容）</label><div className="memory-actions"><button type="button" disabled={busy} onClick={onClose}>取消</button><button type="button" disabled={busy} onClick={() => onDelete(forget)}>确认删除</button></div></dialog>, document.body);
 }

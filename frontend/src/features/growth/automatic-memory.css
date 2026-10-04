@@ -8,7 +8,7 @@
   min-height: 40px;
   padding: 8px 16px;
   border: 1px solid var(--sl-primary-ink);
-  border-radius: 8px;
+  border-radius:var(--visual-radius-panel, 8px);
   background: var(--sl-primary-ink);
   color: white;
   font: inherit;
@@ -105,6 +105,11 @@
   padding: 12px 0;
   border-bottom: 1px solid #e1e6e3;
 }
+.memory-task > time {
+  color: var(--sl-text-muted);
+  font-size: var(--sl-text-sm);
+  white-space: nowrap;
+}
 .memory-delete-dialog {
   position: fixed;
   inset: 0;
@@ -116,9 +121,9 @@
 .memory-delete-dialog > div {
   width: min(440px, calc(100% - 32px));
   box-sizing: border-box;
-  background: white;
+  background: var(--visual-surface, white);
   color: #24342e;
-  border-radius: 14px;
+  border-radius:var(--visual-radius-panel, 14px);
   padding: 24px;
   box-shadow: 0 12px 50px #0002;
 }
@@ -143,7 +148,7 @@
   width: min(440px, calc(100% - 32px));
   box-sizing: border-box;
   border: 1px solid #d5ded9;
-  border-radius: 14px;
+  border-radius:var(--visual-radius-panel, 14px);
   padding: 24px;
   color: #24342e;
 }
@@ -158,9 +163,9 @@
 .memory-native-dialog button {
   min-height: 40px;
   border: 1px solid #d5ded9;
-  border-radius: 8px;
+  border-radius:var(--visual-radius-panel, 8px);
   padding: 8px 16px;
-  background: white;
+  background: var(--visual-surface, white);
   font: inherit;
 }
 

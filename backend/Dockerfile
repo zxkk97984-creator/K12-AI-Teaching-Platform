@@ -14,6 +14,7 @@ WORKDIR /app
 COPY backend ./backend
 COPY curriculum ./curriculum
 COPY frontend/src/features/books/content ./frontend/src/features/books/content
+COPY frontend/src/features/books/catalog.json ./frontend/src/features/books/catalog.json
 COPY contracts ./contracts
 COPY platform ./platform
 COPY runner ./runner

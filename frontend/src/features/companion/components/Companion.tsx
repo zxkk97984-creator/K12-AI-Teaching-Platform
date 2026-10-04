@@ -14,6 +14,7 @@ import "../companion.css";
 import { useCompanionPet } from "../hooks/useCompanionPet";
 import type { CompanionPageContext } from "../openCompanion";
 import { useLearningTeacher } from "../LearningTeacherContext";
+import { useStudentVisualTheme } from "../../../app/layout/studentVisualTheme";
 
 // The dock and its state stay mounted. Load the conversation renderer only
 // when its panel is actually opened, sharing the existing provider/controller.
@@ -21,17 +22,24 @@ const ConversationContent = createLazyPage(() => import("../../conversation/Conv
 const ConversationCompactOptions = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationCompactOptions })), "对话设置").Page;
 
 export function Companion({ userId }: { userId: string }) {
+  const visualTheme = useStudentVisualTheme();
   const [pet, selectPet] = useCompanionPet(userId);
   const [open, setOpen] = useState(false);
   const [displayMode, setDisplayMode] = useCompanionDisplayMode(userId);
-  const minimized = displayMode === "compact";
+  const location = useLocation();
+  const [narrowViewport, setNarrowViewport] = useState(() => window.innerWidth <= 640);
+  useEffect(() => {
+    const resize = () => setNarrowViewport(window.innerWidth <= 640);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  const minimized = displayMode === "compact" || (location.pathname === "/conversations" && narrowViewport);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [petError, setPetError] = useState("");
   const [narration, setNarration] = useState<{ speaking: boolean; subtitle: string }>({ speaking: false, subtitle: "" });
   const dock = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const location = useLocation();
   const previousPath = useRef(location.pathname);
   const codeSurface = location.pathname === "/code";
   const interactiveSurface = location.pathname.startsWith("/interactive/");
@@ -69,6 +77,7 @@ export function Companion({ userId }: { userId: string }) {
           chapter_id:context.chapter_id ?? context.chapterId, chapter_title:context.chapter_title, chapter_revision:context.chapter_revision,
           content_block_id:context.content_block_id,
           page_type: context.page_type,
+          access_scope: context.access_scope,
           visible_section: context.visible_section?.slice(0, 200),
           selected_text: context.selected_text?.slice(0, 4000),
           content_kind: context.content_kind,
@@ -164,7 +173,7 @@ export function Companion({ userId }: { userId: string }) {
         data-compact={compactAtHeader}
         data-minimized={minimized}
         style={{
-          left: position.position.x,
+          left: compactAtHeader && visualTheme ? "clamp(8px, var(--interactive-pet-left), calc(100vw - 56px))" : position.position.x,
           top: position.position.y,
           "--interactive-pet-left": `${position.position.x}px`,
           "--interactive-pet-top": `${position.position.y}px`,
@@ -222,6 +231,7 @@ export function Companion({ userId }: { userId: string }) {
           ref={panel}
           id="companion-panel"
           className={`companion-panel${interactiveSurface ? " companion-panel--learning" : ""}`}
+          data-student-visual={visualTheme}
           data-pinned={pinned}
           data-adjusting={panelPosition.active}
           popover={pinned ? "manual" : undefined}

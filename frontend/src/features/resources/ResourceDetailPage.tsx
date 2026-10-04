@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../identity/api";
 import { newOpenEventId, recordOpen } from "../study/api";
+import { libraryReturn, libraryScope } from "../study/libraryNavigation";
 import { getResource } from "./api";
 import { ResourceCard } from "./ResourceCard";
 import { useLearningPageContext } from "../companion/useLearningPageContext";
@@ -12,9 +13,11 @@ import "./resources.css";
 export function ResourceDetailPage() {
   const { resourceId = "" } = useParams();
   const navigate = useNavigate();
-  const from = new URLSearchParams(useLocation().search).get("from");
-  const returnPath = from === "animations" ? "/animations" : from === "activities" ? "/activities?purpose=LESSON" : "/resources";
-  const returnLabel = from === "animations" ? "动画讲解" : from === "activities" ? "动画与实验" : "资源中心";
+  const search = useLocation().search;
+  const scope = libraryScope(search);
+  const from = new URLSearchParams(search).get("from");
+  const returnPath = scope ? libraryReturn(search) : from === "animations" ? "/animations" : from === "activities" ? "/activities?purpose=LESSON" : "/resources";
+  const returnLabel = scope ? "教学资料" : from === "animations" ? "动画讲解" : from === "activities" ? "动画与实验" : "教学资料";
   const [resource, setResource] = useState<ResourceSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -30,7 +33,7 @@ export function ResourceDetailPage() {
       openEventResource.current = resourceId;
       openEventId.current = null;
     }
-    void getResource(resourceId)
+    void getResource(resourceId, scope)
       .then(async (item) => {
         if (!active) return;
         setResource(item);
@@ -38,7 +41,7 @@ export function ResourceDetailPage() {
         // authoritative in the card and content endpoint.
         try {
           openEventId.current ??= newOpenEventId("RESOURCE", item.id);
-          await recordOpen("RESOURCE", item.id, openEventId.current);
+          await recordOpen("RESOURCE", item.id, openEventId.current, scope);
         } catch {
           // History failure must not prevent opening an otherwise visible item.
         }
@@ -57,7 +60,7 @@ export function ResourceDetailPage() {
   return () => {
       active = false;
     };
-  }, [resourceId]);
+  }, [resourceId, scope]);
 
   useLearningPageContext(resource ? { page_type:"resource", activity_type:"reading", visible_section:resource.title, selected_text:resource.title } : null);
 
@@ -76,7 +79,7 @@ export function ResourceDetailPage() {
       </header>
       {loading ? <p role="status">正在读取资源…</p> : null}
       {error ? <p className="resource-error" role="alert">{error}</p> : null}
-      {resource ? <ResourceCard resource={resource} showTitle={false} /> : null}
+      {resource ? <ResourceCard resource={resource} showTitle={false} scope={scope} /> : null}
     </main>
   );
 }

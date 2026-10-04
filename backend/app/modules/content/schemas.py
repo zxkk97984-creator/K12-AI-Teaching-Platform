@@ -273,6 +273,13 @@ class KnowledgePointDTO(StrictModel):
     description: str
 
 
+class ChapterVariantDTO(StrictModel):
+    chapter_id: uuid.UUID
+    stage: Stage
+    revision: int
+    revision_id: uuid.UUID
+
+
 class ChapterSummaryDTO(StrictModel):
     model_config = ConfigDict(extra="forbid", from_attributes=True)
 
@@ -293,6 +300,8 @@ class ChapterSummaryDTO(StrictModel):
     review_status: ReviewStatus
     is_test_fixture: bool
     content_notice: str | None
+    available_stages: list[Stage] = Field(default_factory=list)
+    variants: list[ChapterVariantDTO] = Field(default_factory=list)
 
 
 class CourseSummaryDTO(StrictModel):
@@ -466,6 +475,8 @@ class ViewerScope(StrictModel):
     stage: Stage | None
     grade: int | None = Field(default=None, ge=1, le=12)
     profile: ContentProfile = ContentProfile.FORMAL
+    access_scope: Literal["learner", "library"] = "learner"
+    preferred_stage: Stage | None = None
 
     @model_validator(mode="after")
     def validate_scope(self) -> ViewerScope:

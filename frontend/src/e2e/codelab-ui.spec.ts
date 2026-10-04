@@ -1,3 +1,4 @@
+import { visualColor } from "./visual-assertions";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fixture } from "./ui-reuse-fixtures";
 
@@ -77,7 +78,7 @@ test("CodeLab catalogue, favourite, draft and compact workspace use only labelle
   await expect(firstPracticeButton).toHaveCSS("color", "rgb(255, 255, 255)");
   const favoritesTab = page.getByRole("button", { name: "我的收藏" });
   await favoritesTab.hover();
-  await expect(favoritesTab).toHaveCSS("background-color", "rgb(255, 248, 229)");
+  await expect(favoritesTab).toHaveCSS("background-color", await visualColor(page,"--visual-hover","#fff8e5"));
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/codelab-bank-1440.png`, fullPage: true });
   await expect(page.getByText("共 12 道题")).toBeVisible();
@@ -137,7 +138,7 @@ test("CodeLab catalogue, favourite, draft and compact workspace use only labelle
     const gradeTab = page.getByRole("tab", { name: "正式判题" });
     await gradeTab.click();
     await gradeTab.hover();
-    await expect(gradeTab).toHaveCSS("background-color", "rgb(255, 244, 210)");
+    await expect(gradeTab).toHaveCSS("background-color", await visualColor(page,"--visual-selected","#fff4d2"));
     await expect(page.getByText("提交正式判题")).toBeVisible();
     if (screenshotDir && width === 390) {
       await page.screenshot({ path: `${screenshotDir}/codelab-workspace-390.png`, fullPage: true });
@@ -320,6 +321,9 @@ test("CodeLab keeps public running, grading and service failure distinct (synthe
   await expect(grade).toContainText("未形成判分");
   await expect(grade).toContainText("尚无可信分数");
   await expect(grade).not.toContainText("得分 0 / 70");
+  // Let the terminal grading poll release the controls before changing the
+  // mutable fixture to the next run; otherwise the previous poll sees QUEUED.
+  await expect(page.getByRole("button", { name: "运行示例", exact: true })).toBeEnabled();
   state.codeRunStatus = "QUEUED";
   await page.getByRole("button", { name: "运行示例", exact: true }).click();
   await page.getByRole("button", { name: "取消运行", exact: true }).click();

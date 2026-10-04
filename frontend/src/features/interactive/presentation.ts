@@ -4,6 +4,10 @@ export const INTERACTIVE_FORM: Record<InteractivePurpose, string> = {
   LESSON: "动画讲解", EXPERIMENT: "互动实验", GAME: "互动小游戏",
 };
 
+export function htmlTitle(title: string) {
+  return /^[（(]html[）)]/i.test(title) ? title : `（html）${title}`;
+}
+
 /** Opening content never requests a restart; the player owns its start control. */
 export function interactiveEntry(item: InteractiveItem, returnTo?: string) {
   const from = returnTo === "/resources" ? "resources" : item.purpose === "GAME" ? "practice" : item.purpose === "LESSON" ? "animations" : "activities";

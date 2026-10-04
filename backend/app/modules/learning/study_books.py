@@ -1,12 +1,19 @@
 """Resolve the same packaged Markdown read by the student book reader."""
 
 import hashlib
+import json
 import re
 from functools import lru_cache
 from pathlib import Path
 
 _BOOKS = {"python3", "ai-agent", "vibe-coding"}
 _DIRECTORY = Path(__file__).resolve().parents[4] / "frontend/src/features/books/content"
+
+
+@lru_cache(maxsize=1)
+def book_catalog():
+    """Use the reader's metadata, rather than treating Markdown notices as titles."""
+    return json.loads((_DIRECTORY.parent / "catalog.json").read_text(encoding="utf-8"))
 
 
 @lru_cache(maxsize=3)

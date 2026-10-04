@@ -88,14 +88,14 @@ describe("resource detail and card used by the student route", () => {
     vi.mocked(api.getResource).mockResolvedValue(resource());
     renderDetail();
     expect(await screen.findByTestId(`resource-card-${resourceId}`)).toBeTruthy();
-    expect(api.getResource).toHaveBeenCalledWith(resourceId);
-    await waitFor(() => expect(recordOpen).toHaveBeenCalledWith("RESOURCE", resourceId, "open-resource-test"));
+    expect(api.getResource).toHaveBeenCalledWith(resourceId, undefined);
+    await waitFor(() => expect(recordOpen).toHaveBeenCalledWith("RESOURCE", resourceId, "open-resource-test", undefined));
     expect(screen.getByTestId("resource-kind").textContent).toContain("Word 文档");
     expect(screen.getByTestId("variant-SOURCE").textContent).toContain("源文件");
     expect(screen.getByTestId("download-SOURCE").getAttribute("href")).toBe(
       `/api/v1/resources/${resourceId}/content?variant=SOURCE&disposition=attachment`,
     );
-    fireEvent.click(screen.getByRole("button", { name: /返回资源中心/ }));
+    fireEvent.click(screen.getByRole("button", { name: /返回教学资料/ }));
     expect(screen.getByTestId("location").textContent).toBe("/resources");
   });
 
@@ -157,7 +157,7 @@ describe("resource detail and card used by the student route", () => {
     render(<ResourceCard resource={resource()} />);
     fireEvent.click(screen.getByTestId("resource-ticket"));
     expect((await screen.findByTestId("resource-ticket-result")).textContent).toContain("不是教材资源 ID");
-    expect(api.createTicket).toHaveBeenCalledWith(resourceId, "SOURCE");
+    expect(api.createTicket).toHaveBeenCalledWith(resourceId, "SOURCE", undefined);
     fireEvent.click(screen.getByTestId("resource-ticket"));
     await waitFor(() => expect(screen.getByTestId("resource-ticket-error").textContent).toContain("资源不可用"));
   });

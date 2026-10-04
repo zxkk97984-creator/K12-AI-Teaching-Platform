@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { visualColor } from "./visual-assertions";
 import { courses, fixture, session } from "./ui-reuse-fixtures";
 import { mkdir } from "node:fs/promises";
 
@@ -257,11 +258,12 @@ test("companion formats Markdown and supports pinning, moving and resizing withi
 
 test("four stages keep their own home, navigation and content after refresh", async ({ page }) => {
   const state = await fixture(page, { interactive: true });
+  let sharedTitles: string[] | null = null;
   for (const [stage, grade, gradeName, heading, library, practice, teacher, count] of [
-    ["PRIMARY_LOWER", 2, "二年级", "学习首页", "绘本书库", "趣味练习", "AI 老师", 7],
-    ["PRIMARY_UPPER", 5, "五年级", "学习首页", "学习书库", "趣味练习", "AI 老师", 7],
-    ["JUNIOR", 8, "初二", "学习首页", "学科资料", "趣味练习", "AI 教师", 8],
-    ["SENIOR", 11, "高二", "学习首页", "专题资料", "趣味练习", "AI 教师", 8],
+    ["PRIMARY_LOWER", 2, "二年级", "学习首页", "教学资料", "趣味练习", "AI 老师", 7],
+    ["PRIMARY_UPPER", 5, "五年级", "学习首页", "教学资料", "趣味练习", "AI 老师", 7],
+    ["JUNIOR", 8, "初二", "学习首页", "教学资料", "趣味练习", "AI 教师", 8],
+    ["SENIOR", 11, "高二", "学习首页", "教学资料", "趣味练习", "AI 教师", 8],
   ] as const) {
     await page.goto("/settings");
     await page.locator(`input[name="grade"][value="${grade}"]`).check();
@@ -285,7 +287,9 @@ test("four stages keep their own home, navigation and content after refresh", as
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     await page.goto("/resources");
     await expect(page.getByRole("heading", { name: library })).toBeVisible();
-    await expect(page.getByRole("article").filter({ hasText: "乌鸦喝水" })).toHaveCount(stage.startsWith("PRIMARY") ? 1 : 0);
+    await expect(page.getByRole("article").filter({ hasText: "乌鸦喝水" })).toHaveCount(1);
+    const titles = await page.locator(".library-book-copy h3").allTextContents();
+    if (sharedTitles) expect(titles).toEqual(sharedTitles); else sharedTitles = titles;
   }
 });
 
@@ -430,7 +434,7 @@ test("learning teacher drags freely, follows the pet and keeps its draft", async
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/interactive/interactive-ui");
   await expect(page.getByRole("button", { name: "开始学习", exact: true })).toBeVisible();
-  expect(await page.locator(".interactive-start").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(250, 250, 248)");
+  expect(await page.locator(".interactive-start").evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await visualColor(page, "--visual-paper", "#fafaf8"));
   await page.getByRole("button", { name: "开始学习", exact: true }).click();
   const frame = page.frameLocator("iframe");
   await expect(frame.locator("#level")).toHaveText("恢复关卡：1");
@@ -532,12 +536,13 @@ test("library search and in-place teacher question", async ({ page }) => {
   await fixture(page, { stage: "PRIMARY_LOWER" });
   await page.goto("/resources");
   await expect(page.getByRole("article").filter({ hasText: "乌鸦喝水" })).toBeVisible();
-  await page.getByRole("searchbox", { name: "搜索学习内容" }).fill("乌鸦");
+  await page.getByRole("searchbox", { name: "搜索教学资料" }).fill("乌鸦");
   await page.getByRole("button", { name: "搜索", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(1);
   await page.getByRole("button", { name: "问问老师" }).click();
   await expect(page.getByRole("dialog", { name: /对话面板/ })).toBeVisible();
-  await expect(page).toHaveURL(/\/resources$/);
+  expect(new URL(page.url()).pathname).toBe("/resources");
+  expect(new URL(page.url()).searchParams.get("q")).toBe("乌鸦");
   await fits(page);
 });
 
@@ -751,28 +756,31 @@ test("library separates textbooks from lectures and only reveals demo data on re
   await mkdir("test-results/library-redesign", { recursive: true });
   await page.setViewportSize({ width: 1542, height: 718 });
   await page.goto("/resources");
-  await expect(page.getByRole("region", { name: "专题教材" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "教材" })).toBeVisible();
   await expect(page.locator("main h1,.od-library-intro")).toHaveCount(0);
-  await expect(page.locator(".app-topbar h1")).toHaveText("专题资料");
+  await expect(page.locator(".app-topbar h1")).toHaveText("教学资料");
   expect(await page.locator(".library-book-grid").first().evaluate((el) => getComputedStyle(el).display)).toBe("grid");
   expect((await page.locator(".library-cover").first().boundingBox())!.height).toBeGreaterThan(100);
-  await expect(page.getByRole("region", { name: "演示内容", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "课程讲义", exact: true })).toHaveCount(0);
   const book = page.getByRole("article").filter({ hasText: "Python 3：从基础到项目" });
-  await expect(book).toContainText("16 章");
+  await expect(book).toContainText("16 个可读章节");
   await page.screenshot({ path: "test-results/library-redesign/library-desktop.png" });
-  await page.getByRole("checkbox", { name: "显示演示内容" }).check();
-  await expect(page.getByRole("region", { name: "演示内容", exact: true })).toBeVisible();
-  await page.getByRole("checkbox", { name: "显示演示内容" }).uncheck();
-  await page.getByRole("button", { name: "专题教材", exact: true }).click();
+  const examples = page.getByRole("checkbox", { name: "显示演示内容" });
+  await examples.click();
+  await expect(examples).toBeChecked();
+  await expect(page.getByRole("region", { name: "课程讲义", exact: true })).toBeVisible();
+  await examples.click();
+  await expect(examples).not.toBeChecked();
+  await page.getByRole("button", { name: "教材", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(3);
   await book.getByRole("link", { name: "开始阅读" }).click();
-  await expect(page).toHaveURL(/\/books\/python3$/);
+  await expect(page).toHaveURL(/\/books\/python3(?:\?|$)/);
   await expect(page.getByTestId("book-reader")).toBeVisible();
   await page.goto("/resources");
   for (const width of [768, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await fits(page);
-    await expect(page.getByRole("searchbox", { name: "搜索学习内容" })).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "搜索教学资料" })).toBeVisible();
     if (width === 390) await page.screenshot({ path: "test-results/library-redesign/library-mobile.png" });
   }
 });

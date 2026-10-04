@@ -115,7 +115,34 @@ export async function logout(): Promise<void> {
 }
 
 export async function getMe(): Promise<MeResponse> {
-  return request<MeResponse>("/api/v1/me");
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10_000);
+  try {
+    const me = await request<MeResponse | null>("/api/v1/me", {
+      signal: controller.signal,
+    });
+    if (!me || typeof me.user?.id !== "string" || me.user.id.length === 0) {
+      throw new ApiError(
+        502,
+        "INVALID_ME_RESPONSE",
+        "学习档案接口未返回有效数据，请确认后端 API 已连接。",
+        null,
+      );
+    }
+    return me;
+  } catch (reason) {
+    if (controller.signal.aborted) {
+      throw new ApiError(
+        504,
+        "ME_REQUEST_TIMEOUT",
+        "读取学习档案超时，请检查网络或后端 API 后重试。",
+        null,
+      );
+    }
+    throw reason;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 export async function patchProfile(patch: ProfilePatch): Promise<MeResponse> {

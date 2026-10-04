@@ -317,6 +317,39 @@ describe("ConversationPage", () => {
     expect((screen.getByTestId("send-turn") as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("keeps the full composer accessible without persistent labels or idle voice copy", async () => {
+    window.history.replaceState({}, "", `/conversations?session=${summary.id}`);
+    render(<ConversationPage />);
+    const input = await screen.findByLabelText("想对老师说什么") as HTMLTextAreaElement;
+    const form = input.closest("form")!;
+    expect(form.querySelector(`label[for="${input.id}"]`)?.className).toBe("sr-only");
+    expect(input.placeholder).toBe("输入你的问题…");
+    expect(form.querySelector(".conv-composer-heading,.conv-keyboard-hint,.conv-composer-hint,.conv-composer-context")).toBeNull();
+    expect(form.querySelector(".conv-voice-feedback")?.textContent).toBe("");
+    expect(screen.getByTestId("voice-input").getAttribute("title")).toContain("可直接打字");
+    expect(screen.getByRole("button", {name: "更多学习操作"})).toBeTruthy();
+    expect(screen.getByRole("button", {name: "发送"})).toBeTruthy();
+  });
+
+  it("retains IME, Shift+Enter and busy sending behavior in the simplified composer", async () => {
+    let finishSend!: (value: {run: RunDTO}) => void;
+    vi.mocked(api.createTurn).mockReturnValueOnce(new Promise((resolve) => {finishSend = resolve;}));
+    window.history.replaceState({}, "", `/conversations?session=${summary.id}`);
+    render(<ConversationPage />);
+    const input = await screen.findByLabelText("想对老师说什么");
+    fireEvent.change(input, {target: {value: "请讲一讲这个问题"}});
+    fireEvent.keyDown(input, {key: "Enter", shiftKey: true});
+    fireEvent.keyDown(input, {key: "Enter", isComposing: true});
+    fireEvent.keyDown(input, {key: "Enter", keyCode: 229});
+    expect(api.createTurn).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, {key: "Enter"});
+    await waitFor(() => expect(api.createTurn).toHaveBeenCalledOnce());
+    expect((screen.getByTestId("send-turn") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(input, {key: "Enter"});
+    expect(api.createTurn).toHaveBeenCalledOnce();
+    await act(async () => finishSend({run: runWith("QUEUED")}));
+  });
+
   it("remeasures the composer when the draft is cleared from outside", async () => {
     // R13: the height follows the value, so a programmatic clear (restoring a
     // draft, switching sessions) must not leave a stale tall box behind.

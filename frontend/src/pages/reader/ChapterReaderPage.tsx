@@ -1,3 +1,4 @@
+import { libraryDetailHref, libraryReturn, libraryScope, LIBRARY_STAGES } from "../../features/study/libraryNavigation";
 import { useEffect, useRef, useState } from "react";
 import { ChapterReader } from "../../features/content/ChapterReader";
 import { ContentLayout } from "../../features/content/ContentLayout";
@@ -25,10 +26,12 @@ function revisionFromUrl(): number | undefined {
 export function ChapterReaderPage() {
   const chapterId = chapterIdFromPath();
   const revision = revisionFromUrl();
+  const scope = libraryScope();
+  const stage = new URLSearchParams(window.location.search).get("stage") ?? undefined;
   const [focused, setFocused] = useState(false);
   const [fontSize, setFontSize] = useState(18);
   const [directoryOpen, setDirectoryOpen] = useState(false);
-  const { state, resume, context, contextError, selectText, recordPosition } = useReader(chapterId, revision);
+  const { state, resume, context, contextError, selectText, recordPosition } = useReader(chapterId, revision, scope, stage);
   const account = useAccount();
   useLearningPageContext(state.kind === "ready" ? {
     page_type: "chapter_reader", activity_type: "reading", chapter_id: chapterId,
@@ -68,11 +71,11 @@ export function ChapterReaderPage() {
     if (!courseId) return;
     let active = true;
     setDirectoryFailed(false);
-    void getCourse(courseId).then((course) => {
+    void getCourse(courseId, scope, stage).then((course) => {
       if (active) setDirectory(course);
     }).catch(() => { if (active) setDirectoryFailed(true); });
     return () => { active = false; };
-  }, [courseId, directoryAttempt]);
+  }, [courseId, directoryAttempt, scope, stage]);
 
   useEffect(() => {
     if (state.kind !== "ready") return;
@@ -85,8 +88,8 @@ export function ChapterReaderPage() {
       chapter_revision:state.chapter.revision, suggestedQuestion:requested === "practice" ? "请根据本章生成练习" : undefined });
   }, [state.kind, chapterId]);
   if (state.kind === "loading") return <ContentLayout title="章节"><LoadingState label="正在读取章节…" /></ContentLayout>;
-  if (state.kind === "error") return <ContentLayout title="章节" toolbar={<a className="content-link" href="/resources">返回资料库</a>}>
-    <ErrorState title={state.status === 404 ? "章节不可用" : "暂时无法打开章节"} message={state.status === 404 ? "这个章节未发布、已撤回，或不属于你的学段。" : state.message} requestId={state.requestId} />
+  if (state.kind === "error") return <ContentLayout title="章节" toolbar={<a className="content-link" href={libraryReturn()}>返回资料库</a>}>
+    <ErrorState title={state.status === 404 ? "章节不可用" : "暂时无法打开章节"} message={state.status === 404 ? scope ? "这个章节不存在、未发布或已撤回。" : "这个章节未发布、已撤回，或不属于你的学段。" : state.message} requestId={state.requestId} />
   </ContentLayout>;
 
   const chapter = state.chapter;
@@ -118,8 +121,14 @@ export function ChapterReaderPage() {
     narrator.start(selectionNarrationSegments(documentRef.current, text, blockId), "selection");
   };
 
-  return <ContentLayout title={chapter.course_title} variant="reading" className={focused ? "reader-focus" : ""}
+  return <ContentLayout returnTo={libraryReturn()} title={chapter.course_title} variant="reading" className={focused ? "reader-focus" : ""}
     toolbar={<>
+      {scope && chapter.variants && chapter.variants.length > 1 ? <label className="reader-variant">教材版本<select aria-label="教材版本" value={chapterId} onChange={(event) => {
+        const variant = chapter.variants?.find((item) => item.chapter_id === event.target.value);
+        if (!variant) return;
+        const url = new URL(libraryDetailHref(`/chapters/${variant.chapter_id}`), window.location.origin);
+        url.searchParams.set("stage", variant.stage); window.location.assign(`${url.pathname}${url.search}`);
+      }}>{chapter.variants.map((item) => <option key={item.chapter_id} value={item.chapter_id}>{LIBRARY_STAGES.find(([value]) => value === item.stage)?.[1] ?? item.stage}</option>)}</select></label> : null}
       <div className="reader-font-controls" role="group" aria-label="正文字号">
         <button type="button" aria-label="减小正文字号" disabled={fontSize <= 16} onClick={() => setFontSize((n) => n - 1)}>A−</button>
         <span>{fontSize}</span>
@@ -137,8 +146,8 @@ export function ChapterReaderPage() {
       <div className="reader-navigation-content" id="reader-navigation-list">
         <div className="reader-navigation-heading"><h2>章节目录</h2><span>{directoryReady ? `${chapters.length} 章` : "仅当前章"}</span></div>
         {directoryFailed ? <p className="content-note">目录暂时无法读取。<button type="button" onClick={() => setDirectoryAttempt((value) => value + 1)}>重试</button></p> : null}
-        <ol>{chapters.map((item, index) => <li key={item.chapter_id}><a href={`/chapters/${item.chapter_id}`} aria-current={item.chapter_id === chapterId ? "page" : undefined}><span>{String(index + 1).padStart(2, "0")}</span><span>{item.title}</span></a></li>)}</ol>
-        <a className="reader-full-directory" href={`/courses/${chapter.course_id}`}>查看课程说明 →</a>
+        <ol>{chapters.map((item, index) => <li key={item.chapter_id}><a href={libraryDetailHref(`/chapters/${item.chapter_id}`)} aria-current={item.chapter_id === chapterId ? "page" : undefined}><span>{String(index + 1).padStart(2, "0")}</span><span>{item.title}</span></a></li>)}</ol>
+        <a className="reader-full-directory" href={libraryDetailHref(`/courses/${chapter.course_id}`)}>查看课程说明 →</a>
       </div>
     </div>}
   >
@@ -146,17 +155,17 @@ export function ChapterReaderPage() {
     {resume && !resume.is_current_revision ? <p className="content-note" data-testid="resume-note">章节已更新为 r{chapter.revision}，从当前版本开始阅读。</p> : null}
     {narrationOpen ? <ReaderNarrationPanel narrator={narrator} onReadChapter={readChapter} /> : null}
     <div ref={documentRef} className="reader-document" style={{ fontSize }}>
-      <ChapterReader chapter={chapter} accountId={account?.user.id} resume={resume} locationHash={window.location.hash} onReadPosition={recordPosition}
+      <ChapterReader scope={scope} chapter={chapter} accountId={account?.user.id} resume={resume} locationHash={window.location.hash} onReadPosition={recordPosition}
         onSelect={(blockId, text) => { setAnswerSelection(null); void selectText(blockId, text); }}
         onAnswerSelect={(blockId, text) => setAnswerSelection({ scope: answerScope, blockId, text: text.trim().slice(0, 4000) })} />
     </div>
     {selectedAnswer ? <div className="reader-selection-bar" aria-live="polite"><span>已选中参考答案文字，可以手动朗读。</span><button type="button" onClick={readSelection}>朗读这段</button></div> : context ? <div className="reader-selection-bar" data-testid="reader-aside" aria-live="polite"><span>已选中 {context.selectedChars} 字，可以朗读或向老师提问。</span><div className="reader-selection-actions"><button type="button" onClick={readSelection}>朗读这段</button><button type="button" onClick={askTeacher}>解释这段内容</button></div></div> : null}
     {contextError ? <p className="form-error" role="alert">{contextError}</p> : null}
-    <div className="reader-learning-links"><InteractiveLearningLinks revisionIds={[chapter.revision_id]} /></div>
+    <div className="reader-learning-links"><InteractiveLearningLinks scope={scope} revisionIds={[chapter.revision_id]} /></div>
 
     <nav className="reader-page-turn" aria-label="章节翻页">
-      {prev ? <a href={`/chapters/${prev.chapter_id}`} data-testid="prev-chapter"><span>← 上一章</span><strong>{prev.title}</strong></a> : <a href={`/courses/${chapter.course_id}`}><span>课程目录</span><strong>查看全部可读章节</strong></a>}
-      {next ? <a href={`/chapters/${next.chapter_id}`} data-testid="next-chapter"><span>下一章 →</span><strong>{next.title}</strong></a> : <a href="/resources"><span>已到本课程末章</span><strong>返回资料库 →</strong></a>}
+      {prev ? <a href={libraryDetailHref(`/chapters/${prev.chapter_id}`)} data-testid="prev-chapter"><span>← 上一章</span><strong>{prev.title}</strong></a> : <a href={libraryDetailHref(`/courses/${chapter.course_id}`)}><span>课程目录</span><strong>查看全部可读章节</strong></a>}
+      {next ? <a href={libraryDetailHref(`/chapters/${next.chapter_id}`)} data-testid="next-chapter"><span>下一章 →</span><strong>{next.title}</strong></a> : <a href={libraryReturn()}><span>已到本课程末章</span><strong>返回资料库 →</strong></a>}
     </nav>
   </ContentLayout>;
 }

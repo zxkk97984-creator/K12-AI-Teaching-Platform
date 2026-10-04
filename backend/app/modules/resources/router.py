@@ -12,7 +12,7 @@ streaming, before anything is written into the store.
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
@@ -27,10 +27,11 @@ from app.modules.content.service import viewer_scope_from_profile
 from app.modules.identity.dependencies import (
     SessionContext,
     csrf_dependency,
+    get_session_context,
     require_admin,
     require_student,
 )
-from app.modules.identity.models import LearnerProfile
+from app.modules.identity.models import LearnerProfile, Stage, UserRole
 from app.modules.resources.models import Resource, ResourceVariant
 from app.modules.resources.schemas import (
     AdminResourceListDTO,
@@ -71,11 +72,20 @@ def _raise(error: ResourceError) -> None:
     raise HTTPException(status_code=error.status_code, detail=f"{error.code}: {error.message}")
 
 
-async def _viewer(context: SessionContext, db: AsyncSession, settings: Settings) -> ViewerScope:
+async def _viewer(
+    context: SessionContext,
+    db: AsyncSession,
+    settings: Settings,
+    *,
+    scope: Literal["learner", "library"] = "learner",
+    stage: Stage | None = None,
+) -> ViewerScope:
+    if scope != "library" and context.user.role != UserRole.STUDENT.value:
+        raise HTTPException(status_code=403, detail="仅学生可使用此接口")
     profile = await db.scalar(
         select(LearnerProfile).where(LearnerProfile.user_id == context.user.id)
     )
-    return viewer_scope_from_profile(profile, settings)
+    return viewer_scope_from_profile(profile, settings, access_scope=scope, preferred_stage=stage)
 
 
 def _file_response(variant: ResourceVariant, path, *, inline: bool) -> FileResponse:
@@ -105,11 +115,13 @@ async def list_resources(
     request: Request,
     chapter_revision_id: uuid.UUID | None = Query(default=None),
     kind: str | None = Query(default=None),
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> ResourceListDTO:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, scope=scope, stage=stage)
     return await list_student_resources(
         db,
         viewer=viewer,
@@ -123,11 +135,13 @@ async def list_resources(
 async def read_resource(
     resource_id: uuid.UUID,
     request: Request,
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> ResourceSummaryDTO:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, scope=scope, stage=stage)
     try:
         return await resource_detail(db, viewer=viewer, resource_id=resource_id, settings=settings)
     except ResourceError as error:
@@ -140,11 +154,13 @@ async def read_resource_content(
     request: Request,
     variant: Annotated[str, SOURCE_OR_PREVIEW] = "SOURCE",
     disposition: str = Query(default="inline", pattern="^(inline|attachment)$"),
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> FileResponse:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, scope=scope, stage=stage)
     try:
         _resource, row, path = await resolve_variant(
             db, viewer=viewer, resource_id=resource_id, variant=variant, settings=settings
@@ -163,11 +179,13 @@ async def create_resource_ticket(
     resource_id: uuid.UUID,
     request: Request,
     variant: Annotated[str, SOURCE_OR_PREVIEW] = "SOURCE",
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> ResourceTicketDTO:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, scope=scope, stage=stage)
     try:
         return await issue_ticket(
             db,
@@ -185,11 +203,13 @@ async def create_resource_ticket(
 async def read_resource_by_ticket(
     token: str,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> FileResponse:
     settings = _settings(request)
-    viewer = await _viewer(context, db, settings)
+    viewer = await _viewer(context, db, settings, scope=scope, stage=stage)
     try:
         _resource, row, path = await consume_ticket(
             db,

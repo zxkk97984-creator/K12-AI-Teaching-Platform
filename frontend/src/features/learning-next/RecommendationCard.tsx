@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getNextStep, refreshNextStep } from "./api";
 import { actionHref, actionLabel, KIND_LABEL, type NextStepDTO } from "./types";
 import "./recommendation-card.css";
+import { ReadableTitle } from "../../shared/ui/ReadableTitle";
 
 /** Each account/stage mounts its own card; recommendations never block the home. */
-export function RecommendationCard() {
+export function RecommendationCard({ decoration }: { decoration?: ReactNode } = {}) {
   const [body, setBody] = useState<NextStepDTO | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
@@ -44,12 +45,13 @@ export function RecommendationCard() {
     {body?.needs_projection && !error ? <p role="status">有学习记录尚未整理，点击“更新建议”后查看最新的下一步。</p> : null}
     {ready ? <>
       <div className="home-recommendation-main" data-kind={body.primary.kind}>
-        <div><span className="home-recommendation-kind">{KIND_LABEL[body.primary.kind]}</span><h3>{body.primary.title}</h3>{body.primary.action.quiz_title ? <p className="home-recommendation-target">练习：{body.primary.action.quiz_title}</p> : null}<p>{body.primary.reason}</p></div>
+        <div><span className="home-recommendation-kind">{KIND_LABEL[body.primary.kind]}</span><h3 aria-label={body.primary.title}>{decoration ? <ReadableTitle text={body.primary.title} /> : body.primary.title}</h3>{body.primary.action.quiz_title ? <p className="home-recommendation-target">练习：{body.primary.action.quiz_title}</p> : null}<p>{body.primary.reason}</p></div>
         {href ? <a className="home-recommendation-action" href={href}>{actionLabel(body.primary)} →</a> : <a href="/learn/next">查看建议详情 →</a>}
       </div>
       {body.alternatives.filter((item) => actionHref(item)).map((item) => <div className="home-recommendation-alternative" key={item.subject_key}>
         <div><strong>{item.title}</strong><p>{item.reason}</p></div><a href={actionHref(item)!}>看看这个内容 →</a>
       </div>)}
     </> : null}
+    {decoration}
   </section>;
 }

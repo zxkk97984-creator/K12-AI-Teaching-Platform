@@ -1,3 +1,4 @@
+import type { AccessScope } from "../study/libraryNavigation";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { getSelfTestAnswer } from "./api";
 import type { SelfTestAnswerDTO, SelfTestQuestionDTO } from "./types";
@@ -8,16 +9,17 @@ type Props = {
   chapterId: string;
   revisionId: string;
   accountId?: string;
+  scope?: AccessScope;
   question: SelfTestQuestionDTO;
 };
 
 // Remount synchronously on any authority change; old responses cannot paint a
 // different chapter, revision or account, even if a transport ignores abort.
 export function SelfTestAnswer(props: Props) {
-  return <AnswerState key={`${props.accountId}:${props.chapterId}:${props.revisionId}:${props.question.question_id}`} {...props} />;
+  return <AnswerState key={`${props.accountId}:${props.chapterId}:${props.revisionId}:${props.question.question_id}:${props.scope}`} {...props} />;
 }
 
-function AnswerState({ chapterId, revisionId, question }: Props) {
+function AnswerState({ chapterId, revisionId, question, scope }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [state, setState] = useState<State>({ kind: "idle" });
   const request = useRef<AbortController | null>(null);
@@ -29,7 +31,7 @@ function AnswerState({ chapterId, revisionId, question }: Props) {
     const controller = new AbortController();
     request.current = controller;
     setState({ kind: "loading" });
-    void getSelfTestAnswer(chapterId, revisionId, question.question_id, controller.signal)
+    void getSelfTestAnswer(chapterId, revisionId, question.question_id, controller.signal, scope)
       .then((answer) => {
         if (controller.signal.aborted) return;
         if (answer.chapter_id !== chapterId || answer.revision_id !== revisionId

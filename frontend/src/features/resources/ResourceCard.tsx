@@ -1,5 +1,6 @@
 /** One resource card: real entry points, honest availability (T20 R3/R5/R8). */
 
+import { libraryDetailHref, scopedUrl, type AccessScope } from "../study/libraryNavigation";
 import { useState } from "react";
 import { ApiError } from "../identity/api";
 import { createTicket, contentUrl } from "./api";
@@ -18,19 +19,19 @@ const REVIEW_LABEL: Record<ResourceSummary["review_status"], string> = {
   HUMAN_APPROVED: "人工审校通过",
 };
 
-export function ResourceCard({ resource, showTitle = true }: { resource: ResourceSummary; showTitle?: boolean }) {
+export function ResourceCard({ resource, showTitle = true, scope }: { resource: ResourceSummary; showTitle?: boolean; scope?: AccessScope }) {
   const [ticket, setTicket] = useState<ResourceTicket | null>(null);
   const [error, setError] = useState<string | null>(null);
   const usable = usableVariants(resource);
   const source = usable.find((item) => item.variant === "SOURCE") ?? usable[0];
   const preview = usable.find((item) => item.variant === "PREVIEW");
   const missing = resource.variants.length > 0 && usable.length === 0;
-  if (resource.kind === "INTERACTIVE") return <article className="resource-card od-stack"><header>{showTitle ? <h3>{resource.title}</h3> : null}<p className="resource-kind">互动内容 · {resource.interactive_subject}</p></header><p>{resource.description}</p><a href={`/interactive/${resource.id}`}>打开互动内容 →</a></article>;
+  if (resource.kind === "INTERACTIVE") return <article className="resource-card od-stack"><header>{showTitle ? <h3>{resource.title}</h3> : null}<p className="resource-kind">互动内容 · {resource.interactive_subject}</p></header><p>{resource.description}</p><a href={libraryDetailHref(scopedUrl(`/interactive/${resource.id}`, scope))}>打开互动内容 →</a></article>;
 
   async function requestTicket() {
     setError(null);
     try {
-      setTicket(await createTicket(resource.id, "SOURCE"));
+      setTicket(await createTicket(resource.id, "SOURCE", scope));
     } catch (caught) {
       setError(
         caught instanceof ApiError
@@ -78,7 +79,7 @@ export function ResourceCard({ resource, showTitle = true }: { resource: Resourc
       ) : null}
 
       {resource.kind === "VIDEO" && source?.mime.startsWith("video/") ? (
-        <MediaPlayer resourceId={resource.id} title={resource.title} />
+        <MediaPlayer resourceId={resource.id} title={resource.title} scope={scope} />
       ) : null}
 
       <ul className="resource-variants" data-testid="resource-variants">
@@ -89,7 +90,7 @@ export function ResourceCard({ resource, showTitle = true }: { resource: Resourc
             <span>{formatBytes(item.size_bytes)}</span>
             {item.available ? (
               <a
-                href={contentUrl(resource.id, item.variant, "attachment")}
+                href={contentUrl(resource.id, item.variant, "attachment", scope)}
                 data-testid={`download-${item.variant}`}
               >
                 下载

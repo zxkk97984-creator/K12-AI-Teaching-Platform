@@ -20,9 +20,12 @@ export function GrowthPage() {
     document.getElementById("memory-tab-" + next)?.focus();
   };
   return <main className="growth-page growth-page--document" data-testid="growth-page">
-    <PageHeading title="个人记忆"><button type="button" className="secondary" onClick={() => setSettingsOpen(true)}>记忆设置</button></PageHeading>
-    <div className="memory-tabs" role="tablist" aria-label="记忆内容">
-      {([ ["automatic", "自动记忆"], ["documents", "我写的内容"] ] as const).map(([value, label]) => <button key={value} id={"memory-tab-" + value} role="tab" aria-selected={tab === value} aria-controls={"memory-content-" + value} tabIndex={tab === value ? 0 : -1} onKeyDown={onTabKey} onClick={() => select(value)}>{label}</button>)}
+    <PageHeading title="个人记忆" />
+    <div className="memory-toolbar">
+      <div className="memory-tabs" role="tablist" aria-label="记忆内容">
+        {([ ["automatic", "自动记忆"], ["documents", "我写的内容"] ] as const).map(([value, label]) => <button key={value} id={"memory-tab-" + value} role="tab" aria-selected={tab === value} aria-controls={"memory-content-" + value} tabIndex={tab === value ? 0 : -1} onKeyDown={onTabKey} onClick={() => select(value)}>{label}</button>)}
+      </div>
+      <button type="button" className="secondary" onClick={() => setSettingsOpen(true)}>记忆设置</button>
     </div>
     <section id="memory-content-automatic" role="tabpanel" aria-labelledby="memory-tab-automatic" hidden={tab !== "automatic"}>
     <AutomaticMemory settingsOpen={settingsOpen} onSettingsClose={() => setSettingsOpen(false)} />

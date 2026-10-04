@@ -10,9 +10,9 @@ import uuid
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -540,6 +540,36 @@ async def catalog(
     return items
 
 
+LIBRARY_ACCESS_KEY = "_access_scope"
+
+
+def session_viewer_scope(session: InteractiveSession, viewer: ViewerScope) -> ViewerScope:
+    """Restore only the access mode saved by the server for this owned activity."""
+    if session.host_state.get(LIBRARY_ACCESS_KEY) == "library":
+        return viewer.model_copy(update={"access_scope": "library"})
+    return viewer
+
+
+async def _remember_library_access(
+    db: AsyncSession, session: InteractiveSession, viewer: ViewerScope
+) -> None:
+    if viewer.access_scope != "library" or session.host_state.get(LIBRARY_ACCESS_KEY) == "library":
+        return
+    # Merge one server-owned key atomically so a concurrent checkpoint cannot
+    # lose its playback position. This records access, never learning progress.
+    await db.execute(
+        update(InteractiveSession)
+        .where(
+            InteractiveSession.id == session.id,
+            InteractiveSession.owner_user_id == session.owner_user_id,
+        )
+        .values(host_state=InteractiveSession.host_state.op("||")({LIBRARY_ACCESS_KEY: "library"}))
+        .execution_options(synchronize_session=False)
+    )
+    await db.commit()
+    await db.refresh(session)
+
+
 async def owned_session(
     db: AsyncSession,
     *,
@@ -556,6 +586,7 @@ async def owned_session(
     )
     if session is None:
         raise InteractiveError("INTERACTIVE_SESSION_NOT_FOUND", "活动不存在", 404)
+    viewer = session_viewer_scope(session, viewer)
     resource, _current = await visible_resource(
         db, resource_id=session.resource_id, viewer=viewer, settings=settings
     )
@@ -596,6 +627,7 @@ async def start_session(
         .with_for_update()
     )
     if existing and not restart:
+        await _remember_library_access(db, existing, viewer)
         return _session_public(existing)
     if existing:
         existing.status = "ABANDONED"
@@ -606,7 +638,7 @@ async def start_session(
         stage=resource.stage,
         status="ACTIVE",
         game_state={},
-        host_state={},
+        host_state={LIBRARY_ACCESS_KEY: "library"} if viewer.access_scope == "library" else {},
     )
     db.add(session)
     try:
@@ -622,6 +654,7 @@ async def start_session(
         )
         if race is None:
             raise
+        await _remember_library_access(db, race, viewer)
         return _session_public(race)
     await db.refresh(session)
     return _session_public(session)
@@ -641,6 +674,7 @@ async def save_event(
     scene_id: str | None = None,
     game_result: dict[str, Any] | None = None,
     source: str | None = None,
+    access_scope: Literal["learner", "library"] = "learner",
 ) -> dict[str, Any]:
     body = {
         "base_revision": base_revision,
@@ -756,6 +790,8 @@ async def save_event(
         row.status = "COMPLETED"
     if kind == "VIEWED" and row.viewed_at is None:
         row.viewed_at = datetime.now(UTC)
+    if access_scope == "library":
+        row.host_state = {**row.host_state, LIBRARY_ACCESS_KEY: "library"}
     row.base_revision += 1
     row.updated_at = datetime.now(UTC)
     receipt = _session_public(row)

@@ -1,3 +1,4 @@
+import { libraryDetailHref, libraryScope } from "../study/libraryNavigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEditingRegistration } from "../../app/editing/EditingGuard";
@@ -6,20 +7,22 @@ import { patchPreferences } from "../identity/api";
 import { useLearningPageContext } from "../companion/useLearningPageContext";
 import { useConversation } from "../conversation/ConversationProvider";
 import { useLearningTeacher } from "../companion/LearningTeacherContext";
-import { getInteractive, getInteractiveDocument, getInteractiveSession, listInteractive, startInteractive, type InteractiveDetail, type InteractivePrompt, type InteractiveSession } from "./api";
+import { getInteractive, getInteractiveDocument, getInteractiveSession, interactiveAudioUrl, interactiveCoverUrl, listInteractive, startInteractive, type InteractiveDetail, type InteractivePrompt, type InteractiveSession } from "./api";
+import { openInteractiveSession } from "./openSession";
 import { useNarration } from "./useNarration";
 import { CHANNEL, isObject, validatedMessage, type PlaybackStep, type WorkspaceCommand } from "./bridge";
 import { useLessonPlayback } from "./useLessonPlayback";
 import { ActivitySaveQueue, type ActivityPatch } from "./ActivitySaveQueue";
 import { NarrationControls } from "./LearningControls";
 import { practiceReturn, practiceDate } from "../../pages/practice/navigation";
-import { interactiveStatus } from "./presentation";
+import { interactiveStatus, htmlTitle } from "./presentation";
 import "./interactive.css";
 
 type CommandRequest = { resolve: () => void; reject: (error: Error) => void; timer: number; sceneId?: unknown; narrate: boolean };
 export function InteractivePlayerPage() {
   const location = useLocation();
   const query = new URLSearchParams(location.search);
+  const scope = libraryScope(location.search);
   const requestedSessionId = query.get("session");
   const recordView = query.get("view") === "record";
   const returnTo = practiceReturn(query.get("returnTo"));
@@ -65,16 +68,20 @@ export function InteractivePlayerPage() {
   const startedRef = useRef(false);
   const instanceId = useRef(crypto.randomUUID());
   const sessionRef = useRef<InteractiveSession | null>(null);
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  const activeScope = () => scopeRef.current ?? (sessionRef.current?.host_state?._access_scope === "library" ? "library" : undefined);
   const checkpointBatch = useRef<{ gameState: Record<string, unknown>; messageIds: string[] } | null>(null);
   const checkpointTimer = useRef<number | null>(null);
   const commandRequests = useRef(new Map<string, CommandRequest>());
-  const narrator = useNarration(prompt => `/api/v1/interactive/sessions/${sessionRef.current?.id}/audio/${encodeURIComponent(prompt.id)}`, `k12:interactive:voice:${account?.user.id}:v1`);
+  const narrator = useNarration(prompt => interactiveAudioUrl(sessionRef.current?.id ?? "", prompt.id, activeScope()), `k12:interactive:voice:${account?.user.id}:v1`);
   const manifest = detail?.manifest;
   const catalogRoute = returnTo ?? (detail?.resource.purpose === "GAME" ? "/practice" : detail?.resource.purpose === "LESSON" ? "/animations" : "/activities");
   const currentScene = manifest?.scenes.find(item => item.id === sceneId) ?? manifest?.scenes[0];
   const prompts = manifest?.prompts.filter(item => item.scene_id === currentScene?.id) ?? [];
   const currentPrompt = prompts.find(item => item.id === promptId) ?? prompts.find(item => item.trigger === 'SCENE_ENTER') ?? prompts[0];
   useLearningPageContext(manifest && sessionRef.current ? {
+    access_scope: scope || sessionRef.current.host_state?._access_scope === "library" ? "library" : "learner",
     page_type:"INTERACTIVE", activity_type:detail?.resource.purpose, content_kind:"INTERACTIVE",
     content_id:sessionRef.current.resource_id, content_version:sessionRef.current.revision_id,
     interactive_session_id:sessionRef.current.id, interactive_scene_id:currentScene?.id,
@@ -90,6 +97,7 @@ export function InteractivePlayerPage() {
   const saver = useRef<ActivitySaveQueue | null>(null);
   if (!saver.current) saver.current = new ActivitySaveQueue({
     session: () => sessionRef.current,
+    scope: activeScope,
     saved: saved => {
       sessionRef.current = saved;
       setDetail(previous => previous ? {...previous, session: saved} : previous);
@@ -113,19 +121,23 @@ export function InteractivePlayerPage() {
     if (checkpointTimer.current !== null) window.clearTimeout(checkpointTimer.current);
     checkpointBatch.current = null; checkpointTimer.current = null;
     void (async () => {
-      const [content, catalog] = await Promise.all([getInteractive(resourceId, abort.signal), listInteractive(undefined, undefined, abort.signal)]);
+      const requestedActivity = requestedSessionId ? await getInteractiveSession(requestedSessionId, abort.signal, scope) : null;
+      const access = scope ?? (requestedActivity?.session.host_state?._access_scope === "library" ? "library" : undefined);
+      const [content, catalog] = await Promise.all([getInteractive(resourceId, abort.signal, access), listInteractive(undefined, undefined, abort.signal, access)]);
       if (!alive) return;
       setLatestRevisionId(content.revision_id);
       const recent = catalog.items.find(item => item.id === content.id);
-      const session = requestedSessionId ? (await getInteractiveSession(requestedSessionId, abort.signal)).session : recent?.session_id && ['ACTIVE', 'COMPLETED'].includes(recent.activity_status)
-        ? (await getInteractiveSession(recent.session_id, abort.signal)).session
-        : await startInteractive(content.id);
+      const previous = requestedActivity ? requestedActivity.session : recent?.session_id && ['ACTIVE', 'COMPLETED'].includes(recent.activity_status)
+        ? (await getInteractiveSession(recent.session_id, abort.signal, access)).session
+        : null;
       if (!alive) return;
-      const activity = await getInteractiveSession(session.id, abort.signal);
+      const session = await openInteractiveSession(content.id, previous, access);
+      if (!alive) return;
+      const activity = await getInteractiveSession(session.id, abort.signal, access);
       if (activity.session.resource_id !== content.id) throw new Error('这条记录不属于当前活动。');
-      const document = session.status === 'ACTIVE' && !recordView ? await getInteractiveDocument(session.id, abort.signal) : null;
+      const document = session.status === 'ACTIVE' && !recordView ? await getInteractiveDocument(session.id, abort.signal, access) : null;
       if (!alive) return;
-      if (activity.session.stage !== stage || (document && document.revision_id !== session.revision_id)) throw new Error('课件版本或学段已变化，请重新读取。');
+      if (!scope && activity.session.host_state?._access_scope !== 'library' && activity.session.stage !== stage || (document && document.revision_id !== session.revision_id)) throw new Error('课件版本或学段已变化，请重新读取。');
       const position = activity.session.host_state?.playback_step;
       resumeFrom.current = typeof position === "number" && Number.isInteger(position) && position >= 0 && position < activity.manifest.scenes.length ? position : 0;
       viewedRequested.current = Boolean(activity.session.viewed_at);
@@ -140,7 +152,7 @@ export function InteractivePlayerPage() {
       for (const request of commandRequests.current.values()) { clearTimeout(request.timer); request.reject(new Error('活动已切换')); }
       commandRequests.current.clear();
     };
-  }, [resourceId, requestedSessionId, recordView, account?.user.id, stage, retryIndex, narrator.stop]);
+  }, [resourceId, requestedSessionId, recordView, account?.user.id, stage, scope, retryIndex, narrator.stop]);
 
   useLayoutEffect(() => {
     if (!root.current) return;
@@ -355,7 +367,7 @@ export function InteractivePlayerPage() {
     if (commandBusy) return;
     const generation = instanceId.current;
     playback.stop(); narrator.stop(); setCommandBusy(true);
-    try { await flushCheckpoint(); if (!alivePage.current || generation !== instanceId.current) return; const fresh = await startInteractive(resourceId, true); if (alivePage.current && generation === instanceId.current) navigate(`/interactive/${resourceId}?session=${fresh.id}${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}`); }
+    try { await flushCheckpoint(); if (!alivePage.current || generation !== instanceId.current) return; const fresh = await startInteractive(resourceId, true, scope ?? (detail?.session.host_state?._access_scope === "library" ? "library" : undefined)); if (alivePage.current && generation === instanceId.current) navigate(libraryDetailHref(`/interactive/${resourceId}?session=${fresh.id}${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}`, location.search)); }
     catch (caught) { if (alivePage.current && generation === instanceId.current) setError(caught instanceof Error ? caught.message : '重新开始失败'); }
     finally { if (alivePage.current && generation === instanceId.current) setCommandBusy(false); }
   };
@@ -380,24 +392,24 @@ export function InteractivePlayerPage() {
   if (loading) return <main className="interactive-player" role="status">正在读取课件与账号中已保存的活动…</main>;
   if (!detail || !manifest) return <main className="interactive-player"><h1>内容暂时不可用</h1><p role="alert">{error || '无法读取上次进度，请重试。'}</p><button onClick={() => setRetryIndex(value => value + 1)}>重试</button><Link to={catalogRoute}>返回目录</Link></main>;
   if (recordView || (!active && detail.resource.purpose === "GAME")) return <main className="interactive-player interactive-record" data-testid="interactive-record">
-    <header><Link to={catalogRoute}>← {returnTo?.startsWith("/history") ? "返回历史记录" : detail.resource.purpose === "GAME" ? "返回找练习" : "返回目录"}</Link><h1>{detail.resource.title}</h1></header>
+    <header><Link to={catalogRoute}>← {returnTo?.startsWith("/history") ? "返回历史记录" : detail.resource.purpose === "GAME" ? "返回找练习" : "返回目录"}</Link><h1>{detail.resource.purpose === "LESSON" ? htmlTitle(detail.resource.title) : detail.resource.title}</h1></header>
     <h2>{detail.session.status === "COMPLETED" ? "本次活动已完成" : detail.session.status === "ABANDONED" ? "本次活动已停止" : "活动记录"}</h2>
     <p>{interactiveStatus(detail.session)} · {practiceDate(detail.session.updated_at ?? detail.session.created_at)}</p>
     <p>本次停留在：{currentScene?.title ?? "开始环节"}</p>
     {typeof detail.session.game_result?.score === "number" ? <p>小游戏记录得分：{detail.session.game_result.score}</p> : null}
     <p>{manifest.summary}</p>
-    <div className="practice-actions">{active ? <Link className="practice-primary-link" to={`/interactive/${resourceId}?session=${detail.session.id}&view=activity${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}`}>继续活动 →</Link> : <button type="button" disabled={commandBusy} onClick={() => void restart()}>重新体验</button>}<Link to={catalogRoute}>返回列表</Link></div>
+    <div className="practice-actions">{active ? <Link className="practice-primary-link" to={libraryDetailHref(`/interactive/${resourceId}?session=${detail.session.id}&view=activity${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}`, location.search)}>继续活动 →</Link> : <button type="button" disabled={commandBusy} onClick={() => void restart()}>重新体验</button>}<Link to={catalogRoute}>返回列表</Link></div>
     {error ? <p role="alert">{error}</p> : null}
   </main>;
   return <main ref={root} className={`interactive-player${focused ? ' is-focused' : ''}${drawer ? ' has-drawer' : ''}`} data-testid="interactive-player" data-panel-open={panelOpen} data-playback={playback.status} data-playback-step={playback.index}>
-    <header className="interactive-player-header" data-pet-avoid><Link to={catalogRoute} onClick={event => { event.preventDefault(); void saveAndExit(); }}>← 返回</Link><div className="interactive-course-title"><h1>{detail.resource.title}</h1><div className="interactive-course-meta"><span>{currentScene?.title} · 环节 {sceneIndex + 1}/{manifest.scenes.length}</span>{detail.session.viewed_at ? <span className="interactive-status" data-testid="lesson-viewed">已看完 · 可继续实验</span> : null}<span className="interactive-status" role="status">{saveStatus === 'unsaved' ? '未保存 · 请重试' : checkpointDirty || saveStatus === 'saving' ? '正在保存…' : restored || saveStatus === 'saved' ? '已保存到账号' : '尚未记录操作'}</span></div></div><button ref={focusButton} type="button" className="secondary" aria-pressed={focused} onClick={toggleFocus}>{focused ? '退出专注' : '专注模式'}</button></header>
+    <header className="interactive-player-header" data-pet-avoid><Link to={catalogRoute} onClick={event => { event.preventDefault(); void saveAndExit(); }}>← 返回</Link><div className="interactive-course-title"><h1>{detail.resource.purpose === "LESSON" ? htmlTitle(detail.resource.title) : detail.resource.title}</h1><div className="interactive-course-meta"><span>{currentScene?.title} · 环节 {sceneIndex + 1}/{manifest.scenes.length}</span>{detail.session.viewed_at ? <span className="interactive-status" data-testid="lesson-viewed">已看完 · 可继续实验</span> : null}<span className="interactive-status" role="status">{saveStatus === 'unsaved' ? '未保存 · 请重试' : checkpointDirty || saveStatus === 'saving' ? '正在保存…' : restored || saveStatus === 'saved' ? '已保存到账号' : '尚未记录操作'}</span></div></div><button ref={focusButton} type="button" className="secondary" aria-pressed={focused} onClick={toggleFocus}>{focused ? '退出专注' : '专注模式'}</button></header>
     <nav className="interactive-scene-nav" aria-label="课程环节" data-pet-avoid>
       {started && commands.includes('scene') ? <><button type="button" className="secondary" disabled={sceneIndex === 0 || commandBusy} onClick={() => void runCommand('scene', {scene_id: manifest.scenes[sceneIndex - 1].id})}>上一环节</button><select aria-label="当前课程环节" value={currentScene?.id} disabled={commandBusy} onChange={event => void runCommand('scene', {scene_id: event.target.value})}>{manifest.scenes.map((scene, index) => <option key={scene.id} value={scene.id}>{index + 1}. {scene.title}</option>)}</select><button type="button" className="secondary" disabled={sceneIndex === manifest.scenes.length - 1 || commandBusy} onClick={() => void runCommand('scene', {scene_id: manifest.scenes[sceneIndex + 1].id})}>下一环节</button></> : <span>{started ? '原版课件 · 请使用画布内的环节与实验控件' : detail.resource.subject}</span>}
       <button ref={panelButton} type="button" className="secondary interactive-panel-toggle" aria-expanded={panelOpen} aria-controls="interactive-guide" onClick={openPanel}>{panelOpen ? '收起讲解' : '本步讲解'}</button><button type="button" className="secondary" onClick={() => askTeacher(currentPrompt?.id)}>问老师</button>
     </nav>
     <div className="interactive-player-layout">
       <section className="interactive-stage" aria-label="互动画布" inert={panelModal}>
-        {!started ? <div className="interactive-start"><div>{manifest.cover && latestRevisionId === detail.session.revision_id ? <img className="interactive-preview" src={`/api/v1/interactive/resources/${resourceId}/cover`} alt={`${detail.resource.title}课件预览`} /> : <div className="interactive-preview-text">{manifest.scenes.map((scene, index) => <span key={scene.id}>{index + 1}. {scene.title}</span>)}</div>}</div><div><span className="interactive-kicker">{active ? restored ? '继续上次学习' : '准备开始' : '学习记录'}</span><h2>{active && restored ? `上次学到：${currentScene?.title}` : active ? playbackSteps.length ? '点一下，听讲解、看演示' : '观察、操作，再说出你的发现' : '本次活动已完成'}</h2><p>{manifest.summary}</p>{!active && detail.session.game_result && "score" in detail.session.game_result ? <p>游戏上报得分 {String(detail.session.game_result.score)}。游戏结果不计入正式练习成绩。</p> : null}{manifest.knowledge_points.length ? <p>学习目标：{manifest.knowledge_points.join('、')}</p> : null}<button type="button" onClick={() => {
+        {!started ? <div className="interactive-start"><div>{manifest.cover && latestRevisionId === detail.session.revision_id ? <img className="interactive-preview" src={interactiveCoverUrl(resourceId, activeScope())} alt={`${detail.resource.title}课件预览`} /> : <div className="interactive-preview-text">{manifest.scenes.map((scene, index) => <span key={scene.id}>{index + 1}. {scene.title}</span>)}</div>}</div><div><span className="interactive-kicker">{active ? restored ? '继续上次学习' : '准备开始' : '学习记录'}</span><h2>{active && restored ? `上次学到：${currentScene?.title}` : active ? playbackSteps.length ? '点一下，听讲解、看演示' : '观察、操作，再说出你的发现' : '本次活动已完成'}</h2><p>{manifest.summary}</p>{!active && detail.session.game_result && "score" in detail.session.game_result ? <p>游戏上报得分 {String(detail.session.game_result.score)}。游戏结果不计入正式练习成绩。</p> : null}{manifest.knowledge_points.length ? <p>学习目标：{manifest.knowledge_points.join('、')}</p> : null}<button type="button" onClick={() => {
           if (!active) { void restart(); return; }
           if (startedRef.current) return;
           startedRef.current = true; setFrameMounted(true); setStarted(true);

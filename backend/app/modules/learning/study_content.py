@@ -10,7 +10,7 @@ import json
 import uuid
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,9 +47,15 @@ def visible_guided_animation(stage: str) -> dict[str, Any] | None:
     return None
 
 
-def bind_scene(scene: dict[str, Any] | None, *, stage: str) -> dict[str, Any] | None:
+def bind_scene(
+    scene: dict[str, Any] | None,
+    *,
+    stage: str,
+    access_scope: Literal["learner", "library"] = "learner",
+) -> dict[str, Any] | None:
     if not scene:
         return scene
+    shared = access_scope == "library" or scene.get("access_scope") == "library"
     kind = scene.get("content_kind")
     if kind == "BOOK":
         from app.modules.learning.study_books import bind_book_scene
@@ -65,7 +71,11 @@ def bind_scene(scene: dict[str, Any] | None, *, stage: str) -> dict[str, Any] | 
         raise ValueError("学习内容版本已变化，请刷新页面")
     if kind == "PICTUREBOOK":
         item = next(
-            (book for book in visible_picturebooks(stage) if book["id"] == scene.get("content_id")),
+            (
+                book
+                for book in (catalog()["picturebooks"] if shared else visible_picturebooks(stage))
+                if book["id"] == scene.get("content_id")
+            ),
             None,
         )
         if item is None or not 0 <= index < len(item["pages"]):
@@ -77,7 +87,18 @@ def bind_scene(scene: dict[str, Any] | None, *, stage: str) -> dict[str, Any] | 
             "selected_text": page["text"],
             "knowledge_points": [item["topic"]],
         }
-    item = visible_guided_animation(stage)
+    item = (
+        next(
+            (
+                item
+                for item in catalog()["guided_animations"]
+                if item["id"] == scene.get("content_id")
+            ),
+            None,
+        )
+        if shared
+        else visible_guided_animation(stage)
+    )
     if item is None or scene.get("content_id") != item["id"] or not 0 <= index < len(item["steps"]):
         raise ValueError("动画当前学段不可用")
     return {
@@ -88,7 +109,7 @@ def bind_scene(scene: dict[str, Any] | None, *, stage: str) -> dict[str, Any] | 
     }
 
 
-async def chapter_scene_context(db, *, scene, profile, settings):
+async def chapter_scene_context(db, *, scene, profile, settings, access_scope="learner"):
     """Resolve chapter text from the server, never from client prose or answers."""
     if not scene or not scene.get("chapter_id"):
         return None
@@ -99,7 +120,13 @@ async def chapter_scene_context(db, *, scene, profile, settings):
     chapter = await visible_chapter_detail(
         db,
         chapter_id=chapter_id,
-        viewer=viewer_scope_from_profile(profile, settings),
+        viewer=viewer_scope_from_profile(
+            profile,
+            settings,
+            access_scope="library"
+            if access_scope == "library" or scene.get("access_scope") == "library"
+            else "learner",
+        ),
         revision=scene.get("chapter_revision"),
     )
     if chapter is None:
@@ -115,7 +142,7 @@ async def chapter_scene_context(db, *, scene, profile, settings):
         chapter_title=chapter.title,
         revision_number=chapter.revision,
         revision_id=str(chapter.revision_id),
-        stage=chapter.stage,
+        stage=profile.stage if profile is not None and profile.stage else chapter.stage,
         objectives=chapter.objectives,
         blocks=[block.model_dump(mode="json") for block in chapter.blocks],
     )
@@ -128,6 +155,7 @@ async def bind_interactive_scene(
     owner_id: uuid.UUID,
     profile: LearnerProfile | None,
     settings: Settings,
+    access_scope: Literal["learner", "library"] = "learner",
 ) -> dict[str, Any]:
     """Replace iframe/client text with the fixed, owner-visible revision metadata."""
     if profile is None or not profile.stage:
@@ -143,7 +171,13 @@ async def bind_interactive_scene(
             db,
             session_id=session_id,
             owner_id=owner_id,
-            viewer=viewer_scope_from_profile(profile, settings),
+            viewer=viewer_scope_from_profile(
+                profile,
+                settings,
+                access_scope="library"
+                if access_scope == "library" or scene.get("access_scope") == "library"
+                else "learner",
+            ),
             settings=settings,
         )
     except InteractiveError as caught:

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useConversation } from "./ConversationProvider";
 import { useAccount } from "../identity/AccountContext";
 import { BrowserVoiceInput } from "../voice/BrowserVoiceInput";
+import { useStudentVisualTheme } from "../../app/layout/studentVisualTheme";
 import "./composer.css";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function ConversationComposer({ inputId, inputRef, draft, busy, sending, contextLabel, compact = false, maxLength = 8000, onDraft, onVoice, onSend }: Props) {
+  const visualTheme = useStudentVisualTheme();
   const account = useAccount();
   const { detail, selecting, controller, reference } = useConversation();
   const stage = account?.profile?.stage;
@@ -76,8 +78,7 @@ export function ConversationComposer({ inputId, inputRef, draft, busy, sending, 
   };
   return <>
     <form className={`conv-composer conv-composer--tools${compact ? " conv-composer--compact" : ""}`} data-stage={stage} onSubmit={event => { event.preventDefault(); if (!busy && draft.trim()) onSend(); }}>
-      {!compact && contextLabel ? <div className="conv-composer-context"><span>{contextLabel}</span></div> : null}
-      {compact ? <label className="sr-only" htmlFor={inputId}>想对老师说什么</label> : <div className="conv-composer-heading od-row"><label className="k12-composer-label od-fill" htmlFor={inputId}>想对老师说什么</label><span className="conv-keyboard-hint">Enter 发送 · Shift + Enter 换行</span></div>}
+      <label className="sr-only" htmlFor={inputId}>想对老师说什么</label>
       <div className="conv-input-line od-row">
         <button ref={trigger} className="conv-compose-add" type="button" aria-label="更多学习操作" title="更多学习操作" aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined} disabled={busy} onClick={() => setMenuOpen(value => !value)} onKeyDown={event => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setMenuOpen(true); } }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
@@ -85,17 +86,16 @@ export function ConversationComposer({ inputId, inputRef, draft, busy, sending, 
         <textarea ref={inputRef} id={inputId} maxLength={maxLength} value={draft} onChange={event => onDraft(event.target.value)} onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (!busy && draft.trim()) onSend(); }
-        }} placeholder={compact ? "提问…" : "输入你的问题…"} title={compact ? [contextLabel ?? (reference ? `当前参考：${reference}` : undefined),"Enter 发送 · Shift + Enter 换行"].filter(Boolean).join(" · ") : undefined} rows={1} />
+        }} placeholder={compact ? "提问…" : "输入你的问题…"} title={[contextLabel ?? (reference ? `当前参考：${reference}` : undefined),"Enter 发送 · Shift + Enter 换行"].filter(Boolean).join(" · ")} rows={1} />
         <div className="conv-composer-actions">
-          <BrowserVoiceInput compact={compact} scopeKey={`${account?.user.id ?? "guest"}:${detail?.id ?? "new"}:${selecting}`} draft={draft} onDraft={onVoice} enabled={inputEnabled} disabled={busy} />
+          <BrowserVoiceInput compact scopeKey={`${account?.user.id ?? "guest"}:${detail?.id ?? "new"}:${selecting}`} draft={draft} onDraft={onVoice} enabled={inputEnabled} disabled={busy} />
           <button className="conv-send-icon" data-testid="send-turn" disabled={busy || !draft.trim()} type="submit" aria-label="发送" title={sending ? "正在发送…" : "发送"} aria-busy={sending}>
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
           </button>
         </div>
       </div>
-      {!compact ? <p className="conv-composer-hint">AI 回答请结合课程核对。</p> : null}
     </form>
-    {menuOpen && createPortal(<div ref={menu} id={menuId} className="conv-compose-menu" data-stage={stage} role="menu" aria-label="学习操作" popover="manual" style={position} onKeyDown={menuKeys}>
+    {menuOpen && createPortal(<div ref={menu} id={menuId} className="conv-compose-menu" data-student-visual={visualTheme} data-stage={stage} role="menu" aria-label="学习操作" popover="manual" style={position} onKeyDown={menuKeys}>
       <p className="conv-compose-menu-context" title={reference ?? undefined}>{reference ? `参考：${reference}` : "学习小助手"}</p>
       <button type="button" role="menuitem" onClick={() => choose("practice")}><span className="conv-compose-menu-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h11l3 3v13H5zM15 4v4h4M8 12h8m-8 4h5" /></svg></span><span>生成练习<small>选择题数，边聊边练</small></span></button>
       <button type="button" role="menuitem" disabled={!reference} onClick={() => choose("explain")} title={!reference ? "打开学习内容后，可请老师解释" : undefined}><span className="conv-compose-menu-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 4H9c0-2 0-3-1-4" /></svg></span><span>解释这里<small>把当前内容讲清楚</small></span></button>

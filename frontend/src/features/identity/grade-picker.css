@@ -15,7 +15,7 @@
   padding: 8px;
   border: 1px solid #dfe1de;
   border-radius: 8px;
-  background: #fff;
+  background: var(--visual-surface, #fff);
   color: #34383b;
   cursor: pointer;
   font-size: 14px;

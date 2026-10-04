@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useStudentVisualTheme } from "../../app/layout/studentVisualTheme";
 
 type MemoryDialogProps = {
   title: string;
@@ -8,6 +9,7 @@ type MemoryDialogProps = {
 };
 
 export function MemoryDialog({ title, onClose, children }: MemoryDialogProps) {
+  const visualTheme = useStudentVisualTheme();
   const ref = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -36,7 +38,7 @@ export function MemoryDialog({ title, onClose, children }: MemoryDialogProps) {
   };
 
   return createPortal(
-    <dialog ref={ref} className="memory-panel" aria-label={title}
+    <dialog ref={ref} className="memory-panel" data-student-visual={visualTheme} aria-label={title}
       onKeyDown={trapFocus} onCancel={onClose} onClose={onClose}>
       <header>
         <h2>{title}</h2>

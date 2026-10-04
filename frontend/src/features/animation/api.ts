@@ -3,6 +3,8 @@
 import { ApiError, ensureCsrfToken } from "../identity/api";
 import type { AnimationDefinition, AnimationList, AnimationSpec } from "./types";
 
+import { scopedUrl, type AccessScope } from "../study/libraryNavigation";
+
 const API_BASE = "/api/v1";
 
 type ErrorEnvelope = { error?: { code?: string; message?: string; request_id?: string } };
@@ -38,21 +40,22 @@ async function request<T>(path: string, init: RequestInit = {}, mutation = false
   return body as T;
 }
 
-export function listAnimations(): Promise<AnimationList> {
-  return request<AnimationList>(`${API_BASE}/animations`);
+export function listAnimations(scope?: AccessScope): Promise<AnimationList> {
+  return request<AnimationList>(scopedUrl(`${API_BASE}/animations`, scope));
 }
 
-export function getAnimation(animationId: string): Promise<AnimationDefinition> {
-  return request<AnimationDefinition>(`${API_BASE}/animations/${animationId}`);
+export function getAnimation(animationId: string, scope?: AccessScope): Promise<AnimationDefinition> {
+  return request<AnimationDefinition>(scopedUrl(`${API_BASE}/animations/${animationId}`, scope));
 }
 
 /** Parameters are validated server-side before any step is generated. */
 export function requestAnimationSpec(
   animationId: string,
   params: Record<string, unknown>,
+  scope?: AccessScope,
 ): Promise<AnimationSpec> {
   return request<AnimationSpec>(
-    `${API_BASE}/animations/${animationId}/spec`,
+    scopedUrl(`${API_BASE}/animations/${animationId}/spec`, scope),
     { method: "POST", body: JSON.stringify({ params }) },
     true,
   );

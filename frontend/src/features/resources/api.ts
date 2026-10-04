@@ -8,6 +8,8 @@ import { ApiError, ensureCsrfToken } from "../identity/api";
 import type { ResourceKind, ResourceList, ResourceSummary, ResourceTicket } from "./types";
 import type { components as AdminComponents } from "../../shared/types/generated/admin";
 
+import { scopedUrl, type AccessScope } from "../study/libraryNavigation";
+
 const API_BASE = "/api/v1";
 
 type ErrorEnvelope = { error?: { code?: string; message?: string; request_id?: string } };
@@ -54,17 +56,18 @@ export function listResources(options?: {
   return request<ResourceList>(`${API_BASE}/resources${query ? `?${query}` : ""}`, { signal });
 }
 
-export function getResource(resourceId: string): Promise<ResourceSummary> {
-  return request<ResourceSummary>(`${API_BASE}/resources/${encodeURIComponent(resourceId)}`);
+export function getResource(resourceId: string, scope?: AccessScope): Promise<ResourceSummary> {
+  return request<ResourceSummary>(scopedUrl(`${API_BASE}/resources/${encodeURIComponent(resourceId)}`, scope));
 }
 
 /** Server-issued short-lived link; never stored as the resource identity. */
 export function createTicket(
   resourceId: string,
   variant: "SOURCE" | "PREVIEW" = "SOURCE",
+  scope?: AccessScope,
 ): Promise<ResourceTicket> {
   return request<ResourceTicket>(
-    `${API_BASE}/resources/${resourceId}/tickets?variant=${variant}`,
+    scopedUrl(`${API_BASE}/resources/${resourceId}/tickets?variant=${variant}`, scope),
     { method: "POST" },
     true,
   );
@@ -74,8 +77,9 @@ export function contentUrl(
   resourceId: string,
   variant: "SOURCE" | "PREVIEW" = "SOURCE",
   disposition: "inline" | "attachment" = "inline",
+  scope?: AccessScope,
 ): string {
-  return `${API_BASE}/resources/${resourceId}/content?variant=${variant}&disposition=${disposition}`;
+  return scopedUrl(`${API_BASE}/resources/${resourceId}/content?variant=${variant}&disposition=${disposition}`, scope);
 }
 
 export type AdminResourceFilters = {

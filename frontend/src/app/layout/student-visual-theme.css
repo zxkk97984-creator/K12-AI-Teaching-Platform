@@ -1,0 +1,342 @@
+/* Student semantic tokens. Feature styles own composition and breakpoints;
+   authenticated student routes and their portals opt into this palette. */
+[data-student-visual] {
+  --student-page: #faf8f3;
+  --student-surface: #fff;
+  --student-paper: #fffbf1;
+  --student-ink: #242d3a;
+  --student-muted: #606665;
+  --student-line: #e6e0d5;
+  --student-soft: #f7f4ed;
+  --student-selected: #fff0bf;
+  --student-accent-ink: #805c20;
+  --student-gold: var(--student-accent-ink);
+  --student-accent-line: #d7b366;
+  --student-chrome: #fffefa;
+  --student-sidebar-end: #fffcf5;
+  --student-continue-surface: #eef5fd;
+  --student-continue-end: #f7faff;
+  --student-continue-line: #dbe5f0;
+  --student-action: #245f98;
+  --student-action-hover: #17456f;
+  --student-primary: #293545;
+  --student-primary-hover: #3a4859;
+  --student-on-primary: #fff;
+  --student-radius-card: 12px;
+  --student-radius-hero: 16px;
+  --student-radius-control: 10px;
+  --student-shadow-card: 0 2px 8px #4a392a05;
+  --student-shadow-panel: 0 14px 44px #40382b1f;
+  --student-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --student-font-body: 1em;
+  --student-font-small: 14px;
+  --student-font-section: 22px;
+  --student-font-meta: 13px;
+  --student-line-body: 1.65;
+  --student-space-small: 8px;
+  --student-space-card: 16px;
+  --student-font-title: 26px;
+  --student-font-card: 19px;
+  --student-control-height: 44px;
+
+  --visual-font-title: var(--student-font-title);
+  --visual-reader-title: 30px;
+  --visual-font-section: var(--student-font-section);
+  --visual-font-card: var(--student-font-card);
+  --visual-card-space: var(--student-space-card);
+  --visual-card-gap: 14px;
+  --visual-heading-gap: 16px;
+  --visual-heading-space: 12px;
+  --visual-content-gap: 20px;
+  --visual-continue-height: 120px;
+  --visual-continue-space: 20px;
+  --visual-catalog-layout: grid;
+  --visual-catalog-height: 0;
+  --visual-catalog-columns: 48px minmax(0, 1fr);
+  --visual-pet-height: 112px;
+  --visual-tools-border: 1px solid var(--student-line);
+  --visual-chat-inset: 20px;
+  --visual-welcome-title: 30px;
+  --visual-input-size: 16px;
+  --visual-prompt-icon: 36px;
+  --visual-tools-inline: 12px;
+  --visual-composer-radius: var(--student-radius-hero);
+
+  --visual-ink: var(--student-ink);
+  --visual-muted: var(--student-muted);
+  --visual-line: var(--student-line);
+  --visual-surface: var(--student-surface);
+  --visual-paper: var(--student-paper);
+  --visual-soft: var(--student-soft);
+  --visual-selected: var(--student-selected);
+  --visual-hover: var(--student-soft);
+  --visual-accent-ink: var(--student-accent-ink);
+  --visual-accent-line: var(--student-accent-line);
+  --visual-primary: var(--student-primary);
+  --visual-primary-hover: var(--student-primary-hover);
+  --visual-link: var(--student-action);
+  --visual-link-hover: var(--student-action-hover);
+  --visual-radius-card: var(--student-radius-card);
+  --visual-radius-panel: var(--student-radius-hero);
+  --student-radius: var(--student-radius-card);
+  --k12-selected: var(--student-selected);
+  --k12-prompt-hover-bg: var(--student-soft);
+  --k12-prompt-hover-border: var(--student-line);
+  --k12-composer-surface: var(--student-surface);
+  --k12-composer-border: var(--student-line);
+  --k12-pet-chat-ground: var(--student-soft);
+  --k12-pet-panel-shadow: var(--student-shadow-panel);
+
+  --sl-bg: var(--student-page);
+  --sl-surface: var(--student-surface);
+  --sl-text: var(--student-ink);
+  --sl-text-muted: var(--student-muted);
+  --sl-primary: var(--student-primary);
+  --sl-primary-ink: var(--student-gold);
+  --sl-primary-soft: var(--student-selected);
+  --sl-selection-bg: var(--student-selected);
+  --sl-selection-hover-bg: var(--student-soft);
+  --sl-neutral-soft: var(--student-soft);
+  --sl-border-color: var(--student-line);
+  --sl-border: 1px solid var(--student-line);
+  --sl-focus: var(--student-action);
+  --sl-radius-sm: var(--student-radius-control);
+  --sl-radius-md: var(--student-radius-card);
+  --sl-radius-lg: var(--student-radius-hero);
+  --sl-shadow-card: var(--student-shadow-card);
+  --sl-shadow-soft: 0 4px 16px #4a392a0a;
+  --sl-space-2: var(--student-space-small);
+  --sl-space-4: var(--student-space-card);
+}
+
+/* Four business stages, three visual families. Upper primary deliberately
+   reduces character contrast, corner softness and shadows. */
+[data-student-visual="primary-lower"] {
+  --student-page: #f0f8ff; --student-paper: #fffcf0; --student-ink: #203449; --student-muted: #4d6376;
+  --student-line: #dbe7ec; --student-soft: #f1f8fb; --student-selected: #fff0bf;
+  --student-accent-ink: #755414; --student-accent-line: #dfbc57;
+  --student-action: #1d63ac; --student-action-hover: #164b82;
+  --student-primary: #2167b3; --student-primary-hover: #19518e;
+  --student-radius-card: 16px; --student-radius-hero: 18px; --student-radius-control: 12px;
+  --student-shadow-card: 0 3px 10px #315f7d08;
+  --student-control-height: 48px;
+  --visual-input-size: 18px;
+  --student-chrome: #fcfeff; --student-sidebar-end: #f0f8f3;
+}
+[data-student-visual="primary-upper"] {
+  --student-page: #f4f9fc; --student-paper: #f9fcff; --student-ink: #25384b; --student-muted: #526779;
+  --student-line: #dce6ed; --student-soft: #f1f6fa; --student-selected: #e7f1fa;
+  --student-accent-ink: #315c80; --student-accent-line: #aac3d8;
+  --student-action: #245f98; --student-action-hover: #17456f;
+  --student-primary: #2b5e94; --student-primary-hover: #224c78;
+  --student-radius-card: 12px; --student-radius-hero: 14px;
+  --student-chrome: #fcfdff; --student-sidebar-end: #f5f9fc;
+}
+[data-student-visual="senior"] {
+  --student-page: #f4f8fc; --student-paper: #fbfdff; --student-ink: #263646; --student-muted: #536779;
+  --student-line: #dce4ec; --student-soft: #f0f5fa; --student-selected: #e7f0f8;
+  --student-accent-ink: #315674; --student-accent-line: #adc4d8;
+  --student-action: #245c91; --student-action-hover: #1c466f;
+  --student-primary: #234663; --student-primary-hover: #19364f;
+  --student-radius-card: 10px; --student-radius-hero: 12px; --student-radius-control: 8px;
+  --student-chrome: #fbfdff; --student-sidebar-end: #f5f9fc;
+}
+
+.app-shell[data-student-visual] {
+  color: var(--student-ink);
+}
+.app-shell[data-student-visual] .readable-title-word {
+  white-space: nowrap;
+}
+.app-shell[data-student-visual] .readable-title-word-long {
+  overflow-wrap: anywhere;
+}
+.app-shell[data-student-visual] .app-sidebar-nav a.active {
+  box-shadow: inset 3px 0 0 var(--student-accent-line);
+}
+.app-shell[data-student-visual] .app-sidebar-nav a:focus-visible {
+  outline: 2px solid var(--student-action);
+  outline-offset: 2px;
+}
+.app-shell[data-student-visual] .app-sidebar {
+  background: linear-gradient(180deg, var(--student-surface) 65%, var(--student-sidebar-end));
+}
+.app-shell[data-student-visual] .app-topbar {
+  background: var(--student-chrome);
+}
+.app-shell[data-student-visual] .app-sidebar-nav a.active,
+.app-shell[data-student-visual] .k12-mobile-nav a.active {
+  color: var(--student-gold);
+  background: var(--student-selected);
+}
+.app-shell[data-student-visual] .k12-mobile-nav {
+  background: var(--student-chrome);
+}
+.app-shell[data-student-visual] .od-home {
+  --od-ink: var(--student-ink);
+  --od-muted: var(--student-muted);
+  --od-line: var(--student-line);
+  --od-gold: var(--student-selected);
+  font-family: var(--student-font-family);
+  font-size: var(--student-font-body);
+  line-height: var(--student-line-body);
+}
+.app-shell[data-student-visual] .od-home-section-head h2 {
+  font-size: var(--student-font-section);
+}
+.app-shell[data-student-visual] .home-recommendation {
+  position: relative;
+  isolation: isolate;
+  padding: var(--student-space-card);
+  border-color: var(--student-accent-line);
+  border-radius: var(--student-radius-hero);
+  background: var(--student-paper);
+  box-shadow: var(--student-shadow-card);
+}
+.app-shell[data-student-visual] .home-recommendation-kind,
+.app-shell[data-student-visual] .od-stage-path-grid small {
+  color: var(--student-gold);
+}
+.app-shell[data-student-visual] .home-recommendation-kind {
+  font-size: var(--student-font-meta);
+}
+.app-shell[data-student-visual] .od-stage-path-grid small {
+  font-size: var(--student-font-small);
+}
+.app-shell[data-student-visual] .od-home-continue {
+  border-color: var(--student-continue-line);
+  border-radius: var(--student-radius-card);
+  background: linear-gradient(105deg, var(--student-continue-surface), var(--student-continue-end));
+}
+.app-shell[data-student-visual] .od-home-tag {
+  color: var(--student-action);
+}
+.app-shell[data-student-visual] .od-stage-path-grid article,
+.app-shell[data-student-visual] .od-home-resources article,
+.app-shell[data-student-visual] .od-home-book {
+  border-radius: var(--student-radius-card);
+  background: var(--student-surface);
+  box-shadow: var(--student-shadow-card);
+}
+.app-shell[data-student-visual] .od-stage-path-grid article {
+  position: relative;
+}
+.app-shell[data-student-visual] .od-home-section-head a,
+.app-shell[data-student-visual] .od-stage-path-grid a,
+.app-shell[data-student-visual] .od-home-resources a,
+.app-shell[data-student-visual] .od-home-book div > a,
+.app-shell[data-student-visual] .od-home-actions > a:not(.od-home-primary),
+.app-shell[data-student-visual] .home-recommendation header a {
+  color: var(--student-action);
+}
+.app-shell[data-student-visual] .od-home-primary,
+.app-shell[data-student-visual] .home-recommendation-action {
+  border-radius: var(--student-radius-control);
+  background: var(--student-primary);
+  color: var(--student-on-primary);
+}
+.app-shell[data-student-visual] .od-home-activity {
+  background: var(--student-surface);
+}
+.app-shell[data-student-visual] .od-home-activity li > a,
+.app-shell[data-student-visual] .home-recommendation header .secondary {
+  border-radius: var(--student-radius-control);
+  background: var(--student-surface);
+  color: var(--student-action);
+}
+.app-shell[data-student-visual] .od-home-error {
+  background: #fff7f5;
+  border-radius: var(--student-radius-control);
+}
+.app-shell[data-student-visual] .home-recommendation [role="alert"] {
+  color: #a32f27;
+}
+.app-shell[data-student-visual] .od-home :is(a, button):focus-visible {
+  outline: 2px solid var(--sl-focus);
+  outline-offset: 2px;
+}
+.app-shell[data-student-visual] .od-home :is(.od-home-primary, .home-recommendation-action):active {
+  background: #202b39;
+}
+
+/* The dock still uses its original geometry; only the body-mounted panel and
+   its own body-mounted menus receive the inherited visual theme explicitly. */
+.companion-panel[data-student-visual],
+.conv-compose-menu[data-student-visual],
+.conv-session-menu[data-student-visual],
+.memory-native-dialog[data-student-visual],
+.memory-panel[data-student-visual] {
+  border-color: var(--student-line);
+  box-shadow: var(--student-shadow-panel);
+  color: var(--student-ink);
+  background: var(--student-surface);
+}
+.companion-panel[data-student-visual] .companion-panel-header {
+  background: var(--student-chrome);
+}
+.companion-panel[data-student-visual] .conversation-content .conv-composer.conv-composer--tools {
+  border-color: var(--student-line);
+  background: var(--student-surface);
+}
+.companion-panel[data-student-visual] .conversation-content .conv-composer--tools .conv-compose-add {
+  background: var(--student-soft);
+}
+.companion-panel[data-student-visual] .conversation-content .conv-composer--tools .conv-composer-actions > .conv-send-icon:not(:disabled) {
+  background: var(--student-action);
+}
+.companion-panel[data-student-visual] .conversation-content .conv-composer--tools .conv-composer-actions > .conv-send-icon:not(:disabled):hover {
+  background: var(--student-action-hover);
+}
+.conv-compose-menu[data-student-visual] .conv-compose-menu-icon {
+  color: var(--student-gold);
+  background: #fff6dd;
+}
+@media (hover: hover) {
+  .app-shell[data-student-visual] .app-sidebar-nav a:not(.active):hover {
+    color: var(--student-ink);
+    background: var(--sl-selection-hover-bg);
+  }
+  .app-shell[data-student-visual] .od-home :is(.od-home-primary, .home-recommendation-action):hover {
+    background: var(--student-primary-hover);
+  }
+  .app-shell[data-student-visual] .od-home-activity li > a:hover,
+  .app-shell[data-student-visual] .home-recommendation header .secondary:not(:disabled):hover {
+    color: var(--student-action-hover);
+    background: #f1f6fb;
+  }
+}
+@media (max-width: 767px) {
+  .app-shell[data-student-visual] {
+    --student-font-section: 19px;
+    --student-font-title: 22px;
+    --visual-reader-title: 24px;
+    --visual-chat-inset: 16px;
+    --visual-welcome-title: 24px;
+    --visual-card-gap: 12px;
+  }
+  .app-shell[data-student-visual] .companion-dock[data-compact="true"][data-minimized="true"] { position: absolute; }
+  .app-shell[data-student-visual]:has(> .app-main--conversation) { --app-header-height: 114px; }
+  body .app-shell[data-student-visual] .app-topbar--conversation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    grid-template-rows: 44px 44px;
+    gap: 8px 12px;
+  }
+  body .app-shell[data-student-visual] .app-topbar--conversation .app-topbar-title { grid-column:1; grid-row:1; }
+  body .app-shell[data-student-visual] .app-topbar--conversation .app-pet-slot { display:block; grid-column:2; grid-row:1; }
+  body .app-shell[data-student-visual] .app-topbar--conversation .app-topbar-account { grid-column:1 / -1; grid-row:2; justify-content:flex-end; }
+}
+
+/* Keep the existing iframe display contract neutral. Control surfaces consume
+   the visual tokens independently; embedded content and syntax colors do not. */
+.app-shell[data-student-visual] .interactive-player {
+  --sl-text: #202124;
+  --sl-text-muted: #575b60;
+  --sl-primary: #25272a;
+  --sl-border-color: #e2e2df;
+}
+.app-shell[data-student-visual] .interactive-start button,
+.app-shell[data-student-visual] .interactive-control-actions > button:not(.secondary) {
+  background: var(--student-primary);
+  color: var(--student-on-primary);
+}

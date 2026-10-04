@@ -1,3 +1,4 @@
+import { libraryReturn } from "../study/libraryNavigation";
 import { memo, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
@@ -85,8 +86,8 @@ export function BookReaderPage() {
       <main className="book-reader-page book-reader-missing">
         <h1>这本教材不存在</h1>
         <p>教材目录可能已更新，请从书库重新选择。</p>
-        <button type="button" className="secondary" onClick={() => navigate("/resources")}>
-          返回学习书库
+        <button type="button" className="secondary" onClick={() => navigate(libraryReturn())}>
+          返回教学资料
         </button>
       </main>
     );
@@ -98,7 +99,7 @@ export function BookReaderPage() {
     <main className="book-reader-page" data-testid="book-reader">
       <header className="book-reader-heading">
         <div className="book-reader-heading-actions">
-          <a className="book-reader-back" href="/resources">← 返回学习书库</a>
+          <a className="book-reader-back" href={libraryReturn()}>← 返回教学资料</a>
           <button type="button" className="secondary" onClick={() => openCompanion({
             page_type: "book_reader", activity_type: "reading", visible_section: book.title,
             selected_text: window.getSelection()?.toString().trim().slice(0, 4000) || book.description,
@@ -128,7 +129,7 @@ export function BookReaderPage() {
             <div className="book-reader-state" role="alert">
               <h2>教材暂时无法打开</h2>
               <p>本地教材内容读取失败，请返回书库后重试。</p>
-              <button type="button" className="secondary" onClick={() => navigate("/resources")}>返回学习书库</button>
+              <button type="button" className="secondary" onClick={() => navigate(libraryReturn())}>返回教学资料</button>
             </div>
           ) : <p className="book-reader-loading" role="status">正在打开教材正文…</p>}
         </article>

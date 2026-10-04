@@ -15,7 +15,7 @@ if (!Number.isInteger(apiPort) || apiPort < 1024 || apiPort > 65535) throw new E
 export default defineConfig({
   testDir: "./src/e2e",
   outputDir: process.env.UI_E2E_OUTPUT_DIR ?? "test-results/playwright-ui",
-  testMatch: ["companion-learning.spec.ts","ui-reuse.spec.ts", "codelab-ui.spec.ts", "ai-memory-ui.spec.ts", "admin-workspace.spec.ts", "choice-inputs.spec.ts", "page-loading.spec.ts", "browser-voice.spec.ts", "practice-ui.spec.ts", "page-density.spec.ts", "content-form.spec.ts"],
+  testMatch: ["companion-learning.spec.ts","ui-reuse.spec.ts", "junior-visual.spec.ts", "primary-home.spec.ts", "student-composition.spec.ts", "codelab-ui.spec.ts", "ai-memory-ui.spec.ts", "admin-workspace.spec.ts", "choice-inputs.spec.ts", "page-loading.spec.ts", "browser-voice.spec.ts", "practice-ui.spec.ts", "page-density.spec.ts", "content-form.spec.ts"],
   timeout: 30000,
   workers: 1,
   retries: 0,

@@ -194,6 +194,36 @@ describe("reused companion assets and bounds", () => {
     fireEvent.click(screen.getByRole("button", { name: "离开聊天" }));
     await waitFor(() => expect(dock.getAttribute("data-minimized")).toBe("true"));
   });
+  it("temporarily uses the header avatar on narrow full chat without changing the saved full preference", async () => {
+    vi.stubGlobal("innerWidth", 1542);
+    vi.stubGlobal("innerHeight", 844);
+    const storageKey = "k12:companion:narrow-chat-full-test:display:v1";
+    localStorage.setItem(storageKey, "full");
+    vi.mocked(useConversation).mockReturnValue({controller: {initialize: vi.fn().mockResolvedValue(undefined), setPageContext: vi.fn()}, run: null, sending: false, draft: "", error: null} as never);
+    try {
+      render(<MemoryRouter initialEntries={["/conversations"]}><LearningTeacherProvider><Companion userId="narrow-chat-full-test" /></LearningTeacherProvider><LeaveChat /></MemoryRouter>);
+      const dock = screen.getByTestId("companion-dock");
+      expect(dock.getAttribute("data-minimized")).toBe("false");
+      expect(dock.querySelector(".companion-sprite")).toBeTruthy();
+      act(() => {vi.stubGlobal("innerWidth", 390); window.dispatchEvent(new Event("resize"));});
+      expect(dock.getAttribute("data-minimized")).toBe("true");
+      expect(dock.getAttribute("data-compact")).toBe("true");
+      expect(dock.querySelector(".conv-pet-head")).toBeTruthy();
+      expect(dock.querySelector(".companion-sprite")).toBeNull();
+      expect(localStorage.getItem(storageKey)).toBe("full");
+      act(() => {vi.stubGlobal("innerWidth", 1542); window.dispatchEvent(new Event("resize"));});
+      expect(dock.getAttribute("data-minimized")).toBe("false");
+      expect(dock.querySelector(".companion-sprite")).toBeTruthy();
+      act(() => {vi.stubGlobal("innerWidth", 390); window.dispatchEvent(new Event("resize"));});
+      expect(dock.getAttribute("data-minimized")).toBe("true");
+      fireEvent.click(screen.getByRole("button", {name: "离开聊天"}));
+      expect(dock.getAttribute("data-minimized")).toBe("false");
+      expect(dock.querySelector(".companion-sprite")).toBeTruthy();
+      expect(localStorage.getItem(storageKey)).toBe("full");
+    } finally {
+      localStorage.removeItem(storageKey);
+    }
+  });
   it("stops frame timers when reduced motion is requested", () => {
     vi.useFakeTimers();
     vi.stubGlobal("matchMedia", () => ({

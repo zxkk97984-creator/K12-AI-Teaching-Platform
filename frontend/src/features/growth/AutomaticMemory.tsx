@@ -317,6 +317,7 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
   const pending = data.tasks.filter(
     (t) => t.status === "QUEUED" || t.status === "RUNNING",
   ).length;
+  const allHistorySelected = history !== null && history.length > 0 && history.every(s => selected.includes(s.id));
   return (
     <section className="automatic-memory" aria-label="自动个人记忆">
       <div className="memory-status-bar">
@@ -471,6 +472,9 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
                   </small>
                 )}
               </span>
+              <time dateTime={task.updated_at}>
+                更新于 {new Date(task.updated_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}
+              </time>
               {["QUEUED", "RUNNING", "RETRY_REQUIRED"].includes(
                 task.status,
               ) && (
@@ -517,6 +521,18 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
         {!history && !historyError && <p role="status">正在读取历史聊天…</p>}
         {!data.settings.auto_enabled && <p className="growth-muted">请先在记忆设置中开启自动整理，再选择聊天。</p>}
         {history && (
+          <>
+          {history.length > 0 && <div className="memory-section-heading">
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => setSelected(allHistorySelected ? [] : history.map(s => s.id))}
+            >
+              {allHistorySelected ? "取消全选" : "全选"}
+            </button>
+            <span role="status">已选 {selected.length} / {history.length} 条聊天</span>
+          </div>}
           <div className="memory-history">
             {history.length === 0 && <p>还没有历史聊天。</p>}
             {history.map((s) => (
@@ -524,6 +540,7 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
                 <input
                   type="checkbox"
                   checked={selected.includes(s.id)}
+                  disabled={busy}
                   onChange={(e) =>
                     setSelected((prev) =>
                       e.target.checked
@@ -536,7 +553,10 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
                 <small>{s.message_count} 条消息</small>
               </label>
             ))}
+          </div>
+          <div className="memory-actions">
             <button
+              type="button"
               disabled={busy || !selected.length || !data.settings.auto_enabled}
               onClick={() =>
                 void mutate(BASE + "/backfill", "POST", {
@@ -554,6 +574,7 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
               开始整理所选聊天
             </button>
           </div>
+          </>
         )}
         {error && <p className="growth-error" role="alert">{error}</p>}
       </MemoryDialog>}

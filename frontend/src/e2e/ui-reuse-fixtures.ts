@@ -1,7 +1,18 @@
 import { expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import type { LibraryItem } from "../features/study/api";
 import type { CodeTask, CodeRun } from "../features/codelab/types";
 
+const libraryBookMetadata = JSON.parse(readFileSync(new URL("../features/books/catalog.json", import.meta.url), "utf8")) as Array<{slug: string; title: string; description: string; chapterTitles: string[]}>;
+const stageMaterials = {
+  PRIMARY_UPPER: { title: "分数大小资料", description: "先看整体，再比较每一份。" },
+  JUNIOR: { title: "食物链与生态关系资料", description: "理解生物之间的关系。" },
+  SENIOR: { title: "函数单调性专题资料", description: "从变化趋势推理单调性。" },
+};
+function libraryItem(row: Pick<LibraryItem, "kind" | "id" | "title" | "route" | "category" | "format"> & Partial<LibraryItem>): LibraryItem {
+  return { description: "", recommended_stages: [], source_ids: [row.id], is_bookmarked: false, can_bookmark: false,
+    is_test_fixture: false, chapter_count: null, body_han_chars: null, cover: null, content_notice: null, ...row };
+}
 const interactiveBridge = readFileSync(new URL("../../../backend/app/modules/interactive/bridge.js", import.meta.url), "utf8");
 const interactiveManifest = {
   schema_version: "k12-interactive-v1", content_key: "ui-interactive-check",
@@ -489,14 +500,52 @@ export async function fixture(
         run: null,
         proactive_opening: null,
       });
-    // The same server catalogue backs the redesigned home and book library.
+    if (path === "/api/v1/learning/library") {
+      // Shared source material is independent of the signed-in account's stage.
+      const source: LibraryItem[] = libraryBookMetadata.map((book) => libraryItem({
+        kind: "BOOK", id: book.slug, title: book.title, description: book.description,
+        route: `/books/${book.slug}?scope=library`, category: "TEXTBOOK", format: "Markdown",
+        recommended_stages: book.slug === "python3" ? ["JUNIOR", "SENIOR"] : ["SENIOR"], chapter_count: book.chapterTitles.length,
+      }));
+      source.push(libraryItem({ kind: "PICTUREBOOK", id: "crow", title: "乌鸦喝水", description: "换个办法，问题就有了新答案",
+        route: "/picturebooks/crow?scope=library", category: "PICTUREBOOK", format: "绘本", recommended_stages: ["PRIMARY_LOWER", "PRIMARY_UPPER"],
+        cover: "/picturebooks/crow-pitcher.jpg", is_test_fixture: true, content_notice: "原创示例故事" }));
+      for (const [stage, id] of [["PRIMARY_LOWER", "shape"], ["PRIMARY_UPPER", "fraction"], ["JUNIOR", "chain"], ["SENIOR", "function"]]) {
+        source.push(libraryItem({ kind: "GUIDED_ANIMATION", id, title: "知识点动画", description: "数学 · 知识点",
+          route: `/animations?legacy=1&scope=library&guided=${id}&stage=${stage}`, category: "ANIMATION", format: "网页动画",
+          recommended_stages: [stage], is_test_fixture: true, content_notice: "版本化示例讲解" }));
+      }
+      if (url.searchParams.get("include_examples") === "true" && !options.empty) {
+        source.push(...courses.map((course) => libraryItem({ kind: "COURSE", id: course.course_id, title: course.title,
+          description: course.description, route: `/courses/${course.course_id}?scope=library`, category: "COURSE", format: "在线阅读",
+          recommended_stages: ["JUNIOR"], chapter_count: course.chapters.length, is_test_fixture: true, can_bookmark: !options.admin })));
+        for (const [stage, material] of Object.entries(stageMaterials)) source.push(libraryItem({
+          kind: "RESOURCE", id: `stage-${stage.toLowerCase()}`, title: material.title, description: material.description,
+          route: `/resources/stage-${stage.toLowerCase()}?scope=library`, category: "DOCUMENT", format: "文档",
+          recommended_stages: [stage], is_test_fixture: true, can_bookmark: !options.admin,
+        }));
+        if (options.rich) source.push(libraryItem({ kind: "RESOURCE", id: "resource-ui", title: "分类观察资料", description: "观察颜色和形状",
+          route: "/resources/resource-ui?scope=library", category: "DOCUMENT", format: "文档", is_test_fixture: true, can_bookmark: !options.admin }),
+          libraryItem({ kind: "ANIMATION", id: "animation-ui", title: "分类动画", description: "看一看分类过程",
+            route: "/animations/animation-ui?scope=library", category: "ANIMATION", format: "网页动画", is_test_fixture: true, can_bookmark: !options.admin }));
+        if (options.interactive) source.push(libraryItem({ kind: "RESOURCE", id: "interactive-ui", title: uiManifest.purpose === "LESSON" ? "（html）SDK 技术校验" : "SDK 技术校验",
+          description: "浏览器通信验证", route: "/interactive/interactive-ui?scope=library", category: uiManifest.purpose === "LESSON" ? "ANIMATION" : uiManifest.purpose === "GAME" ? "GAME" : "EXPERIMENT",
+          format: "HTML", recommended_stages: [uiManifest.stage], is_test_fixture: true, can_bookmark: !options.admin }));
+      }
+      const q = url.searchParams.get("q")?.trim().toLocaleLowerCase() ?? "";
+      const category = url.searchParams.get("category");
+      const stage = url.searchParams.get("stage");
+      const filtered = source.filter((item) => (!q || `${item.title} ${item.description}`.toLocaleLowerCase().includes(q)) &&
+        (!category || item.category === category) && (!stage || !item.recommended_stages?.length || item.recommended_stages.includes(stage)));
+      const limit = Number(url.searchParams.get("limit") ?? 100);
+      const offset = Number(url.searchParams.get("offset") ?? 0);
+      return json({items: filtered.slice(offset, offset + limit), total: filtered.length, limit, offset, profile: "DEVELOPMENT"});
+    }
+    // The original catalogue continues to back stage-specific home recommendations.
+
     if (path === "/api/v1/learning/catalog") {
       const stage = state.account.profile.stage;
-      const stageMaterial = {
-        PRIMARY_UPPER: { title: "分数大小资料", description: "先看整体，再比较每一份。" },
-        JUNIOR: { title: "食物链与生态关系资料", description: "理解生物之间的关系。" },
-        SENIOR: { title: "函数单调性专题资料", description: "从变化趋势推理单调性。" },
-      }[stage as "PRIMARY_UPPER" | "JUNIOR" | "SENIOR"];
+      const stageMaterial = stageMaterials[stage as keyof typeof stageMaterials];
       const source = options.empty ? [] : [
         ...(stage === "JUNIOR" ? courses.map((course) => ({
             kind: "COURSE",

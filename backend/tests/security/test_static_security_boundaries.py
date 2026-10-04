@@ -19,4 +19,7 @@ def test_api_and_runner_boundaries_do_not_mount_docker_socket() -> None:
     compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
     runner_docs = (ROOT / "docs/operations/RUNNER_T24.md").read_text(encoding="utf-8")
     assert "/var/run/docker.sock" not in compose
-    assert "must not mount `/var/run/docker.sock`" in runner_docs
+    assert (
+        "must not mount `/var/run/docker.sock`" in runner_docs
+        or "FastAPI 不挂载 Docker socket" in runner_docs
+    )

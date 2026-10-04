@@ -1,3 +1,4 @@
+import { scopedUrl, type AccessScope } from "../study/libraryNavigation";
 import { ApiError, ensureCsrfToken } from "../identity/api";
 import type { components as LearningComponents } from "../../shared/types/generated/learning";
 import type { components as AdminComponents } from "../../shared/types/generated/admin";
@@ -35,19 +36,21 @@ async function persistRequest<T>(path: string, init: RequestInit, mutation = tru
   } finally { window.clearTimeout(timer); }
 }
 
-export function listInteractive(purpose?: InteractivePurpose, q?: string, signal?: AbortSignal) {
+export function listInteractive(purpose?: InteractivePurpose, q?: string, signal?: AbortSignal, scope?: AccessScope) {
   const params = new URLSearchParams();
   if (purpose) params.set("purpose", purpose);
   if (q?.trim()) params.set("q", q.trim());
-  return request<LearningComponents["schemas"]["InteractiveCatalogDTO"]>(`/api/v1/interactive/resources?${params}`, { signal });
+  return request<LearningComponents["schemas"]["InteractiveCatalogDTO"]>(scopedUrl(`/api/v1/interactive/resources?${params}`, scope), { signal });
 }
-export const getInteractive = (id: string, signal?: AbortSignal) => request<LearningComponents["schemas"]["InteractiveContentDTO"]>(`/api/v1/interactive/resources/${id}`, { signal });
-export const startInteractive = (id: string, restart = false) => request<InteractiveSession>("/api/v1/interactive/sessions", { method: "POST", body: JSON.stringify({ resource_id: id, restart }) }, true);
-export const getInteractiveSession = (id: string, signal?: AbortSignal) => request<InteractiveDetail>(`/api/v1/interactive/sessions/${id}`, { signal });
-export const getInteractiveDocument = (id: string, signal?: AbortSignal) => request<LearningComponents["schemas"]["InteractiveDocumentDTO"]>(`/api/v1/interactive/sessions/${id}/document`, { signal });
-export const listInteractiveHistory = (signal?: AbortSignal) => request<LearningComponents["schemas"]["InteractiveHistoryDTO"]>("/api/v1/interactive/sessions", { signal });
-export const saveInteractive = (id: string, payload: { base_revision: number; event_id: string; scene_id?: string | null; game_state?: Record<string, unknown> | null; playback_step?: number }) => persistRequest<InteractiveSession>(`/api/v1/interactive/sessions/${id}/checkpoint`, { method: "PATCH", body: JSON.stringify(payload) }, true);
-export const completeInteractive = (id: string, payload: { base_revision: number; event_id: string; scene_id?: string | null; game_state?: Record<string, unknown> | null; game_result?: Record<string, unknown>; source?: "SDK_REPORTED" | "USER_CONFIRMED" }) => persistRequest<InteractiveSession>(`/api/v1/interactive/sessions/${id}/complete`, { method: "POST", body: JSON.stringify(payload) }, true);
+export const getInteractive = (id: string, signal?: AbortSignal, scope?: AccessScope) => request<LearningComponents["schemas"]["InteractiveContentDTO"]>(scopedUrl(`/api/v1/interactive/resources/${id}`, scope), { signal });
+export const startInteractive = (id: string, restart = false, scope?: AccessScope) => request<InteractiveSession>(scopedUrl("/api/v1/interactive/sessions", scope), { method: "POST", body: JSON.stringify({ resource_id: id, restart }) }, true);
+export const getInteractiveSession = (id: string, signal?: AbortSignal, scope?: AccessScope) => request<InteractiveDetail>(scopedUrl(`/api/v1/interactive/sessions/${id}`, scope), { signal });
+export const getInteractiveDocument = (id: string, signal?: AbortSignal, scope?: AccessScope) => request<LearningComponents["schemas"]["InteractiveDocumentDTO"]>(scopedUrl(`/api/v1/interactive/sessions/${id}/document`, scope), { signal });
+export const interactiveAudioUrl = (sessionId: string, promptId: string, scope?: AccessScope) => scopedUrl(`/api/v1/interactive/sessions/${sessionId}/audio/${encodeURIComponent(promptId)}`, scope);
+export const interactiveCoverUrl = (resourceId: string, scope?: AccessScope) => scopedUrl(`/api/v1/interactive/resources/${resourceId}/cover`, scope);
+export const listInteractiveHistory = (signal?: AbortSignal, scope?: AccessScope) => request<LearningComponents["schemas"]["InteractiveHistoryDTO"]>(scopedUrl("/api/v1/interactive/sessions", scope), { signal });
+export const saveInteractive = (id: string, payload: { base_revision: number; event_id: string; scene_id?: string | null; game_state?: Record<string, unknown> | null; playback_step?: number }, scope?: AccessScope) => persistRequest<InteractiveSession>(scopedUrl(`/api/v1/interactive/sessions/${id}/checkpoint`, scope), { method: "PATCH", body: JSON.stringify(payload) }, true);
+export const completeInteractive = (id: string, payload: { base_revision: number; event_id: string; scene_id?: string | null; game_state?: Record<string, unknown> | null; game_result?: Record<string, unknown>; source?: "SDK_REPORTED" | "USER_CONFIRMED" }, scope?: AccessScope) => persistRequest<InteractiveSession>(scopedUrl(`/api/v1/interactive/sessions/${id}/complete`, scope), { method: "POST", body: JSON.stringify(payload) }, true);
 
 export const adminListInteractiveVersions = (id: string) => request<AdminComponents["schemas"]["InteractiveVersionsDTO"]>(`/api/v1/admin/resources/${id}/interactive-revisions`);
 export const adminListInteractiveOverview = () => request<AdminComponents["schemas"]["InteractiveAdminListDTO"]>("/api/v1/admin/interactive/resources");
@@ -58,4 +61,4 @@ export const adminCloneInteractive = (id: string, revision: string) => request<A
 export const adminPreviewInteractive = (id: string, revision: string) => request<AdminComponents["schemas"]["InteractivePreviewDTO"]>(`/api/v1/admin/resources/${id}/interactive-revisions/${revision}/preview`);
 export const adminUploadPromptAudio = (id: string, revision: string, prompt: string, file: File) => request(`/api/v1/admin/resources/${id}/interactive-revisions/${revision}/audio/${prompt}`, { method: "PUT", body: file, headers: { "X-Filename": file.name, "Content-Type": file.type || "application/octet-stream" } }, true);
 
-export const viewedInteractive = (id: string, payload: {base_revision: number; event_id: string}) => persistRequest<InteractiveSession>(`/api/v1/interactive/sessions/${id}/viewed`, {method: "POST", body: JSON.stringify(payload)}, true);
+export const viewedInteractive = (id: string, payload: {base_revision: number; event_id: string}, scope?: AccessScope) => persistRequest<InteractiveSession>(scopedUrl(`/api/v1/interactive/sessions/${id}/viewed`, scope), {method: "POST", body: JSON.stringify(payload)}, true);

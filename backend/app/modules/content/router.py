@@ -10,6 +10,7 @@ ordinary content responses never contain answers or hidden tests.
 from __future__ import annotations
 
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
@@ -44,30 +45,42 @@ from app.modules.content.service import (
 from app.modules.identity.dependencies import (
     SessionContext,
     csrf_dependency,
+    get_session_context,
     require_student,
 )
-from app.modules.identity.models import LearnerProfile
+from app.modules.identity.models import LearnerProfile, Stage, UserRole
 
 router = APIRouter(tags=["content"])
 
 CHAPTER_UNAVAILABLE = "章节不可用"
 
 
-async def _viewer(request: Request, context: SessionContext, db: AsyncSession) -> ViewerScope:
+async def _viewer(
+    request: Request,
+    context: SessionContext,
+    db: AsyncSession,
+    *,
+    scope: Literal["learner", "library"] = "learner",
+    stage: Stage | None = None,
+) -> ViewerScope:
+    if scope != "library" and context.user.role != UserRole.STUDENT.value:
+        raise HTTPException(status_code=403, detail="仅学生可使用此接口")
     settings: Settings = request.app.state.settings
     profile = await db.scalar(
         select(LearnerProfile).where(LearnerProfile.user_id == context.user.id)
     )
-    return viewer_scope_from_profile(profile, settings)
+    return viewer_scope_from_profile(profile, settings, access_scope=scope, preferred_stage=stage)
 
 
 @router.get("/courses", response_model=CourseListDTO)
 async def list_courses(
     request: Request,
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> CourseListDTO:
-    viewer = await _viewer(request, context, db)
+    viewer = await _viewer(request, context, db, scope=scope, stage=stage)
     return CourseListDTO(items=await visible_courses(db, viewer))
 
 
@@ -75,10 +88,12 @@ async def list_courses(
 async def get_course(
     course_id: uuid.UUID,
     request: Request,
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> CourseSummaryDTO:
-    viewer = await _viewer(request, context, db)
+    viewer = await _viewer(request, context, db, scope=scope, stage=stage)
     course = await visible_course(db, course_id=course_id, viewer=viewer)
     if course is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="课程不可用")
@@ -90,10 +105,12 @@ async def get_chapter(
     chapter_id: uuid.UUID,
     request: Request,
     revision: int | None = Query(default=None, ge=1, le=10_000),
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> ChapterDetailDTO:
-    viewer = await _viewer(request, context, db)
+    viewer = await _viewer(request, context, db, scope=scope, stage=stage)
     chapter = await visible_chapter_detail(
         db, chapter_id=chapter_id, viewer=viewer, revision=revision
     )
@@ -110,10 +127,12 @@ async def get_self_test_answer(
     question_id: str,
     request: Request,
     revision_id: uuid.UUID = Query(...),
-    context: SessionContext = Depends(require_student),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
     db: AsyncSession = Depends(get_session),
 ) -> SelfTestAnswerDTO:
-    viewer = await _viewer(request, context, db)
+    viewer = await _viewer(request, context, db, scope=scope, stage=stage)
     answer = await visible_self_test_answer(
         db,
         chapter_id=chapter_id,
@@ -131,10 +150,12 @@ async def get_reading_state(
     chapter_id: uuid.UUID,
     request: Request,
     revision: int | None = Query(default=None, ge=1, le=10_000),
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> ReadingStateDTO | None:
-    viewer = await _viewer(request, context, db)
+    viewer = await _viewer(request, context, db, scope=scope, stage=stage)
     try:
         return await latest_reading_state(
             db,
@@ -157,10 +178,12 @@ async def get_reading_state(
 async def post_page_context(
     payload: PageContextRequest,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> PageContextDTO:
-    viewer = await _viewer(request, context, db)
+    viewer = await _viewer(request, context, db, scope=scope, stage=stage)
     try:
         return await resolve_page_context(db, viewer=viewer, payload=payload)
     except ContentNotVisible:
@@ -181,10 +204,12 @@ async def post_page_context(
 async def post_reading_event(
     payload: ReadingEventRequest,
     request: Request,
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> ReadingEventReceipt:
-    viewer = await _viewer(request, context, db)
+    viewer = await _viewer(request, context, db, scope=scope, stage=stage)
     try:
         return await record_reading_event(
             db, viewer=viewer, user_id=context.user.id, payload=payload

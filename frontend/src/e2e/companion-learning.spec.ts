@@ -1,3 +1,4 @@
+import { visualColor } from "./visual-assertions";
 import { expect,test,type Locator,type Page } from "@playwright/test";
 import { fixture,session } from "./ui-reuse-fixtures";
 
@@ -342,7 +343,7 @@ for(const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"]) {
       await expect(panel.getByRole("textbox")).toHaveValue(/请结合.*让机器学会分类.*解释当前内容/);
       expect(state.turns).toBe(0);
       await expect(panel.getByTestId("send-turn")).toBeEnabled();
-      await expect.poll(()=>panel.getByTestId("send-turn").evaluate(node=>getComputedStyle(node).backgroundColor)).toBe("rgb(52, 120, 246)");
+      await expect.poll(()=>panel.getByTestId("send-turn").evaluate(node=>getComputedStyle(node).backgroundColor)).toBe(await visualColor(page,"--visual-link","#3478f6"));
       await page.screenshot({path:`test-results/companion-composer-draft-${stage}-${width}.png`,animations:"disabled"});
       await panel.getByRole("textbox").fill("");
       await expect(panel.getByTestId("send-turn")).toBeDisabled();
