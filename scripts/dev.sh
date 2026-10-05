@@ -216,7 +216,9 @@ fi
   uv run --locked alembic -c alembic.ini upgrade head
 )
 
-setsid uv run --project backend --locked uvicorn app.main:app --host 127.0.0.1 --port 18081 --reload &
+setsid uv run --project backend --locked uvicorn app.main:app \
+  --host 127.0.0.1 --port 18081 --reload --reload-dir backend/app \
+  --timeout-graceful-shutdown 5 &
 api_pid=$!
 setsid npm run dev --prefix frontend &
 web_pid=$!

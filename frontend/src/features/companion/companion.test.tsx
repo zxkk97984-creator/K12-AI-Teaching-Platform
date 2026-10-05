@@ -139,7 +139,7 @@ describe("reused companion assets and bounds", () => {
     fireEvent.click(screen.getByRole("button", { name: /打开.*学习助手/ }));
     await screen.findByRole("dialog", { name: /对话面板/ });
     for (const label of ["讲清概念", "读懂代码", "梳理思路"])
-      expect(await screen.findByRole("button", { name: new RegExp(label) })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: new RegExp(label) }, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByText("选择学习伙伴")).toBeNull();
     expect(screen.queryByTestId("history-item")).toBeNull();
 

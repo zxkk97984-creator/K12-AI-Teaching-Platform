@@ -363,9 +363,14 @@ async def create_student_generation(
             select(LessonSession).where(
                 LessonSession.id == body.conversation_id,
                 LessonSession.owner_user_id == context.user.id,
-                LessonSession.stage == profile.stage,
             )
         )
+        if conversation is None:
+            raise HTTPException(status_code=404, detail="可用于出题的教师回复不存在")
+        if conversation.stage != profile.stage:
+            raise HTTPException(
+                status_code=409, detail="这条对话的学段已变化，请新建对话后再生成练习"
+            )
         message = await db.scalar(
             select(ConversationMessage).where(
                 ConversationMessage.id == body.message_id,
@@ -374,7 +379,7 @@ async def create_student_generation(
                 ConversationMessage.role == "ASSISTANT",
             )
         )
-        if conversation is None or message is None or not message.card:
+        if message is None or not message.card:
             raise HTTPException(status_code=404, detail="可用于出题的教师回复不存在")
         last_user = await db.scalar(
             select(ConversationMessage)

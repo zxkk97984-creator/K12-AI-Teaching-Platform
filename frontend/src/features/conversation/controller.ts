@@ -16,6 +16,15 @@ export const STATUS_TEXT: Record<RunDTO["status"], string> = {
   CANCELLED: "已取消",
   STALE: "结果已过期，请重新选择课程",
 };
+export function runStatusText(run: RunDTO): string {
+  if (run.status === "STALE") {
+    if (["WORKER_INTERRUPTED", "WORKER_FAILED", "RECOVERED_AFTER_RESTART"].includes(run.stale_reason ?? "")) {
+      return "回复已中断，请重新提问。";
+    }
+    if (run.stale_reason === "LEASE_EXPIRED") return "回复等待超时，请重新提问。";
+  }
+  return STATUS_TEXT[run.status];
+}
 export type PracticeRequest = { message: string; scene: SceneSnapshot; count: number | null; topic?: string; key: string; submitted?: { count: number; difficulty: string } };
 export interface ConversationState {
   reference: string | null;
@@ -331,19 +340,24 @@ export class ConversationController {
         this.pollRun(run.id, epoch, version);
       },
     });
+    // A dev proxy can leave SSE open after its upstream disappears without
+    // delivering onerror. Read terminal state periodically even in that case.
+    this.pollRun(run.id, epoch, version, true);
   }
 
   /**
    * Fallback for a dropped event stream: poll the run until it reaches a
    * terminal state. Bounded, so a run that never finishes cannot poll forever.
    */
-  private pollRun(runId: string, epoch: number, version: number) {
-    const intervalMs = 2000;
-    const maxAttempts = 150;
+  private pollRun(runId: string, epoch: number, version: number, watchStream = false) {
+    const intervalMs = watchStream ? 10000 : 2000;
+    const maxAttempts = watchStream ? 180 : 150;
     let attempt = 0;
     const tick = async () => {
-      if (epoch !== this.epoch || version !== this.followVersion || this.state.run?.id !== runId) return;
+      if (epoch !== this.epoch || version !== this.followVersion || this.state.run?.id !== runId || isTerminal(this.state.run)) return;
+      if (watchStream && this.state.transport !== "stream") return;
       if (attempt >= maxAttempts) {
+        if (watchStream) return;
         this.patch({ transport: null, error: "暂时无法继续读取回复，请重新读取状态。" });
         return;
       }
@@ -352,15 +366,23 @@ export class ConversationController {
         const run = await api.getRun(runId);
         if (epoch !== this.epoch || version !== this.followVersion) return;
         if (isTerminal(run)) {
+          this.followVersion++;
+          this.subscription?.close();
+          this.subscription = null;
           this.patch({ run, transport: null, error: null });
           void this.refresh(run.session_id, epoch);
           window.dispatchEvent(new Event("learning:updated"));
           return;
         }
-        this.patch({ run, error: null });
+        // Only SSE owns provisional prose while it is connected. A slower
+        // status read must not overwrite a newer streamed draft.
+        if (!watchStream) this.patch({ run, error: null });
       } catch (error) {
         if (epoch !== this.epoch || version !== this.followVersion) return;
         if (error instanceof ApiError && error.status === 404) {
+          this.followVersion++;
+          this.subscription?.close();
+          this.subscription = null;
           this.patch({ run: null, transport: null, error: "这次回复已不存在，请重新提问。" });
           return;
         }

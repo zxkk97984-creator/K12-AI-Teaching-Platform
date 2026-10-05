@@ -13,7 +13,7 @@ from app.core.request_id import RequestIdMiddleware
 from app.integrations.knodo.gateway import build_gateway
 from app.integrations.knodo.router import router as ai_gateway_router
 from app.jobs.authoring_worker import recover_authoring_jobs
-from app.jobs.teaching_worker import recover_runs
+from app.jobs.teaching_worker import recover_runs, shutdown_runs
 from app.modules.ai.router import router as ai_admin_router
 from app.modules.assessment.quiz_router import router as quiz_router
 from app.modules.assessment.router import router as assessment_router
@@ -50,6 +50,7 @@ def _make_lifespan(settings: Settings):
         try:
             yield
         finally:
+            await shutdown_runs(application.state.gateway)
             await application.state.gateway.aclose()
 
     return lifespan

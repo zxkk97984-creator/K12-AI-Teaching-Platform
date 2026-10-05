@@ -166,6 +166,56 @@ describe("shared conversation ownership", () => {
     vi.useRealTimers();
   });
 
+  it("finds an interrupted run even when a half-open stream never emits onerror", async () => {
+    vi.useFakeTimers();
+    const c = new ConversationController();
+    const close = vi.fn();
+    vi.mocked(api.subscribeRun).mockReturnValue({ close });
+    vi.mocked(api.getRun).mockResolvedValue({ ...run("STALE"), stale_reason: "WORKER_INTERRUPTED" });
+    try {
+      await c.select("a");
+      c.setDraft("hello");
+      await c.send();
+      const callback = vi.mocked(api.subscribeRun).mock.calls[0][1];
+      expect(c.getSnapshot().transport).toBe("stream");
+      await vi.advanceTimersByTimeAsync(10100);
+
+      expect(c.getSnapshot().run?.status).toBe("STALE");
+      expect(c.getSnapshot().transport).toBeNull();
+      expect(c.getSnapshot().error).toBeNull();
+      expect(close).toHaveBeenCalledOnce();
+      expect(api.createTurn).toHaveBeenCalledOnce();
+      callback.onUpdate(run("RUNNING"));
+      expect(c.getSnapshot().run?.status).toBe("STALE");
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(api.getRun).toHaveBeenCalledOnce();
+    } finally {
+      c.dispose();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a newer streamed draft when a concurrent status read is older", async () => {
+    vi.useFakeTimers();
+    const c = new ConversationController();
+    const pending = deferred<RunDTO>();
+    vi.mocked(api.getRun).mockReturnValue(pending.promise);
+    try {
+      await c.select("a");
+      c.setDraft("hello");
+      await c.send();
+      const callback = vi.mocked(api.subscribeRun).mock.calls[0][1];
+      await vi.advanceTimersByTimeAsync(10000);
+      callback.onUpdate({ ...run(), draft_markdown: "较新的流式内容" });
+      pending.resolve({ ...run(), draft_markdown: "旧内容" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(c.getSnapshot().run?.draft_markdown).toBe("较新的流式内容");
+    } finally {
+      c.dispose();
+      vi.useRealTimers();
+    }
+  });
+
   it("polls instead of abandoning the run when the stream drops", async () => {
     // A dropped stream does not mean the run stopped: the server keeps going
     // and the result is persisted, so the client must keep reading it.

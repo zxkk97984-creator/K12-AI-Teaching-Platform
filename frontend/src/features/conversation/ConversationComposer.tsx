@@ -27,8 +27,20 @@ export function ConversationComposer({ inputId, inputRef, draft, busy, sending, 
   useEffect(() => {
     const element = inputRef.current;
     if (!element) return;
-    element.style.height = "auto";
-    element.style.height = `${Math.min(element.scrollHeight, compact ? 96 : 112)}px`;
+    const fitHeight = () => {
+      element.style.height = "auto";
+      element.style.height = `${Math.min(element.scrollHeight, compact ? 96 : 112)}px`;
+    };
+    fitHeight();
+    if (typeof ResizeObserver === "undefined") return;
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      fitHeight();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [compact, draft, inputRef]);
   useEffect(() => {
     if (busy) setMenuOpen(false);

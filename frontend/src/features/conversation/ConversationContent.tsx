@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import "../growth/automatic-memory.css";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useConversation } from "./ConversationProvider";
-import { isTerminal, STATUS_TEXT } from "./controller";
+import { isTerminal, runStatusText } from "./controller";
 import { MessageView, StreamingMessageView } from "./MessageView";
 import { PracticeRequestCard, PracticeJobCard } from "./PracticeRequestCard";
 import { QuizGenerationCard } from "./QuizGenerationCard";
@@ -215,7 +215,7 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
 function ConversationThread({ detail, run, transport, draft, inputId, inputRef, busy, sending, onDraft, onVoice, onSend, onCancel, learningWorkspace = false, compact = false }: {
   compact?: boolean;
   learningWorkspace?: boolean;
-  detail: { teacher?: { name: string } | null; id: string; chapter_id?: string | null; chapter_title: string | null; title?: string | null; conversation_type?: string; type?: string; messages: Parameters<typeof MessageView>[0]["message"][] };
+  detail: { teacher?: { name: string } | null; id: string; stage?: string; chapter_id?: string | null; chapter_title: string | null; title?: string | null; conversation_type?: string; type?: string; messages: Parameters<typeof MessageView>[0]["message"][] };
   run: ReturnType<typeof useConversation>["run"];
   transport: ReturnType<typeof useConversation>["transport"];
   draft: string;
@@ -241,10 +241,10 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
     run?.session_id === detail.id && run.status === "SUCCEEDED" && run.card &&
     run.result_message_id && !detail.messages.some((message) => message.id === run.result_message_id),
   );
-  // A failed run has already stored its question. Match the message's run id
+  // A failed or interrupted run has already stored its question. Match its run id
   // so another tab's later question cannot be mistaken for this run's input.
   const lastMessage = detail.messages.at(-1);
-  const failedQuestion = run?.status === "FAILED" && run.session_id === detail.id &&
+  const failedQuestion = (run?.status === "FAILED" || run?.status === "STALE") && run.session_id === detail.id &&
     lastMessage?.role === "USER" && lastMessage.run_id === run.id ? lastMessage.content_markdown : null;
   const questionInDraft = Boolean(failedQuestion && draft.trim() === failedQuestion.trim());
   useEffect(() => {
@@ -277,7 +277,7 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
       const previousQuestion = [...detail.messages.slice(0, index)].reverse().find((item) => item.role === "USER");
       const job = quizJobs.find((item) => item.source_message_id === message.id);
       const extra = message.role === "ASSISTANT" && message.card ? <QuizGenerationCard
-        conversationId={detail.id} messageId={message.id}
+        conversationId={detail.id} messageId={message.id} sourceStage={detail.stage}
         suggestedTopic={(detail.chapter_title || previousQuestion?.content_markdown || message.content_markdown).slice(0, 160)}
         job={job} onJob={() => void controller.refreshQuizJobs()}
       /> : null;
@@ -296,7 +296,7 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
       created_at: run.completed_at ?? run.created_at,
     }} /> : null}
     {quizRequest ? <li className="conv-message-assistant"><PracticeRequestCard /></li> : null}</ol>
-    {run ? <div className="conv-run" role="status" data-testid="run-status"><span>{run.status === "FAILED" ? failureText(run.error_category) : STATUS_TEXT[run.status]}{run.session_id !== detail.id ? "（另一节课）" : ""}</span>
+    {run ? <div className="conv-run" role="status" data-testid="run-status"><span>{run.status === "FAILED" ? failureText(run.error_category) : runStatusText(run)}{run.session_id !== detail.id ? "（另一节课）" : ""}</span>
       {transport === "polling" && !isTerminal(run) ? <span className="conv-run-connection">连接不稳，继续读取中…</span> : null}
       {failedQuestion && !questionInDraft ? <button type="button" className="secondary" disabled={Boolean(draft.trim())} onClick={() => {
         onDraft(failedQuestion);

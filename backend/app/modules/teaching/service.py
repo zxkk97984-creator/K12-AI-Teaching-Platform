@@ -514,11 +514,15 @@ async def run_dto(db: AsyncSession, run: AgentRun, *, replay: bool = False) -> R
 
 
 async def acquire_lease(
-    db: AsyncSession, *, run_id: uuid.UUID, ttl_seconds: int
+    db: AsyncSession,
+    *,
+    run_id: uuid.UUID,
+    ttl_seconds: int,
+    lease_token: uuid.UUID | None = None,
 ) -> uuid.UUID | None:
     """Claim a QUEUED run. Returns the lease token, or None if already claimed."""
 
-    token = uuid.uuid4()
+    token = lease_token or uuid.uuid4()
     now = datetime.now(UTC)
     run = await db.scalar(
         select(AgentRun)
@@ -535,6 +539,35 @@ async def acquire_lease(
     run.started_at = run.started_at or now
     await db.commit()
     return token
+
+
+async def interrupt_run(
+    db: AsyncSession, *, run_id: uuid.UUID, lease_token: uuid.UUID, reason: str
+) -> str:
+    """End only this worker's interrupted attempt; never retry an uncertain call."""
+
+    run = await db.scalar(
+        select(AgentRun)
+        .where(AgentRun.id == run_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if run is None:
+        await db.rollback()
+        return "MISSING"
+    if run.status != RunStatus.RUNNING.value or run.lease_token != lease_token:
+        current_status = run.status
+        await db.rollback()
+        return current_status
+    run.status = (
+        RunStatus.CANCELLED.value if run.cancel_requested_at is not None else RunStatus.STALE.value
+    )
+    run.stale_reason = reason if run.status == RunStatus.STALE.value else None
+    run.completed_at = datetime.now(UTC)
+    run.lease_token = None
+    run.draft_markdown = None
+    await db.commit()
+    return run.status
 
 
 async def update_run_draft(

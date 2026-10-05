@@ -78,6 +78,127 @@ for (const viewport of [{ width: 1542, height: 718 }, { width: 320, height: 820 
   });
 }
 
+for (const compact of [false, true]) {
+  test(`changed-stage quiz source offers a new conversation in ${compact ? "companion" : "full chat"}`, async ({ page }) => {
+    const state = await fixture(page);
+    const oldSession = { ...session, stage: "PRIMARY_LOWER", grade: 1 };
+    const newSession = { ...session, id: "current-stage-session", chapter_id: null, chapter_title: "", title: "新对话", stage: "JUNIOR", grade: 7 };
+    state.messages = [{ id: "old-stage-reply", role: "ASSISTANT", content_markdown: "你好，我是霜铃老师。", created_at: session.created_at,
+      card: { message_markdown: "你好，我是霜铃老师。", followup_question: null, source_refs: [], evidence_refs: [], action: null, phase_suggestion: "EXPLAIN", warnings: [], fixture: true } }];
+    await page.route(`**/api/v1/conversations/${session.id}`, (route) => route.fulfill({ json: { ...oldSession, messages: state.messages } }));
+    await page.route("**/api/v1/conversations", async (route) => {
+      if (route.request().method() === "POST") {
+        expect(route.request().headers()["x-csrf-token"]).toBe("synthetic-ui-csrf");
+        state.starts++;
+        await route.fulfill({ status: 201, json: newSession });
+      } else await route.fulfill({ json: [oldSession, newSession] });
+    });
+    await page.route("**/api/v1/conversations/current-stage-session", (route) => route.fulfill({ json: { ...newSession, messages: [] } }));
+    let generationRequests = 0;
+    page.on("request", (request) => { if (request.method() === "POST" && request.url().includes("/quiz-generation-jobs")) generationRequests++; });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/conversations?session=${session.id}`);
+    if (compact) await page.getByRole("button", { name: "打开霜铃学习助手" }).click();
+    const surface = page.locator(compact ? "#companion-panel" : ".conversation-content--full");
+    const entry = surface.getByRole("region", { name: "从当前讲解生成练习" });
+    await expect(entry).toContainText("这条对话的学段与当前学习档案不一致");
+    await expect(entry.getByRole("button", { name: "生成小练习", exact: true })).toHaveCount(0);
+    await expect(surface.getByTestId("assistant-card")).toContainText("你好，我是霜铃老师。");
+    await page.setViewportSize({ width: 320, height: 900 });
+    await entry.scrollIntoViewIfNeeded();
+    await mkdir("test-results/chat-ui-repair", { recursive: true });
+    await page.screenshot({ path: `test-results/chat-ui-repair/stage-recovery-${compact ? "companion" : "full"}.png`, animations: "disabled" });
+    await entry.getByRole("button", { name: "按当前学段新建对话" }).click();
+    await expect(page).toHaveURL(/session=current-stage-session/);
+    await expect(surface.getByRole("heading", { name: "今天想弄懂什么？" })).toBeVisible();
+    await expect(surface.getByRole("textbox", { name: "想对老师说什么" })).toBeEnabled();
+    expect(state.starts).toBe(1);
+    expect(generationRequests).toBe(0);
+    await fits(page);
+  });
+
+  test(`practice settings stay aligned and readable in ${compact ? "companion" : "full chat"}`, async ({ page }) => {
+    const state = await fixture(page);
+    const markdown = "条件判断决定要不要执行一步，循环让同一步重复执行。";
+    state.messages = [
+      { id: "practice-layout-question", role: "USER", content_markdown: "请解释条件与循环", card: null, created_at: session.created_at },
+      { id: "practice-layout-reply", role: "ASSISTANT", content_markdown: markdown, created_at: session.created_at,
+        card: { message_markdown: markdown, followup_question: null, source_refs: [], evidence_refs: [], action: null, phase_suggestion: "EXPLAIN", warnings: [], fixture: true } },
+    ];
+    let submitted: Record<string, unknown> | null = null;
+    await page.route("**/api/v1/quiz-generation-jobs**", async (route) => {
+      if (route.request().method() === "POST") {
+        expect(route.request().headers()["x-csrf-token"]).toBe("synthetic-ui-csrf");
+        submitted = route.request().postDataJSON();
+        await route.fulfill({ json: { job: { id: "practice-layout-job", status: "QUEUED", error_code: null, quiz_session_id: null, source_message_id: "practice-layout-reply" }, quiz: null } });
+      } else await route.fulfill({ json: { items: [] } });
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/conversations?session=${session.id}`);
+    await expect(page).toHaveTitle(`${session.chapter_title} · K12学习平台`);
+    if (compact) await page.getByRole("button", { name: "打开霜铃学习助手" }).click();
+    const surface = page.locator(compact ? "#companion-panel" : ".conversation-content--full");
+    const entry = surface.getByRole("region", { name: "从当前讲解生成练习" });
+    await entry.getByRole("button", { name: "生成小练习", exact: true }).click();
+    await expect(entry.getByRole("button", { name: "开始生成" })).toBeEnabled();
+    await entry.getByLabel("练习知识点").fill("Python 条件判断");
+    const sizes = [{ width: 1440, narrowPanel: false }, ...(compact ? [{ width: 1440, narrowPanel: true }] : []), ...[768, 390, 320].map((width) => ({ width, narrowPanel: false }))];
+    for (const { width, narrowPanel } of sizes) {
+      await page.setViewportSize({ width, height: 900 });
+      if (narrowPanel) {
+        const resize = surface.getByRole("button", { name: "调整对话窗口大小", exact: true });
+        for (let step = 0; step < 7; step++) await resize.press("ArrowLeft");
+        expect((await surface.boundingBox())!.width).toBeLessThanOrEqual(320);
+      }
+      await entry.scrollIntoViewIfNeeded();
+      await entry.getByRole("button", { name: "20 题", exact: true }).click();
+      await expect(entry.getByLabel("自定义题数")).toHaveValue("20");
+      await expect(entry.getByRole("button", { name: "20 题", exact: true })).toHaveAttribute("aria-pressed", "true");
+      const input = surface.getByRole("textbox", { name: "想对老师说什么" });
+      await expect.poll(() => input.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+      await mkdir("test-results/chat-ui-repair", { recursive: true });
+      await page.screenshot({ path: `test-results/chat-ui-repair/${compact ? "companion" : "full"}-${width}${narrowPanel ? "-narrow" : ""}.png`, animations: "disabled" });
+      const layout = await entry.evaluate((element) => {
+        const topic = element.querySelector("label")!.getBoundingClientRect();
+        const form = element.querySelector("form")!.getBoundingClientRect();
+        const buttons = [...element.querySelectorAll(".practice-count-presets button")];
+        const singleLine = buttons.every((button) => {
+          const range = document.createRange();
+          range.selectNodeContents(button);
+          const text = range.getBoundingClientRect();
+          const box = button.getBoundingClientRect();
+          return text.height <= parseFloat(getComputedStyle(button).lineHeight) + 1 && text.left >= box.left && text.right <= box.right;
+        });
+        const fieldsFit = [...element.querySelectorAll("input,select,button")].every((control) => {
+          const box = control.getBoundingClientRect();
+          const parent = element.getBoundingClientRect();
+          return box.left >= parent.left - 1 && box.right <= parent.right + 1;
+        });
+        return { stacked: form.top >= topic.bottom, aligned: Math.abs(form.left - topic.left) <= 1, singleLine, fieldsFit, overflow: element.scrollWidth > element.clientWidth };
+      });
+      expect(layout).toEqual({ stacked: true, aligned: true, singleLine: true, fieldsFit: true, overflow: false });
+      await expect(surface.getByRole("textbox", { name: "想对老师说什么" })).toBeVisible();
+      await fits(page);
+      if (narrowPanel) {
+        const resize = surface.getByRole("button", { name: "调整对话窗口大小", exact: true });
+        for (let step = 0; step < 7; step++) await resize.press("ArrowRight");
+      }
+    }
+    await entry.getByRole("button", { name: "取消", exact: true }).click();
+    await expect(entry.getByLabel("练习知识点")).toHaveCount(0);
+    await entry.getByRole("button", { name: "生成小练习", exact: true }).click();
+    await entry.getByRole("button", { name: "10 题", exact: true }).click();
+    await entry.getByRole("combobox", { name: "难度", exact: true }).selectOption("MEDIUM");
+    await entry.getByRole("button", { name: "开始生成" }).click();
+    await expect.poll(() => submitted).toMatchObject({ conversation_id: session.id, message_id: "practice-layout-reply", knowledge_point: "Python 条件判断", ordinary_question_count: 10, difficulty: "MEDIUM" });
+    await expect(page.locator("vite-error-overlay")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
+
 test("companion history stays a simple list and practice settings stay inline", async ({ page }) => {
   const state = await fixture(page);
   const longTitle = "请用生活中的例子解释 Python 条件判断和循环有什么区别，并帮我整理学习顺序";

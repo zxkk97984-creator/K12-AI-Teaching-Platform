@@ -147,6 +147,26 @@ describe("ConversationPage", () => {
     expect(screen.getByTestId("run-status").textContent).not.toContain(category);
   });
 
+  it.each(["WORKER_INTERRUPTED", "WORKER_FAILED", "RECOVERED_AFTER_RESTART"])("ends waiting for an interrupted %s run and restores the question only on click", async (reason) => {
+    vi.mocked(api.getSession).mockResolvedValueOnce(detail).mockResolvedValue(detailWithUnansweredQuestion);
+    vi.mocked(api.createTurn).mockResolvedValue({ run: runWith("QUEUED") });
+    render(<ConversationPage search={`?session=${summary.id}`} />);
+
+    const composer = await screen.findByLabelText("想对老师说什么") as HTMLTextAreaElement;
+    fireEvent.change(composer, { target: { value: "刚才没有回答的问题" } });
+    fireEvent.click(screen.getByTestId("send-turn"));
+    await waitFor(() => expect(api.subscribeRun).toHaveBeenCalledOnce());
+    act(() => vi.mocked(api.subscribeRun).mock.calls[0][1].onUpdate({ ...runWith("STALE"), stale_reason: reason }));
+
+    await waitFor(() => expect(screen.getByTestId("run-status").textContent).toContain("回复已中断，请重新提问。"));
+    expect(screen.queryByTestId("streaming-message")).toBeNull();
+    expect(screen.queryByTestId("cancel-run")).toBeNull();
+    expect(screen.getByTestId("run-status").textContent).not.toContain(reason);
+    fireEvent.click(await screen.findByRole("button", { name: "放回输入框" }));
+    expect(composer.value).toBe("刚才没有回答的问题");
+    expect(api.createTurn).toHaveBeenCalledOnce();
+  });
+
   it("restores a failed question into an empty composer only on click, without resending it", async () => {
     vi.mocked(api.getSession).mockResolvedValueOnce(detail).mockResolvedValue(detailWithUnansweredQuestion);
     vi.mocked(api.createTurn).mockResolvedValue({ run: runWith("QUEUED") });

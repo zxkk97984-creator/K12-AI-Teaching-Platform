@@ -50,6 +50,7 @@ from app.modules.teaching.models import (
 from app.modules.teaching.service import (
     acquire_lease,
     finalize_run,
+    interrupt_run,
     record_binding,
     reusable_remote_conversation,
     update_run_draft,
@@ -65,6 +66,7 @@ logger = logging.getLogger(__name__)
 # Process-local cancel signals only speed up cancellation *inside this process*.
 # The authoritative cancel flag lives in the database.
 _CANCEL_SIGNALS: dict[str, asyncio.Event] = {}
+_SCHEDULED_RUNS: dict[asyncio.Task[Any], AgentGateway] = {}
 
 
 def session_factory(settings: Settings) -> async_sessionmaker[AsyncSession]:
@@ -94,18 +96,47 @@ async def execute_run(
     """Run one queued turn. Returns the resulting run status string."""
 
     factory = session_factory(settings)
-    async with factory() as db:
-        # A configured upstream timeout may exceed the default lease. Keep the
-        # lease valid until that one attempt can actually finish and commit.
-        attempt_timeout = (
-            settings.knodo_stream_timeout_seconds
-            if settings.gateway_mode == "knodo"
-            else settings.gateway_timeout_seconds
+    # Know our token before claiming, so shutdown during the claim/commit can
+    # still clean up this attempt without touching another worker's lease.
+    token = uuid.uuid4()
+    try:
+        async with factory() as db:
+            attempt_timeout = (
+                settings.knodo_stream_timeout_seconds
+                if settings.gateway_mode == "knodo"
+                else settings.gateway_timeout_seconds
+            )
+            lease_seconds = max(
+                settings.teaching_lease_seconds, math.ceil(attempt_timeout) * 2 + 45
+            )
+            claimed = await acquire_lease(
+                db, run_id=run_id, ttl_seconds=lease_seconds, lease_token=token
+            )
+        if claimed is None:
+            return "LEASE_HELD"
+        return await _execute_claimed_run(
+            settings, gateway, run_id, token=token, cancel_signal=cancel_signal
         )
-        lease_seconds = max(settings.teaching_lease_seconds, math.ceil(attempt_timeout) * 2 + 45)
-        token = await acquire_lease(db, run_id=run_id, ttl_seconds=lease_seconds)
-    if token is None:
-        return "LEASE_HELD"
+    except asyncio.CancelledError:
+        async with factory() as db:
+            await interrupt_run(db, run_id=run_id, lease_token=token, reason="WORKER_INTERRUPTED")
+        raise
+    except Exception as exc:
+        # Exception text may contain upstream or student data. Log only its type.
+        logger.error("teaching run failed: run_id=%s error_type=%s", run_id, type(exc).__name__)
+        async with factory() as db:
+            return await interrupt_run(db, run_id=run_id, lease_token=token, reason="WORKER_FAILED")
+
+
+async def _execute_claimed_run(
+    settings: Settings,
+    gateway: AgentGateway,
+    run_id: str,
+    *,
+    token: uuid.UUID,
+    cancel_signal: asyncio.Event | None,
+) -> str:
+    factory = session_factory(settings)
 
     async with factory() as db:
         run = await db.scalar(select(AgentRun).where(AgentRun.id == run_id))
@@ -608,8 +639,25 @@ async def schedule_run(settings: Settings, gateway: AgentGateway, run_id: str) -
 
     signal = register_cancel_signal(run_id)
     task = asyncio.create_task(execute_run(settings, gateway, run_id, cancel_signal=signal))
-    task.add_done_callback(lambda finished: _CANCEL_SIGNALS.pop(run_id, None))
+    _SCHEDULED_RUNS[task] = gateway
+
+    def finished(done: asyncio.Task[Any]) -> None:
+        _SCHEDULED_RUNS.pop(done, None)
+        if _CANCEL_SIGNALS.get(run_id) is signal:
+            _CANCEL_SIGNALS.pop(run_id, None)
+
+    task.add_done_callback(finished)
     return task
+
+
+async def shutdown_runs(gateway: AgentGateway) -> None:
+    """Graceful API reload resolves its own pending runs before closing HTTP."""
+
+    tasks = [task for task, owner in _SCHEDULED_RUNS.items() if owner is gateway]
+    for task in tasks:
+        task.cancel()
+    if tasks:
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def recover_runs(settings: Settings) -> int:

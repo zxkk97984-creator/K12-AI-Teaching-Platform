@@ -47,6 +47,8 @@
 常规 `start` 运行 API、教学 worker、记忆 worker 和 Nginx 容器，`--build` 才更新镜像。
 `dev` 和 `start --with-runner` 使用宿主机 API/Vite，后者为后台进程；教学 worker 是否另起进程取决于 autorun 配置，
 记忆 worker 独立启动。后台日志默认在 `~/.local/state/k12/host.log`，前台日志在当前终端；`k12 logs` 只读取 Compose 日志。
+开发 API 只监听 `backend/app` 的代码变化，修改测试不会重启服务。代码热重载的关闭等待最多 5 秒；
+本进程正在生成的回复会标记为中断，页面可将问题放回输入框后手动重发。
 切换到 `dev` 时脚本只管理带 `k12r1` 项目标记的应用容器，未知端口占用会报错。
 
 运行文件默认在 `~/.local/share/k12/runtime-storage`，包含资源上传、编排产物和预算账本。

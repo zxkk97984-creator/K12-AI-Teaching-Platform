@@ -198,6 +198,8 @@ export async function fixture(
       PRIMARY_LOWER: 2, PRIMARY_UPPER: 5, JUNIOR: 8, SENIOR: 11,
     } as Record<string, number>)[options.stage] ?? 8;
   }
+  let boundSession = { ...session, stage: state.account.profile.stage, grade: state.account.profile.grade };
+  state.sessions = state.sessions.map((item) => ({ ...item, stage: boundSession.stage, grade: boundSession.grade }));
   const run = () => ({
     id: "run-ui",
     session_id: session.id,
@@ -411,7 +413,8 @@ export async function fixture(
       if (method === "POST") {
         state.starts++;
         expect(request.headers()["x-csrf-token"]).toBe("synthetic-ui-csrf");
-        return json(session, 201);
+        boundSession = { ...boundSession, stage: state.account.profile.stage, grade: state.account.profile.grade };
+        return json(boundSession, 201);
       }
       return json(options.empty ? [] : state.sessions);
     }
@@ -424,7 +427,7 @@ export async function fixture(
         expect(request.headers()["x-csrf-token"]).toBe("synthetic-ui-csrf");
         return route.fulfill({ status: 204 });
       }
-      return json({ ...session, messages: state.messages });
+      return json({ ...boundSession, messages: state.messages });
     }
     if (path === `/api/v1/conversations/${session.id}/messages`) {
       state.turns++;
@@ -442,12 +445,13 @@ export async function fixture(
       if (method === "POST") {
         state.starts++;
         expect(request.headers()["x-csrf-token"]).toBe("synthetic-ui-csrf");
-        return json(session);
+        boundSession = { ...boundSession, stage: state.account.profile.stage, grade: state.account.profile.grade };
+        return json(boundSession);
       }
-      return json(options.empty ? [] : [session]);
+      return json(options.empty ? [] : [boundSession]);
     }
     if (path === `/api/v1/lesson-sessions/${session.id}`)
-      return json({ ...session, messages: state.messages });
+      return json({ ...boundSession, messages: state.messages });
     if (path.endsWith("/turns")) {
       state.turns++;
       expect(request.headers()["x-csrf-token"]).toBe("synthetic-ui-csrf");

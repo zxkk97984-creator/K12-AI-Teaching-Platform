@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -18,6 +18,7 @@ from app.modules.teaching.service import (
     acquire_lease,
     create_session,
     finalize_run,
+    interrupt_run,
     recover_expired_runs,
 )
 from tests.identity_helpers import create_synthetic_user, login
@@ -335,6 +336,125 @@ async def test_recovery_after_restart_marks_stale_without_reinvoking(
         assert run.status == RunStatus.STALE.value
         assert run.stale_reason == "RECOVERED_AFTER_RESTART"
         assert await _count(db, ConversationMessage) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cancel_requested", [False, True])
+async def test_api_shutdown_finishes_its_pending_turn_before_lease_expires(
+    content_session, test_settings: Settings, cancel_requested: bool
+):
+    settings = teaching_settings(test_settings, teaching_autorun=True)
+    revision = await prepare_fixture_course(content_session)
+    user = await _student(settings, "t12.shutdown")
+    session = await _open_session(content_session, settings, user, revision.chapter_id)
+    entered_gateway = asyncio.Event()
+    blocked = asyncio.Event()
+    worker_task = None
+    calls = 0
+    client = create_app_client(settings)
+    app = client._transport.app
+
+    async def waiting_invoke(operation, payload, **kwargs):
+        nonlocal worker_task, calls
+        calls += 1
+        worker_task = asyncio.current_task()
+        entered_gateway.set()
+        await blocked.wait()
+        raise AssertionError("the interrupted call must not resume")
+
+    app.state.gateway._backend.invoke = waiting_invoke
+    try:
+        async with client:
+            async with app.router.lifespan_context(app):
+                await login(client, "t12.shutdown", "synthetic-pass-1")
+                created = await client.post(
+                    f"/api/v1/lesson-sessions/{session.id}/turns",
+                    json={"message": "重载时正在回复", "idempotency_key": "shutdown-key"},
+                    headers=await csrf_headers(client),
+                )
+                assert created.status_code == 202
+                run_id = uuid.UUID(created.json()["run"]["id"])
+                await asyncio.wait_for(entered_gateway.wait(), timeout=3)
+                async with _factory(settings)() as db:
+                    run = await db.get(AgentRun, run_id)
+                    assert run.status == RunStatus.RUNNING.value
+                    assert run.lease_expires_at > datetime.now(UTC)
+                    run.draft_markdown = "还未完成的回复"
+                    if cancel_requested:
+                        run.cancel_requested_at = datetime.now(UTC)
+                    await db.commit()
+                # A stale task must not end a lease owned by somebody else.
+                async with _factory(settings)() as db:
+                    assert (
+                        await interrupt_run(
+                            db, run_id=run_id, lease_token=uuid.uuid4(), reason="WORKER_INTERRUPTED"
+                        )
+                        == RunStatus.RUNNING.value
+                    )
+                unrelated = create_app_client(settings)._transport.app.state.gateway
+                await teaching_worker.shutdown_runs(unrelated)
+                await unrelated.aclose()
+                assert not worker_task.done()
+
+            # Graceful reload must resolve only the work owned by this API,
+            # without waiting for the long lease or re-invoking the provider.
+            async with _factory(settings)() as db:
+                run = await db.get(AgentRun, run_id)
+                expected = RunStatus.CANCELLED.value if cancel_requested else RunStatus.STALE.value
+                assert run.status == expected
+                assert run.completed_at is not None
+                assert run.lease_token is None
+                assert run.draft_markdown is None
+                if not cancel_requested:
+                    assert run.stale_reason == "WORKER_INTERRUPTED"
+                assert await _count(db, ConversationMessage) == 1
+            assert calls == 1
+            assert worker_task.done()
+    finally:
+        if worker_task is not None and not worker_task.done():
+            worker_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await worker_task
+
+
+@pytest.mark.asyncio
+async def test_worker_exception_ends_waiting_without_retrying_or_logging_payload(
+    content_session, test_settings: Settings, caplog: pytest.LogCaptureFixture
+):
+    settings = teaching_settings(test_settings)
+    revision = await prepare_fixture_course(content_session)
+    user = await _student(settings, "t12.workererror")
+    session = await _open_session(content_session, settings, user, revision.chapter_id)
+    calls = 0
+    sensitive_error = "private upstream payload must stay hidden"
+
+    async def broken_invoke(operation, payload, **kwargs):
+        nonlocal calls
+        calls += 1
+        raise RuntimeError(sensitive_error)
+
+    async with create_app_client(settings) as client:
+        await login(client, "t12.workererror", "synthetic-pass-1")
+        created = await client.post(
+            f"/api/v1/lesson-sessions/{session.id}/turns",
+            json={"message": "处理异常", "idempotency_key": "workererror-key"},
+            headers=await csrf_headers(client),
+        )
+        run_id = created.json()["run"]["id"]
+        gateway = client._transport.app.state.gateway
+        gateway._backend.invoke = broken_invoke
+        assert await teaching_worker.execute_run(settings, gateway, run_id) == RunStatus.STALE.value
+        assert await teaching_worker.execute_run(settings, gateway, run_id) == "LEASE_HELD"
+
+    async with _factory(settings)() as db:
+        run = await db.get(AgentRun, uuid.UUID(run_id))
+        assert run.stale_reason == "WORKER_FAILED"
+        assert run.completed_at is not None
+        assert run.lease_token is None
+        assert await _count(db, ConversationMessage) == 1
+    assert calls == 1
+    assert sensitive_error not in caplog.text
+    assert "RuntimeError" in caplog.text
 
 
 @pytest.mark.asyncio
