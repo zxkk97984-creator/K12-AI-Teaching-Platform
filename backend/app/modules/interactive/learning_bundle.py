@@ -55,9 +55,9 @@ def package_bytes(
         "index.html": (folder / "index.html").read_bytes(),
         "assets/cover.svg": (folder / "cover.svg").read_bytes(),
     }
-    # Games may author one directly openable HTML; lecture templates retain
-    # their shared assets and injected scene text without changing their bytes.
-    if manifest["purpose"] != "GAME" or (folder / "activity.js").exists():
+    # Self-contained activities inline their assets. Legacy templates retain
+    # shared assets and injected scene text without changing their bytes.
+    if (folder / "activity.js").exists():
         files["assets/style.css"] = (folder.parent / "shared/style.css").read_bytes()
         files["assets/bootstrap.js"] = (folder.parent / "shared/bootstrap.js").read_bytes()
         files["assets/activity.js"] = (

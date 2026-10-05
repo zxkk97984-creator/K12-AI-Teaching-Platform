@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-generalization-cup",
+  "title": "泛化挑战杯·谁能应对新数据",
+  "purpose": "GAME",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "比较线性拟合、最近样例与插值模型，依据验证误差选择模型，而非只看训练表现。",
+  "knowledge_points": [
+    "训练与验证",
+    "泛化",
+    "过拟合"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第一关",
+      "summary": "有噪声的直线数据：比较至少两种模型，再选新数据误差最低的一种。"
+    },
+    {
+      "id": "step-2",
+      "title": "第二关",
+      "summary": "这次规律是曲线：复杂模型不一定更差，用验证数据来判断。"
+    },
+    {
+      "id": "step-3",
+      "title": "第三关",
+      "summary": "再次遇到带噪声的数据：训练误差低，就一定能选它吗？"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "选模型时要比较没有参与拟合的数据。插值模型可以完美经过训练点，但新数据误差未必小；某些真实规律也确实需要曲线模型。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "有噪声的直线数据：比较至少两种模型，再选新数据误差最低的一种。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "这次规律是曲线：复杂模型不一定更差，用验证数据来判断。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "再次遇到带噪声的数据：训练误差低，就一定能选它吗？",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "选模型时要比较没有参与拟合的数据。插值模型可以完美经过训练点，但新数据误差未必小；某些真实规律也确实需要曲线模型。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

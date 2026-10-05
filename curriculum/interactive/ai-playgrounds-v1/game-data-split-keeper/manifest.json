@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-data-split-keeper",
+  "title": "数据分组守门员·挡住信息泄漏",
+  "purpose": "GAME",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "把同来源的样例分配到训练或验证区，避免同组泄漏，同时保留两类样例。",
+  "knowledge_points": [
+    "数据划分",
+    "数据泄漏",
+    "类别覆盖"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第一关",
+      "summary": "同一设备的两次观测必须留在同一区；训练和验证都需要 A、B 两类。"
+    },
+    {
+      "id": "step-2",
+      "title": "第二关",
+      "summary": "同批次照片不能跨两区；两边都应至少有两组、覆盖两类。"
+    },
+    {
+      "id": "step-3",
+      "title": "第三关",
+      "summary": "使用来源分组，避免同源样例让验证表现过于乐观。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "按样本随机划分有时仍会泄漏同来源信息。分组划分只是防泄漏的一种方法，还需要结合时间、任务和数据来源检查。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "同一设备的两次观测必须留在同一区；训练和验证都需要 A、B 两类。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "同批次照片不能跨两区；两边都应至少有两组、覆盖两类。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "使用来源分组，避免同源样例让验证表现过于乐观。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "按样本随机划分有时仍会泄漏同来源信息。分组划分只是防泄漏的一种方法，还需要结合时间、任务和数据来源检查。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

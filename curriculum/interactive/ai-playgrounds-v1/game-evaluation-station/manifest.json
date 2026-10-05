@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-evaluation-station",
+  "title": "模型检验站·选对评价目标",
+  "purpose": "GAME",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "在相同合成样例上切换评价要求，调整阈值，权衡误报、漏报和不同指标。",
+  "knowledge_points": [
+    "精确率",
+    "召回率",
+    "分类评价"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第一关",
+      "summary": "第一关优先召回：不漏掉任一正例，允许最多三次误报。"
+    },
+    {
+      "id": "step-2",
+      "title": "第二关",
+      "summary": "第二关优先精确：没有误报，同时至少找到三个正例中的两个。"
+    },
+    {
+      "id": "step-3",
+      "title": "第三关",
+      "summary": "第三关综合限制：不漏报，并把误报控制在一次以内。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "不同目标可能需要不同阈值。准确率不能单独代表效果，尤其是类别不均衡时；分母为零时指标应标为未定义。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "第一关优先召回：不漏掉任一正例，允许最多三次误报。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "第二关优先精确：没有误报，同时至少找到三个正例中的两个。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "第三关综合限制：不漏报，并把误报控制在一次以内。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "不同目标可能需要不同阈值。准确率不能单独代表效果，尤其是类别不均衡时；分母为零时指标应标为未定义。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

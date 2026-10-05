@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-binary-bookshelf",
+  "title": "有序书架·二分查找挑战",
+  "purpose": "GAME",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "在有序编号中试探中点，选择保留哪一半，记录每一次比较并找到目标。",
+  "knowledge_points": [
+    "二分查找",
+    "有序数据",
+    "搜索效率"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第一关",
+      "summary": "在有序编号中试探中点，选择保留哪一半，记录每一次比较并找到目标。"
+    },
+    {
+      "id": "step-2",
+      "title": "第二关",
+      "summary": "在有序编号中试探中点，选择保留哪一半，记录每一次比较并找到目标。"
+    },
+    {
+      "id": "step-3",
+      "title": "第三关",
+      "summary": "在有序编号中试探中点，选择保留哪一半，记录每一次比较并找到目标。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "在有序数据中，一次比较可以排除一半候选。数据没排好序时，不能直接套用二分查找。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "在有序编号中试探中点，选择保留哪一半，记录每一次比较并找到目标。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "在有序编号中试探中点，选择保留哪一半，记录每一次比较并找到目标。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "在有序编号中试探中点，选择保留哪一半，记录每一次比较并找到目标。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "在有序数据中，一次比较可以排除一半候选。数据没排好序时，不能直接套用二分查找。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

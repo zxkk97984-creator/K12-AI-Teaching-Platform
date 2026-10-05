@@ -13,7 +13,7 @@ from app.config import Settings
 from app.core.database import get_engine
 from app.modules.identity.models import User
 from app.modules.interactive.example_bundle import import_autoplay_examples
-from app.modules.interactive.learning_bundle import import_learning_activities
+from app.modules.interactive.learning_bundle import ROOT, import_learning_activities
 
 
 async def main():
@@ -27,6 +27,9 @@ async def main():
         help="已备份的旧内置课件源目录；仅升级匹配模板，保留当前台词与音频",
     )
     parser.add_argument("--content-key", help="仅导入指定的内置内容，不修改其他资源")
+    parser.add_argument(
+        "--content-root", type=Path, default=ROOT, help="离线课件目录，包含 catalog.json"
+    )
     parser.add_argument(
         "--examples-root", type=Path, help="导入十二份自动播放 HTML 交付目录；保留已编辑的当前版本"
     )
@@ -64,6 +67,7 @@ async def main():
                         db,
                         actor=admins[0],
                         settings=settings,
+                        root=args.content_root,
                         upgrade_from=args.upgrade_from,
                         content_key=args.content_key,
                     ),

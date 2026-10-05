@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-keyword-library",
+  "title": "关键词寻宝·找到可靠的资料页",
+  "purpose": "GAME",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "选关键词、查看检索排序，再找到对应的资料；体验搜索如何帮助我们核验信息。",
+  "knowledge_points": [
+    "关键词检索",
+    "信息核验",
+    "来源"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第一关",
+      "summary": "寻找“机器人怎样根据湿度浇水”的资料，至少选两个相关关键词。"
+    },
+    {
+      "id": "step-2",
+      "title": "第二关",
+      "summary": "寻找“怎样按阅读兴趣找书”的资料，至少选两个相关关键词。"
+    },
+    {
+      "id": "step-3",
+      "title": "第三关",
+      "summary": "寻找“保护账号信息、检查 AI 回答”的资料，至少选两个相关关键词。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "关键词重合是一种简单检索方法；它不会像语言模型一样理解所有意思。找到资料后，还要阅读内容和来源。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "寻找“机器人怎样根据湿度浇水”的资料，至少选两个相关关键词。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "寻找“怎样按阅读兴趣找书”的资料，至少选两个相关关键词。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "寻找“保护账号信息、检查 AI 回答”的资料，至少选两个相关关键词。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "关键词重合是一种简单检索方法；它不会像语言模型一样理解所有意思。找到资料后，还要阅读内容和来源。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

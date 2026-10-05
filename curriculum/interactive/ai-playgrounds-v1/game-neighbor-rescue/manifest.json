@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-neighbor-rescue",
+  "title": "邻居救援队·让模型听谁的",
+  "purpose": "GAME",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "改变邻居数，比较附近样例的类别投票；观察一个近邻与多个近邻的不同判断。",
+  "knowledge_points": [
+    "K 近邻",
+    "距离",
+    "多数投票"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第一关",
+      "summary": "最近的一个是 B，但附近另有两个 A。让判断变为 A。"
+    },
+    {
+      "id": "step-2",
+      "title": "第二关",
+      "summary": "比较 1、3、5 个邻居的投票，让判断变为 B。"
+    },
+    {
+      "id": "step-3",
+      "title": "第三关",
+      "summary": "这次多数附近样例支持 A，找出合适的邻居数。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "K 近邻按特征距离选样例、按类别投票；K 改变可能改变预测。本页只有两个等尺度特征，真实数据还要考虑尺度和噪声。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "最近的一个是 B，但附近另有两个 A。让判断变为 A。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "比较 1、3、5 个邻居的投票，让判断变为 B。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "这次多数附近样例支持 A，找出合适的邻居数。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "K 近邻按特征距离选样例、按类别投票；K 改变可能改变预测。本页只有两个等尺度特征，真实数据还要考虑尺度和噪声。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

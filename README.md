@@ -68,7 +68,7 @@ AI 通过 Knodo 接入小学、初中、高中教师、Designer 和内部记忆�
 
 ## 内容与能力边界
 
-- `setup` 导入现有课程源、合成示例、20 门导入讲义、六本原创教材、CodeLab 题库和五份内置互动内容。演示内容保留合成、来源与未审校标记。
+- `setup` 导入现有课程源、合成示例、20 门导入讲义、六本原创教材、CodeLab 题库、五份原有互动内容及 [18 份 AI 探索工坊素材](curriculum/interactive/ai-playgrounds-v1/README.md)。工坊为四学段各新增 3 个趣味游戏，初高中各新增 3 个互动实验，支持关卡和参数保存、恢复与明确完成；保留合成数据和未审校标记，不上报正式练习成绩。
 - 六本原创教材的维护源为 `curriculum/source/original/original-books-v1/`：72 个源章节、96 个学段版本、432 道固定自测题。固定自测只展开答案与解析，不在线判分；答案经后端授权单题接口读取，不放入正文或前端静态包。
 - [9 支视频](curriculum/videos/ai-literacy-v1/README.md)按清单登记为四学段共 12 条资源；[十二份自动播放样例](k12-autoplay-examples-v1/README.md)先构建再显式导入。`setup` 不自动导入这两批内容。文件存在、资源登记和学生可见性分别核对。
 - 教学回复、题目草稿和记忆提取可使用真实 Knodo；教学包 `LESSON_PACKAGE_DRAFT` 仅开放 fixture。绘本与 HTML 课件为预置内容，没有实时绘本或视频生成链路。

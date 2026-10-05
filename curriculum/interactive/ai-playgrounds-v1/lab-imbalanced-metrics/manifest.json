@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-imbalanced-metrics",
+  "title": "少数类检测实验·准确率之外还有什么",
+  "purpose": "EXPERIMENT",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "在正例较少的合成检测数据中调节阈值，比较混淆矩阵、精确率、召回率与准确率。",
+  "knowledge_points": [
+    "类别不均衡",
+    "混淆矩阵",
+    "精确率与召回率"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "观察问题",
+      "summary": "在正例较少的合成检测数据中调节阈值，比较混淆矩阵、精确率、召回率与准确率。"
+    },
+    {
+      "id": "step-2",
+      "title": "改变设置",
+      "summary": "改变一个输入，观察实际计算的输出；可以记录当前设置。"
+    },
+    {
+      "id": "step-3",
+      "title": "比较证据",
+      "summary": "保留其他条件，再改变一个设置；记录至少两次不同观察，比较结果。"
+    },
+    {
+      "id": "step-4",
+      "title": "实验回顾",
+      "summary": "十八个样例中只有三个正例，全部判负也能得到较高准确率，但召回率为零。指标需要结合类别比例与误判代价解释。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "在正例较少的合成检测数据中调节阈值，比较混淆矩阵、精确率、召回率与准确率。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "改变一个输入，观察实际计算的输出；可以记录当前设置。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "保留其他条件，再改变一个设置；记录至少两次不同观察，比较结果。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "十八个样例中只有三个正例，全部判负也能得到较高准确率，但召回率为零。指标需要结合类别比例与误判代价解释。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

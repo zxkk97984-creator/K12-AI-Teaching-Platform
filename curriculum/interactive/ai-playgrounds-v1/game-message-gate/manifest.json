@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-message-gate",
+  "title": "消息守门员·别把正常消息拦住",
+  "purpose": "GAME",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "调整合成消息的拦截阈值，比较误报和漏报，完成三种不同的守门任务。",
+  "knowledge_points": [
+    "分类阈值",
+    "误报与漏报",
+    "模型核验"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第一关",
+      "summary": "同时保住两条正常消息、拦住两条风险消息。"
+    },
+    {
+      "id": "step-2",
+      "title": "第二关",
+      "summary": "这次正常和风险分数更接近，仔细调节阈值。"
+    },
+    {
+      "id": "step-3",
+      "title": "第三关",
+      "summary": "分数发生重叠：优先不漏掉风险消息，最多允许一条误报。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "阈值越低通常拦截越多，但可能误报；阈值越高可能漏报。合成分数不是真实诈骗判断，也不是校准概率。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "同时保住两条正常消息、拦住两条风险消息。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "这次正常和风险分数更接近，仔细调节阈值。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "分数发生重叠：优先不漏掉风险消息，最多允许一条误报。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "阈值越低通常拦截越多，但可能误报；阈值越高可能漏报。合成分数不是真实诈骗判断，也不是校准概率。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

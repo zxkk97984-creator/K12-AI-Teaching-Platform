@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-binary-lanterns",
+  "title": "二进制灯笼·点亮数字密码",
+  "purpose": "GAME",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "切换四盏数值灯笼，用 0 和 1 表示指定数字；在三关中理解二进制位权。",
+  "knowledge_points": [
+    "二进制",
+    "位权",
+    "信息表示"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第一关",
+      "summary": "切换四盏数值灯笼，用 0 和 1 表示指定数字；在三关中理解二进制位权。"
+    },
+    {
+      "id": "step-2",
+      "title": "第二关",
+      "summary": "切换四盏数值灯笼，用 0 和 1 表示指定数字；在三关中理解二进制位权。"
+    },
+    {
+      "id": "step-3",
+      "title": "第三关",
+      "summary": "切换四盏数值灯笼，用 0 和 1 表示指定数字；在三关中理解二进制位权。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "亮灯表示 1，熄灯表示 0；把亮着的 8、4、2、1 相加，就得到数字。计算机用比特表示数据，编码本身不是智能。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "切换四盏数值灯笼，用 0 和 1 表示指定数字；在三关中理解二进制位权。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "切换四盏数值灯笼，用 0 和 1 表示指定数字；在三关中理解二进制位权。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "切换四盏数值灯笼，用 0 和 1 表示指定数字；在三关中理解二进制位权。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "亮灯表示 1，熄灯表示 0；把亮着的 8、4、2、1 相加，就得到数字。计算机用比特表示数据，编码本身不是智能。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}
