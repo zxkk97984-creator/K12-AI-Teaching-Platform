@@ -82,7 +82,7 @@
       "live_operations": [
         "QUIZ_DRAFT"
       ],
-      "packaged_config_hash": "a5e3214cf43a00b722664437a18a4ae2954098d99912b495a3c8e9e883f866f9",
+      "packaged_config_hash": "30c0c0a34171015b474f7a721bddacd85a7a996a3dd11f555eb0501bbf24feac",
       "packaged_knowledge_bundle_hash": null,
       "deployed_config_hash": null,
       "deployment_verified": false

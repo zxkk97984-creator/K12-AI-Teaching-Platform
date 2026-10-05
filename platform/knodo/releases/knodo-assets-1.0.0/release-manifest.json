@@ -71,13 +71,13 @@
       "name": "designer-v1.zip",
       "kind": "bot_system_prompt",
       "source_path": "platform/knodo/designer/v1",
-      "sha256": "a5e3214cf43a00b722664437a18a4ae2954098d99912b495a3c8e9e883f866f9",
-      "bytes": 5450,
+      "sha256": "30c0c0a34171015b474f7a721bddacd85a7a996a3dd11f555eb0501bbf24feac",
+      "bytes": 5566,
       "entries": [
         {
           "name": "designer/v1/README.md",
-          "sha256": "96f881b57574ce0845329a6a2878fb0973217c939ac3bada8e3799e4a7eaa245",
-          "bytes": 1790
+          "sha256": "e36684c4655155a0b9038f3ea5520614031eb8dc3adf485f9e2408d1c90bb54a",
+          "bytes": 1998
         },
         {
           "name": "designer/v1/bot-profile.json",
@@ -86,8 +86,8 @@
         },
         {
           "name": "designer/v1/examples/README.md",
-          "sha256": "1860991756a1c8fd978902ffd77212bcf52fc49a63ba78fdbcf42a059814cff3",
-          "bytes": 769
+          "sha256": "35968c56fa64d1995d378e9db706dcce71e433b6953b99170e702fde3cc4585c",
+          "bytes": 775
         },
         {
           "name": "designer/v1/examples/quiz-draft.sample.json",
@@ -367,7 +367,7 @@
   ],
   "deployment_manifest": {
     "path": "deployment-manifest.json",
-    "sha256": "1240a60bf4e959a7b9883a0ea121584912f095c934a6b7a34e8a0695089f1cd5"
+    "sha256": "d11d5e8a9a63000fa82a2cc71bcaaad92374435675143cf15ea54562316e99c5"
   },
   "bundle_summary": {
     "bundle_kind": "TEST_FIXTURE_BUNDLE",

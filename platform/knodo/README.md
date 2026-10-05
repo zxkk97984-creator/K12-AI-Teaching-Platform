@@ -15,7 +15,7 @@ platform/knodo/
   tutor/v1/                    Tutor 公共提示词，stages/ 包含三位教师的完整提示词
   memory/v1/                   内部记忆助手提示词与提取协议
   designer/v1/                 Designer 系统提示词、Bot profile、题稿样例（样例只用于校验）
-  skills/<name>/               SKILL.md + references/（schema 与冻结契约逐字节一致）
+  skills/<name>/               SKILL.md + references/（schema 与版本化契约逐字节一致）
   bundles/classroom/           Tutor 可见课堂知识包（当前只有显式标记的测试内容）
   bundles/designer-private/    Designer 私有边界（本发布不含答案类素材）
   releases/<release_id>/       ZIP + SHA256SUMS + release-manifest.json

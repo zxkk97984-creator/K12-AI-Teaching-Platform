@@ -2,13 +2,13 @@
 
 本文件规定哪些内容只能停留在服务端/Designer 会话，**永远不进入** Tutor 共享资料、课堂 bundle 或学生可见投影。
 
-## 1. 只允许 Designer 会话处理（服务端私有）
+## 1. 留在服务端或受控 Designer 会话中的内容
 
 | 内容 | 说明 |
 |---|---|
-| 标准答案 / 正确选项 key | 题稿 `answer` 字段；仅后端保存，用于判分 |
+| 标准答案 / 正确选项 key | 题稿 `correct_answer` 字段；仅后端保存，用于判分 |
 | 解析（explanation） | 讲解为什么；学生只有在业务允许时才看到分层提示/解析 |
-| 隐藏测试 / 参考解 | 代码任务的 `hidden_tests`、`reference_solution` |
+| 隐藏测试 / 参考解 | 当前 CodeLab 保存在可信后端，不交给教师、Designer 或学生代码容器 |
 | 三级提示全文 | 提示逐级发放，不整包下发 |
 | 聚合误区摘要 | 只能是去身份化的聚合信息 |
 
@@ -21,11 +21,11 @@
 
 ## 3. 与学生可见面的分离规则（QA16）
 
-1. Designer 返回的题稿 JSON 中，`answer`/`explanation` 属于私有字段，只由本地后端读取；
+1. Designer 返回的题稿 JSON 中，`correct_answer`/`explanation` 属于私有字段，只由本地后端读取；
 2. 学生端只接收由后端生成的**投影**（题干、选项、允许的提示层次），投影中不得出现答案或解析；
 3. 题稿会话与 Tutor 学生会话物理分开，题稿整体不允许转发到学生通道；
 4. 本仓库的自动校验（`scripts/package-knodo.py verify`）会检查样例的学生可见投影不含答案文本。
 
 ## 4. 本发布实际包含的私有素材
 
-`included_in_this_release: []` —— T09 只交付边界与打包规则，未把任何答案类素材打包进发布目录。
+`designer-v1.zip` 包含 `examples/quiz-draft.sample.json`，它是根契约合成样例的副本，含 `correct_answer` 与 `explanation`，用于协议与学生投影校验。本发布没有真实题库答案、CodeLab 可信参考解或隐藏用例；合成样例不进入 Tutor 包和课堂知识包。打包完成、远端上传和业务可用分别核验，不能由目录存在推断已经部署。
