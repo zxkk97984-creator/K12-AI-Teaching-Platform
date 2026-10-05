@@ -24,6 +24,14 @@ QA_WEB_PORT=15175 QA_ISOLATED=1 npm run test:e2e:ui --prefix frontend
 账号切换隔离、设置与头像，以及 CodeLab 题库和工作区。新增场景检查教师配置保存、路由和能力页面、自动记忆更正／遗忘与关闭召回。历史整理、任务取消、远端核验和删除联动的业务行为由后端测试覆盖，不将页面截图当作这些流程的真实通过证据。测试中有窄屏尺寸检查；
 这些场景只有实际执行后才能给出本轮结果，不等于真实设备、Safari 或后端端到端验收。
 
+公开产品介绍与登录页的组件测试为 `frontend/src/pages/welcome/WelcomePage.test.tsx`、`frontend/src/pages/login/LoginPage.test.tsx`；它们使用 Vitest，不在上述 Playwright `testMatch` 列表中。可从根目录执行：
+
+```bash
+npm test --prefix frontend -- src/pages/welcome/WelcomePage.test.tsx src/pages/login/LoginPage.test.tsx
+```
+
+组件测试检查学段/功能切换、演示标记、密码显示、重复提交保护及登录跳转等。检查真实认证时还需运行 API 并使用专用演示账号；实际页面验证另查 `/`、`/about`、`/login`、`/home`，包括悬停、窄屏溢出和减少动画偏好。组件通过不能替代这些浏览器和认证检查。
+
 ## 真实后端场景
 
 `frontend/playwright.config.ts` 用于连接已运行的完整服务。按测试文件准备专用合成账号、

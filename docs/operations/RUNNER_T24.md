@@ -24,7 +24,8 @@ curl -fsS http://127.0.0.1:18090/health
 
 ## 执行与评分
 
-基础镜像及执行器哈希记录在 `runner/image.lock`，构建使用 `--pull=false`。容器关闭网络、使用非 root 用户、只读根目录、移除 capabilities，并限制 CPU、内存、PID、输出和墙钟时间；请求不接受任意镜像、挂载或 Docker 参数。
+`runner/Dockerfile` 固定 Python 基础镜像摘要，构建使用 `--pull=false`；`runner/image.lock` 保存既有构建的镜像与执行器哈希。当前启动器检查配置镜像存在，并按 `RUNNER_IMAGE`（默认 `k12-codelab-runner:0.1.0`）运行，没有在启动时比对 lock 中的输出摘要或 worker 哈希。重建后不能仅凭 lock 文件声称运行镜像已校验一致。
+容器关闭网络、使用非 root 用户、只读根目录、移除 capabilities，并限制 CPU、内存、PID、输出和墙钟时间；请求不接受任意镜像、挂载或 Docker 参数。Docker CLI 继承宿主进程环境，学生容器只收到启动器显式列出的变量，二者不是同一环境边界。
 可信用例与期望值在 `backend/app/modules/codelab/trusted.py`，评分在 `grading.py`。公开示例仅调试，正式判题为 70 分制。学生 stdout、自报通过数或 AI 建议不改变可信成绩。
 Docker/镜像/控制服务不可用时明确返回平台错误，不降级为宿主 Python 执行或学生零分；保留草稿和已有记录。
 

@@ -8,6 +8,7 @@
 需要 Python 3.12、uv、Node/npm、Docker、Docker Compose 和 setsid。`doctor` 检查这些工具及本机配置。
 运行配置为 `~/.config/k12/runtime.env`，也可用 `K12_RUNTIME_ENV_FILE` 指定仓库外的绝对路径。
 模板为 [config/runtime.env.example](../../config/runtime.env.example)。
+配置文件使用字面量 `NAME=value`，不写 `export`、引号或 Shell 表达式；通过 `load-runtime-env.sh` 读取，不能直接当 Shell 脚本执行。
 
 ```bash
 ./k12 doctor
@@ -54,7 +55,8 @@
 
 ## 课程、视频与互动内容
 
-开发模式下，`setup` 导入既有课程、合成示例、20 门导入讲义、六本原创教材、CodeLab 题库和五份内置互动内容。
+开发模式下，`setup` 导入既有课程、合成示例、20 门导入讲义、六本原创教材、CodeLab 题库和内置互动内容。
+具体批次以 `k12` 的导入列表为准；素材扩充需随对应内容源及导入脚本一起交付，不能仅靠文档使旧 checkout 获得新内容。
 生产模式不执行合成/导入讲义/原创教材及内置互动的演示初始化。
 十二份自动播放样例和视频必须按[样例说明](../../k12-autoplay-examples-v1/README.md)、
 [视频说明](../../curriculum/videos/ai-literacy-v1/README.md)显式导入，`setup` 不包含这两步。
@@ -126,6 +128,17 @@ python3 k12-autoplay-examples-v1/source/build.py
 ./k12 check
 ```
 
+单独执行后端测试时，从根目录运行，例如：
+
+```bash
+. ./scripts/load-runtime-env.sh
+export PYTHONPATH="$PWD:$PWD/backend${PYTHONPATH:+:$PYTHONPATH}"
+APP_ENV=test GATEWAY_MODE=fixture uv run --project backend --locked pytest backend/tests/test_identity_auth.py -q
+```
+
+测试库需先启动；`./k12 setup` 准备数据库，测试会话在受保护的测试地址运行迁移和表清理。不要把 `DATABASE_URL` 改成测试库来代替 `TEST_DATABASE_URL`。
+四份 OpenAPI 导出与类型比较可按[契约说明](../../contracts/README.md#openapi-与前端类型同步)单独运行，不启动应用、不连接数据库。
+
 合成 UI 回归使用独立端口运行当前源码，所有 API 都由测试拦截：
 
 ```bash
@@ -172,7 +185,8 @@ Playwright 指向独立前端；详细开关以该测试文件为准。资源上
 已有账号及档案不会覆盖。`scripts/seed-demo-accounts.sh` 按 `DEMO_*` 配置重置已有演示账号密码，
 账号缺失会报错；不需要重置时不运行它。文档不固定账号密码或当前数量。
 
-学生入口为 `/workbench`，管理员入口为 `/admin/resources`，首次设置为 `/onboarding`。
+公开介绍入口为 `/` 或 `/about`，登录入口为 `/login`；介绍页内的界面演示不产生学习数据。
+登录后的学生入口为 `/workbench`，管理员入口为 `/admin/resources`，首次设置为 `/onboarding`，旧 `/home` 保留跳转。
 四学段演示可切换专用账号的具体年级并新建会话；已有聊天保留教师快照。
 `/admin/ai` 的教师、路由与能力共用草稿，“保存全部配置”才提交服务器；远端模型、提示词及 Skill 仍需在 Knodo 配置。
 `/growth` 的自动整理和聊天召回可分别关闭，更正和遗忘由本地验证；删除聊天默认保留已提炼记忆。

@@ -43,3 +43,41 @@ python3 scripts/package-knodo.py verify
 
 
 四份 OpenAPI 由当前 FastAPI 运行时导出。`/learning/lookup-target` 同时被 content 和 learning 导出模块收录，不是两套不同业务接口。`./k12 check` 临时导出四份 JSON 和 TypeScript 并逐字节比较；它只在实际执行成功时证明同步，历史日志不证明后续源码同步。生成/作答和配置写入还需登录、CSRF、版本或幂等校验；普通 GET 保持只读。
+
+## 常用 HTTP 入口与边界
+
+浏览器页面路径不等于 API 路径。以下为当前路由中的入口示例，完整字段与响应以 OpenAPI 和对应 router 为准：
+
+| 流程 | API 示例 | 使用边界 |
+| --- | --- | --- |
+| 登录 | `GET /api/v1/auth/csrf`、`POST /api/v1/auth/login`、`GET /api/v1/me` | 同源 Cookie 会话；登录、退出及业务写入保留 CSRF 校验 |
+| 资料与阅读 | `GET /api/v1/courses`、`GET /api/v1/chapters/{chapter_id}`、`/api/v1/learning/*` | 共享目录和本人书架、阅读记录分别授权 |
+| 自由对话 | `/api/v1/conversations`、`/api/v1/conversations/{session_id}/messages`、`/api/v1/agent-runs/*` | 会话归本人；任务状态与上游模型结果分别处理 |
+| 题组 | `/api/v1/quiz-generation-jobs`、`/api/v1/quiz-sessions`、`/api/v1/quiz-sessions/{session_id}/questions/{question_id}/answers` | 生成、作答、提示及只读结果是不同接口；答案不在普通题目投影中 |
+| 互动内容 | `/api/v1/interactive/resources`、`/api/v1/interactive/sessions/{session_id}/checkpoint`、`…/complete`、`…/viewed` | 版本固定、本人活动、保存回执；已看完与明确完成分别记录 |
+| 个人记忆 | `/api/v1/growth/personal-memory`、`/api/v1/growth/documents` | 自动条目和手写文档独立；更正、遗忘与版本冲突由后端处理 |
+| 管理配置 | `/api/v1/admin/ai/configuration`、`/api/v1/admin/interactive/resources` | 管理员权限；AI 配置写入检查 `base_revision` |
+
+四份仓库 OpenAPI 是导出模块按路径前缀筛选的子集，不是完整 API 清单。资源文件、模板动画、隐私导出/删除请求等路由还应查看 `backend/app/main.py` 注册的 router。运行中的完整 schema 为 `http://127.0.0.1:18081/openapi.json`；开发模式可打开 `/docs`，生产模式关闭该交互文档页。接口存在不代表常规 UI 已开放或外部服务已经可用。
+
+## OpenAPI 与前端类型同步
+
+先完成 `./k12 setup` 安装锁定依赖。从仓库根目录运行以下只读比较；输出在临时目录，不修改仓库生成文件、不启动应用 lifespan，也不连接数据库：
+
+```bash
+. ./scripts/load-runtime-env.sh
+export PYTHONPATH="$PWD:$PWD/backend${PYTHONPATH:+:$PYTHONPATH}"
+export APP_ENV=test GATEWAY_MODE=fixture
+k12_openapi_dir="$(mktemp -d)"
+trap 'rm -r -- "$k12_openapi_dir"' EXIT
+for spec in identity content learning admin; do
+  module="$spec"
+  if [ "$spec" = admin ]; then module=authoring; fi
+  uv run --project backend --locked python -m "app.modules.$module.openapi" "$k12_openapi_dir/$spec.json"
+  cmp "contracts/openapi.$spec.json" "$k12_openapi_dir/$spec.json" || exit 1
+  npx --prefix frontend openapi-typescript "$k12_openapi_dir/$spec.json" -o "$k12_openapi_dir/$spec.ts"
+  cmp "frontend/src/shared/types/generated/$spec.ts" "$k12_openapi_dir/$spec.ts" || exit 1
+done
+```
+
+`frontend/package.json` 的 `generate:identity` 仅生成 identity 类型，其余三个模块使用上面的同一生成器。正式修改接口时将输出写回对应 `contracts/openapi.*.json` 与 `frontend/src/shared/types/generated/*.ts`，随后运行 `./k12 check`；不要手工修补生成类型来掩盖不同步。

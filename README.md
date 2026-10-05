@@ -39,7 +39,9 @@ AI 通过 Knodo 接入小学、初中、高中教师、Designer 和内部记忆�
 
 ## 功能入口
 
-学生默认进入 `/workbench`，管理员进入 `/admin/resources`；未完成首次设置的学生先选择年级。
+公开产品介绍在 `/` 和 `/about`，“开始学习”进入 `/login`。介绍页内的阅读、对话、练习、编程和记忆界面为明确标注的本地演示，不调用教师或写入学习记录。
+登录使用真实会话与 CSRF 接口，支持密码显示、提交中和错误提示；暂不开放自助注册。
+登录成功后学生进入 `/workbench`，管理员进入 `/admin/resources`；未完成首次设置的学生先到 `/onboarding` 选择年级。旧 `/home` 跳转到 `/workbench`。
 一年级至高三映射小学低段、小学高段、初中、高中，四学段复用账号和业务体系。
 路由以 [frontend/src/main.tsx](frontend/src/main.tsx) 为准，API 注册以
 [backend/app/main.py](backend/app/main.py) 为准。
@@ -51,7 +53,7 @@ AI 通过 Knodo 接入小学、初中、高中教师、Designer 和内部记忆�
 | `/chapters/:chapterId`、`/books/:bookSlug`、`/picturebooks` | 教材、讲义、内置教材与预置绘本阅读，章节及选中文字朗读 |
 | `/conversations`、全局桌宠 | 自由聊天、页面上下文、历史会话、课程/本人错题/进度只读查询；消息内生成练习、作答、批改和追问 |
 | `/animations`、`/activities`、`/interactive/:resourceId` | HTML 讲解、实验、场景播放、检查点保存和恢复；自动已看完后可继续实验 |
-| `/practice` | 当前学段的小游戏与互动挑战，搜索和状态筛选 |
+| `/practice` | 小学展示 `GAME` 小游戏，初高中展示 `GAME` 与 `EXPERIMENT` 互动挑战；支持搜索和状态筛选 |
 | `/history`、`/practice/sessions/:quizId` | 个人题组、草稿续答、结果回顾与重练；历史按名称/状态/收藏筛选，目前读取最近 100 条，无分页 |
 | `/code` | 初中/高中各 6 道 Python 题，筛选、收藏、草稿、公开示例、可信判题与历史 |
 | `/growth` | 自动记忆、来源、更正、遗忘、整理开关；独立的手写 Markdown 和版本恢复 |
@@ -62,6 +64,7 @@ AI 通过 Knodo 接入小学、初中、高中教师、Designer 和内部记忆�
 未指定题数时桌宠先显示选择卡，全部批次校验成功后开放作答，重试只补未成功批次。
 旧章节课堂、章节练习和练习历史链接保留兼容跳转；
 `/admin/authoring?job=…` 保留历史任务查看，课程编排的新建和重新生成入口暂缓。
+接口字段与生成类型见[业务契约](contracts/README.md)；运行中的完整 API 文档在开发模式的 `http://127.0.0.1:18081/docs`，四份仓库 OpenAPI 是按模块导出的子集。
 
 ## 内容与能力边界
 
@@ -94,6 +97,8 @@ npm run build --prefix frontend
 python3 scripts/package-knodo.py verify
 QA_WEB_PORT=15175 QA_ISOLATED=1 npm run test:e2e:ui --prefix frontend
 ```
+
+单独运行后端 pytest 前加载私有配置并设置项目导入路径；pytest 只使用经过校验的隔离测试库，示例见[运行说明](docs/operations/LOCAL_DEV.md#测试与结果范围)。
 
 真实模型和 Docker 执行分别使用 `./scripts/knodo-live-test.sh`、`./scripts/runner-live-test.sh`；
 前提与结果范围见[运行说明](docs/operations/LOCAL_DEV.md)。共用测试库的检查必须串行。

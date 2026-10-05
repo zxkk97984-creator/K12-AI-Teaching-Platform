@@ -9,4 +9,4 @@
 3. 非 `is_test_fixture`，且许可不能为 `SYNTHETIC-FIXTURE`。
 
 `app.modules.content.importer.materialize_published` 只物化 `PUBLISHED` 修订，拒绝 `DRAFT/WITHDRAWN`；审核及夹具限制由内容模型与发布业务检查。不把历史任务编号或人工评审状态作为本地比赛展示的前置条件。
-2026-10-04 工作区中没有发布 JSON 快照；这不表示学生目录为空，也不证明所有开发库内容已经正式发布。更新后以实际数据库和文件为准。
+本目录是否有 JSON 快照不能用来判断学生目录是否为空，也不能证明开发库内容已经正式发布。检查时分别核对数据库可见性与物化文件，不沿用历史文件数量。
