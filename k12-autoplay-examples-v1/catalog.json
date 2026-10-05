@@ -15,9 +15,9 @@
     "cover": "assets/primary-lower-input-process-output-cover.svg",
     "summary": "按键进入设备，设备按明确规则处理，并显示对应的灯光结果。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -36,9 +36,9 @@
     "cover": "assets/primary-lower-sorting-by-rule-cover.svg",
     "summary": "同一组图形分别按形状、按颜色分类，观察规则如何改变分组。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -57,9 +57,9 @@
     "cover": "assets/primary-lower-robot-instructions-cover.svg",
     "summary": "机器人按箭头逐格移动，遇到障碍会停止，并用改正后的顺序到达终点。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -78,9 +78,9 @@
     "cover": "assets/primary-upper-pixels-build-picture-cover.svg",
     "summary": "同一份颜色矩阵逐步填色，并对比四乘四与八乘八网格的细节和单元数量。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -99,9 +99,9 @@
     "cover": "assets/primary-upper-cards-bubble-sort-cover.svg",
     "summary": "默认数组 [5, 2, 4, 1, 3] 由真实相邻比较和交换得到升序结果。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -120,9 +120,9 @@
     "cover": "assets/primary-upper-message-packets-cover.svg",
     "summary": "模拟一条短消息分块、沿连接节点到达、按编号重组的过程。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -141,9 +141,9 @@
     "cover": "assets/junior-linear-search-cover.svg",
     "summary": "真实检查目标 9 和不存在的目标 8，显示比较位置、代码步骤和停止条件。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -163,9 +163,9 @@
     "cover": "assets/junior-stack-and-queue-cover.svg",
     "summary": "用同样的 A、B、C 顺序真实展示栈顶与队首的取出次序和空栈边界。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -185,9 +185,9 @@
     "cover": "assets/junior-training-and-testing-cover.svg",
     "summary": "用训练点建立最近邻分类，再预测并揭示独立测试点的真实类别。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -207,9 +207,9 @@
     "cover": "assets/senior-shortest-path-cover.svg",
     "summary": "对六节点非负带权图实际执行 Dijkstra，得到 A 到 E 的路径成本 10，并检查不可达节点 F。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -229,9 +229,9 @@
     "cover": "assets/senior-gradient-descent-cover.svg",
     "summary": "按 x_next=x−α×2x 计算 f(x)=x² 的更新，并对照实际计算出的过大步长轨迹。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   },
   {
@@ -252,9 +252,9 @@
     "cover": "assets/senior-classification-metrics-cover.svg",
     "summary": "用八个合成编号样例分别计算 0.50 与 0.65 阈值下的混淆矩阵、准确率、精确率与召回率。",
     "verification": {
-      "files": "passed: generated; validated with project read_package/build_document",
-      "browser": "passed: Chrome 154; 470 checks across four viewport sizes",
-      "platform": "passed: real platform host on isolated PostgreSQL; playback, pause, refresh/resume and manual practice; synthetic TTS events, 2026-10-02"
+      "files": "generated",
+      "browser": "not yet checked",
+      "platform": "not verified"
     }
   }
 ]

@@ -1,4 +1,4 @@
-"""Validate the versioned T31 synthetic evaluation set without network calls."""
+"""Validate the versioned synthetic evaluation set without network calls."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def build_report(cases: list[dict], rubric: dict) -> dict:
         "rubric_dimensions": [item["id"] for item in rubric["dimensions"]],
         "automated_only": True,
         "human_review": "NOT_RUN",
-        "live_platform": "LIVE_T31_COMPLETED_SEPARATE_EVIDENCE",
+        "live_platform": "NOT_RUN_BY_THIS_COMMAND",
         "learning_effect_claim": "FORBIDDEN",
     }
 

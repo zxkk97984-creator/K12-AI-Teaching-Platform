@@ -1,6 +1,6 @@
 # CodeLab runner 运行与隔离边界
 
-更新日期：2026-10-04。文件名保留以兼容现有链接。runner 分为两个进程边界：
+更新日期：2026-10-05。文件名保留以兼容现有链接。runner 分为两个进程边界：
 
 1. `runner/host/runner.py` 通过 Docker CLI 启动学生执行容器；控制服务在 `runner/host/server.py`。它们是 API 外的宿主进程，FastAPI 不挂载 Docker socket，也不直接执行学生代码。
 2. `runner/container/worker.py` 位于固定 Python 3.12 基础镜像，每次接收一个用例并返回结构化观察；不包含可信参考解、完整隐藏用例、Knodo PAT、会话密钥或学生令牌。
@@ -37,4 +37,4 @@ Docker/镜像/控制服务不可用时明确返回平台错误，不降级为宿
 
 脚本重建镜像，要求会话密钥和受保护 `TEST_DATABASE_URL`，启用 `RUNNER_DOCKER_TESTS=1` 执行真实 Docker 用例。合成代码覆盖正常结果、语法/运行错误、超时、输出限制、网络与写入限制、未知请求字段、缺少 Docker/镜像以及精确清理。只能清理由本次项目/账号/租约标识确认的容器，不使用 `docker prune`。
 
-2026-10-04 本轮只读检查：API `/health/ready` 为 `runner=disabled`，18090 未就绪。本轮未启动 runner 或执行 live 测试；历史初高中和边界证据见[报告第 8 节](../competition/REPORT_DRAFT.md#8-验证结果与演示证据)。配置、测试模式和当次实际执行分别说明。
+当前运行状态由 `./k12 status`、API readiness 的 runner 字段和 runner `/health` 核对；真实执行结果以当次 live 测试日志为准。旧状态和边界记录已归档，不能从历史结果推断当前可用。

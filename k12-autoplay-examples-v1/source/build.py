@@ -491,10 +491,6 @@ def build():
         cover_path=ROOT/"assets"/(lesson["key"]+"-cover.svg")
         cover_path.write_text(cover,encoding="utf-8")
         verification={"files":"generated","browser":"not yet checked","platform":"not verified"}
-        verification_path=SOURCE/"verification.json"
-        if verification_path.exists():
-            old=json.loads(verification_path.read_text(encoding="utf-8"))
-            verification=old.get(lesson["key"],verification)
         catalog.append({"id":lesson["key"],"title":lesson["title"],"stage":lesson["stage"],"suggested_grades":lesson["grades"],"subject":lesson["subject"],"knowledge_points":lesson["knowledge_points"],"standalone_html":html_path.relative_to(ROOT).as_posix(),"package_zip":("packages/"+zip_name),"cover":"assets/"+cover_path.name,"summary":lesson["summary"],"verification":verification})
     (ROOT/"catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     preview=[]

@@ -16,13 +16,10 @@ frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 frontend/test-results/
-frontend/frontend/test-results/
 frontend/playwright-report/
 # Browser outputs from older scripts are local artifacts, not documentation.
 frontend/docs/
 docs/competition/screenshots/
-docs/acceptance/t30-evidence/
-docs/acceptance/t05-playwright-report.json
 /ui-html-export/
 *.tsbuildinfo
 frontend/vite.config.js
@@ -31,8 +28,6 @@ frontend/vite.config.d.ts
 # Local runtime data, uploads, databases, and generated evidence
 backend/storage/
 storage/
-docs/acceptance/T31-live-results.synthetic.json
-docs/acceptance/T31-review-packet.local.md
 platform/knodo/bundles/authoring/
 **/uploads/
 *.db
@@ -41,12 +36,10 @@ platform/knodo/bundles/authoring/
 *.dump
 *.bak
 *.log
-# Regenerate browser evidence when needed; do not commit stale UI snapshots.
-docs/acceptance/ui-reuse/*.png
 .DS_Store
 .snapshots/
 
-# Dynamic multi-agent coordination state; durable summaries live under docs/
+# Historical local coordination state is not part of the application.
 .herdr-control/
 # Local implementation plans and agent handoff records.
 /tasks/

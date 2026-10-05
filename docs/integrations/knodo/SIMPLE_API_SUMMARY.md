@@ -1,6 +1,6 @@
 # Knodo《常用 API》简要说明
 
-更新日期：2026-10-04。本页以当前 K12 HTTP 适配器为实现依据；[官方完整文档](https://knodo.vip/llms-full.txt)与[常用 API](https://knodo.vip/docs/api/simple-api)是平台参考入口，本轮未重新核验其全部内容。`source-snapshots` 和 wire 证据是历史调查，不是当前配置。
+更新日期：2026-10-05。本页以当前 K12 HTTP 适配器为实现依据；[官方完整文档](https://knodo.vip/llms-full.txt)与[常用 API](https://knodo.vip/docs/api/simple-api)是平台参考入口，本轮未重新核验其全部内容。旧网页快照和一次性 wire 证据已归档，运行格式以链接的源码为准。
 
 ## 1. 文档讲了什么
 
@@ -31,5 +31,6 @@ K12 使用服务端 PAT 调用 Knodo Bot Chat。本文说明实际请求包装�
 
 ## 5. 原生受控检索调查与当前实现
 
-当前运行的是 Knodo 提取、本地管理与受限召回，没有原生 observation/recall 适配器。2026-10-02 历史调查记有受控观察和空/降级检索；详细证据在仓库外，本轮未复核，不能据此宣称已实现多学生隔离或正向更正/遗忘闭环。
-2026-10-04 只读核验确认现行两个工作空间的 `memoryEnabled`、`memoryPluginEnabled` 均为 `false`；完整个人技能和插件内容仍待核实。后续原生接入需要正式契约、学生身份/scope 映射、来源与版本校验及失败回退。更多步骤见[接入指南](DEPLOYMENT_GUIDE.md)。
+当前运行的是 Knodo 提取、本地管理与受限召回，没有原生 observation/recall 适配器。
+后续原生接入需要正式契约、学生身份/scope 映射、来源与版本校验及失败回退。
+共享空间的记忆开关与插件需按当前配置核验，不以历史快照证明当前状态。步骤见[接入指南](DEPLOYMENT_GUIDE.md)。

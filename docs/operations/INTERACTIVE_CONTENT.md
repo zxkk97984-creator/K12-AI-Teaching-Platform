@@ -143,4 +143,4 @@ uv run --project backend --locked python -m app.scripts.import_learning_activiti
 
 本机升级内置课件可使用 `python -m app.scripts.import_learning_activities --upgrade-from <已备份的旧课件源目录>`，运行前加载本机配置与项目 Python 路径。升级仅接管匹配内置模板的资源，保留当前清单编辑和音频，并创建、启用新版本；自定义脚本或结构不兼容时跳过。旧锁定文档和进行中的活动继续使用原版本，重新开始才切换新版。
 
-浏览器回归继续运行 `./scripts/test-learning-browser.sh`，可附加 Playwright 参数筛选场景。场景覆盖以当前 `frontend/src/e2e` 为准，历史四学段、缩放、保存与退出记录见项目报告第 8 节；本轮未重新执行这些场景。测试音频是用于验证真实媒体事件的本地 WAV；fixture 问答不代表真实 Knodo 返回。截图与声音能力记录位于 `frontend/test-results/learning-content-browser/`。
+浏览器回归运行 `./scripts/test-learning-browser.sh`，可附加 Playwright 参数筛选场景。场景覆盖以当前 `frontend/src/e2e` 为准，结果以当次日志为准。测试音频为本地 WAV，媒体事件不代替真人听声；fixture 问答不代表真实 Knodo 返回。截图与报告写入 `frontend/test-results/learning-content-browser/`，旧记录已归档。

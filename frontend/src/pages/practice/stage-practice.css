@@ -89,18 +89,8 @@ body .app-shell[data-stage^="PRIMARY"] .history-record-actions :is(button,a) { m
 .practice-entry-toolbar { justify-content:flex-start; }
 .practice-entry-toolbar > a { margin-left:auto; }
 .practice-entry-toolbar select { width:128px; min-height:44px; padding:8px; font-size:15px; }
-.practice-entry-toolbar a,.practice-reading-link { display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--sl-text); }
+.practice-entry-toolbar a { display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:var(--sl-text); }
 .practice-section-toolbar h2 { margin:0;font-size:20px;line-height:1.4; }
-.practice-section-toolbar label { margin-left:auto;max-width:320px;flex:1;min-width:180px; }
-.practice-section-toolbar input { width:100%;min-height:44px; }
-.practice-course-catalog { display:grid;gap:12px;min-width:0; }
-.practice-chapter-picker { width:100%;min-width:0; }
-.practice-chapter-picker select { width:100%;min-height:44px;max-width:100%;text-overflow:ellipsis; }
-.practice-course-card .practice-card-actions { align-items:center; }
-@media(max-width:767px){.practice-entry-toolbar > a{margin-left:0}.practice-entry-toolbar select{width:116px}.practice-section-toolbar label{max-width:none}.practice-section-toolbar .practice-list-meta{margin-left:auto}}
+@media(max-width:767px){.practice-entry-toolbar > a{margin-left:0}.practice-entry-toolbar select{width:116px}.practice-section-toolbar .practice-list-meta{margin-left:auto}}
 
 .practice-catalog-body,.practice-challenge-catalog { display:grid;gap:12px;min-width:0;align-items:start; }
-@media(min-width:1000px){
-  .practice-catalog-body.has-challenges { grid-template-columns:minmax(280px,320px) minmax(0,1fr);gap:16px; }
-  .practice-catalog-body.has-challenges .practice-course-catalog .practice-card-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); }
-}
