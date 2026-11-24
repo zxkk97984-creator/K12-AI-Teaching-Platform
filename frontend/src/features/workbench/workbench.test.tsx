@@ -11,6 +11,7 @@ import type { NextStepDTO } from "../learning-next/types";
 import { WorkbenchShell } from "./WorkbenchShell";
 import { WorkbenchPage } from "../../pages/workbench/WorkbenchPage";
 import type { MeResponse, Stage } from "../identity/types";
+import { AccountProvider } from "../identity/AccountContext";
 
 vi.mock("../identity/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../identity/api")>();
@@ -55,6 +56,17 @@ function renderHome(me = studentMe()) {
 }
 
 describe("new student home", () => {
+  it("reuses the shell account and responds to its stage updates without another profile request", async () => {
+    const view = render(<MemoryRouter><AccountProvider me={studentMe()}><WorkbenchPage /></AccountProvider></MemoryRouter>);
+    await screen.findByRole("heading", { name: "学习首页" });
+    expect(getMe).not.toHaveBeenCalled();
+    const next = studentMe("PRIMARY_LOWER");
+    vi.mocked(getStudentContent).mockResolvedValue({ stage: "PRIMARY_LOWER", picturebooks: [], guided_animation: null });
+    vi.mocked(listInteractive).mockResolvedValue({ stage: "PRIMARY_LOWER", items: [] });
+    view.rerender(<MemoryRouter><AccountProvider me={next}><WorkbenchPage /></AccountProvider></MemoryRouter>);
+    await screen.findByRole("heading", { name: "读一读，发现新世界" });
+    expect(getMe).not.toHaveBeenCalled();
+  });
   it("uses its own layout and honest empty state", async () => {
     renderHome();
     expect(await screen.findByRole("heading", { name: "学习首页" })).toBeTruthy();

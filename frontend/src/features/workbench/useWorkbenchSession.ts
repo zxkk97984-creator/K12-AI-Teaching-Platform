@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, getMe } from "../identity/api";
 import type { MeResponse } from "../identity/types";
+import { useAccount } from "../identity/AccountContext";
 
 export type WorkbenchSession =
   | { kind: "loading" }
@@ -13,10 +14,12 @@ export type WorkbenchSession =
  * failures become a visible error state with the real message and request id.
  */
 export function useWorkbenchSession(): { state: WorkbenchSession; reload: () => void } {
+  const account = useAccount();
   const [state, setState] = useState<WorkbenchSession>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (account) return;
     let active = true;
     setState({ kind: "loading" });
     getMe()
@@ -44,8 +47,8 @@ export function useWorkbenchSession(): { state: WorkbenchSession; reload: () => 
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, account]);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
-  return { state, reload };
+  return { state: account ? { kind: "ready", me: account } : state, reload };
 }

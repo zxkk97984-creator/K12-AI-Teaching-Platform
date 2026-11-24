@@ -114,13 +114,13 @@ export async function logout(): Promise<void> {
   window.dispatchEvent(new Event("identity:signed-out"));
 }
 
-export async function getMe(): Promise<MeResponse> {
+export async function getMe(options: { optional?: boolean } = {}): Promise<MeResponse> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 10_000);
   try {
     const me = await request<MeResponse | null>("/api/v1/me", {
       signal: controller.signal,
-    });
+    }, { authenticated: !options.optional });
     if (!me || typeof me.user?.id !== "string" || me.user.id.length === 0) {
       throw new ApiError(
         502,

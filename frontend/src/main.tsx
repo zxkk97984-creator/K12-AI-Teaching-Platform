@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { pages } from "./app/routing/pages";
 const {
@@ -10,12 +10,14 @@ const {
 } = pages;
 import "./styles.css";
 import { createBrowserRouter, Navigate, RouterProvider, useLocation } from "react-router-dom";
-import { AppLayout } from "./app/layout/AppLayout";
+import { createLazyPage } from "./app/routing/lazyPage";
 import { NavigationBridge } from "./app/layout/NavigationBridge";
 import "./app/layout/design-system.css";
 import "./app/layout/k12-redesign.css";
 import "./app/layout/student-pages.css";
 import { navigate } from "./features/identity/session";
+const AppLayout = createLazyPage(() => import("./app/layout/AppLayout").then(m => ({ default: m.AppLayout })), "学习空间").Page;
+const PublicCompanion = lazy(() => import("./features/companion/components/PublicCompanion").then(m => ({ default: m.PublicCompanion })));
 
 function Page() {
   const { pathname: path, search } = useLocation();
@@ -81,6 +83,7 @@ function App() {
       ) : (
         <AppLayout>{page}</AppLayout>
       )}
+      {location.pathname === "/" || location.pathname === "/about" ? <Suspense fallback={null}><PublicCompanion /></Suspense> : null}
     </>
   );
 }

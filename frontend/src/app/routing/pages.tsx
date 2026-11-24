@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useAccount } from "../../features/identity/AccountContext";
 import type { Stage } from "../../features/identity/types";
 import { createLazyPage, scheduleIdlePreloads } from "./lazyPage";
+import { LoginPage } from "../../pages/login/LoginPage";
 
 const preparedStages = new Set<Stage>();
 function IdleStagePreload() {
@@ -27,7 +28,6 @@ function IdleStagePreload() {
 }
 
 const home = createLazyPage(() => import("../../pages/Home").then(m => ({ default: m.Home })), "服务状态");
-const login = createLazyPage(() => import("../../pages/login/LoginPage").then(m => ({ default: m.LoginPage })), "登录");
 const welcome = createLazyPage(() => import("../../pages/welcome/WelcomePage").then(m => ({ default: m.WelcomePage })), "产品介绍");
 const onboarding = createLazyPage(() => import("../../pages/onboarding/OnboardingPage").then(m => ({ default: m.OnboardingPage })), "学习档案");
 const settings = createLazyPage(() => import("../../pages/settings/SettingsPage").then(m => ({ default: m.SettingsPage })), "学习设置", IdleStagePreload);
@@ -57,7 +57,7 @@ const code = createLazyPage(() => import("../../pages/code/CodeLabPage").then(m 
 const book = createLazyPage(() => import("../../features/books/BookReaderPage").then(m => ({ default: m.BookReaderPage })), "教材", IdleStagePreload);
 
 export const pages = {
-  Home: home.Page, WelcomePage: welcome.Page, LoginPage: login.Page, OnboardingPage: onboarding.Page, SettingsPage: settings.Page,
+  Home: home.Page, WelcomePage: welcome.Page, LoginPage, OnboardingPage: onboarding.Page, SettingsPage: settings.Page,
   WorkbenchPage: workbench.Page, CourseListPage: courses.Page, CourseDetailPage: courseDetail.Page,
   ChapterReaderPage: chapter.Page, ConversationRoutePage: conversation.Page, LessonPage: lesson.Page,
   StagePracticePage: practice.Page, HistoryPage: history.Page, GrowthPage: growth.Page, NextStepPage: next.Page,

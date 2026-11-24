@@ -15,17 +15,18 @@ import { useCompanionPet } from "../hooks/useCompanionPet";
 import type { CompanionPageContext } from "../openCompanion";
 import { useLearningTeacher } from "../LearningTeacherContext";
 import { useStudentVisualTheme } from "../../../app/layout/studentVisualTheme";
+import { navigate } from "../../identity/session";
 
 // The dock and its state stay mounted. Load the conversation renderer only
 // when its panel is actually opened, sharing the existing provider/controller.
 const ConversationContent = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationContent })), "对话").Page;
 const ConversationCompactOptions = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationCompactOptions })), "对话设置").Page;
 
-export function Companion({ userId }: { userId: string }) {
+export function Companion({ userId, guest = false }: { userId: string; guest?: boolean }) {
   const visualTheme = useStudentVisualTheme();
   const [pet, selectPet] = useCompanionPet(userId);
   const [open, setOpen] = useState(false);
-  const [displayMode, setDisplayMode] = useCompanionDisplayMode(userId);
+  const [displayMode, setDisplayMode] = useCompanionDisplayMode(userId, guest ? "full" : "compact");
   const location = useLocation();
   const [narrowViewport, setNarrowViewport] = useState(() => window.innerWidth <= 640);
   useEffect(() => {
@@ -43,7 +44,8 @@ export function Companion({ userId }: { userId: string }) {
   const previousPath = useRef(location.pathname);
   const codeSurface = location.pathname === "/code";
   const interactiveSurface = location.pathname.startsWith("/interactive/");
-  const headerSurface = !interactiveSurface && !codeSurface;
+  const publicSurface = location.pathname === "/" || location.pathname === "/about";
+  const headerSurface = !interactiveSurface && !codeSurface && !publicSurface;
   const compactAtHeader = minimized && headerSurface;
   const learningTeacher = useLearningTeacher();
   const [learningContext, setLearningContext] = useState("");
@@ -53,7 +55,7 @@ export function Companion({ userId }: { userId: string }) {
   const { rect } = panelPosition;
   const panelPointerEvents = { onPointerMove: panelPosition.pointerMove, onPointerUp: panelPosition.pointerEnd, onPointerCancel: panelPosition.pointerEnd, onLostPointerCapture: panelPosition.pointerEnd };
   const { controller, run, sending, draft, error } = useConversation();
-  useEffect(() => { void controller.initialize(); }, [controller]);
+  useEffect(() => { if (!guest) void controller.initialize(); }, [controller, guest]);
   const chapterId = location.pathname.startsWith("/chapters/")
     ? location.pathname.split("/")[2]
     : undefined;
@@ -61,10 +63,11 @@ export function Companion({ userId }: { userId: string }) {
     ? new URLSearchParams(location.search).get("session")
     : null;
   useEffect(() => {
-    if (sessionId) void controller.select(sessionId);
-  }, [sessionId, controller]);
+    if (sessionId && !guest) void controller.select(sessionId);
+  }, [sessionId, controller, guest]);
   useEffect(() => {
     const show = (event: Event) => {
+      if (guest) { navigate("/login"); return; }
       const context = (event as CustomEvent<CompanionPageContext>).detail;
       if (location.pathname.startsWith("/interactive/")) {
         setLearningContext(learningTeacher.beforeOpen(context?.interactive_prompt_id ?? undefined) ?? "");
@@ -111,7 +114,7 @@ export function Companion({ userId }: { userId: string }) {
     };
     window.addEventListener("companion:open", show);
     return () => window.removeEventListener("companion:open", show);
-  }, [controller, learningTeacher, location.pathname]);
+  }, [controller, learningTeacher, location.pathname, guest]);
   useEffect(() => {
     learningTeacher.setVisible(open && interactiveSurface);
     return () => learningTeacher.setVisible(false);
@@ -197,9 +200,9 @@ export function Companion({ userId }: { userId: string }) {
         <button
           ref={dock}
           className="companion-toggle"
-          aria-label={`打开${pet.displayName}学习助手`}
-          aria-expanded={open}
-          aria-controls="companion-panel"
+          aria-label={guest ? `登录后与${pet.displayName}聊天` : `打开${pet.displayName}学习助手`}
+          aria-expanded={guest ? undefined : open}
+          aria-controls={guest ? undefined : "companion-panel"}
           onPointerDown={position.pointerDown}
           onPointerMove={position.pointerMove}
           onPointerUp={position.pointerUp}
@@ -207,6 +210,7 @@ export function Companion({ userId }: { userId: string }) {
           onKeyDown={position.keyDown}
           onClick={() => {
             if (!position.wasDragged()) {
+              if (guest) { navigate("/login"); return; }
               if (interactiveSurface && !open) setLearningContext(learningTeacher.beforeOpen() ?? "");
               if (open) setOptionsOpen(false);
               setOpen((v) => !v);

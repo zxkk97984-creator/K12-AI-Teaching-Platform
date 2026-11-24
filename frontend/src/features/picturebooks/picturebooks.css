@@ -23,3 +23,21 @@
 .picturebook-ask { margin-top:12px; align-self:flex-start; background:transparent; color:var(--sl-primary,#25272a); text-decoration:underline; }
 @media(max-width:720px){ .picturebook-page{padding:16px 0 90px}.picturebook-grid,.picturebook-reader{grid-template-columns:1fr}.picturebook-reader img{max-height:320px}.picturebook-reader article{min-height:300px}.picturebook-actions{flex-wrap:wrap} }
 @media(max-width:420px){ .picturebook-card{grid-template-columns:100px minmax(0,1fr);gap:12px;padding:12px}.picturebook-card img{width:100px;height:140px}.picturebook-card h2{font-size:20px} }
+
+/* Reading aids stay close to the story on both desktop and mobile. */
+.picturebook-reader { gap:clamp(20px,3vw,40px); }
+.picturebook-reader article { min-width:0; padding:clamp(20px,3vw,36px); box-shadow:0 6px 24px rgb(30 65 95 / 4%); }
+.picturebook-reader-topline { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.picturebook-reading-label { color:var(--student-muted,#575b60); font-size:13px; }
+.picturebook-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:20px; padding-bottom:20px; border-bottom:1px solid var(--student-line,#e2e2df); }
+.picturebook-tools button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; }
+.picturebook-pinyin-toggle[aria-pressed="true"] { border-color:var(--sl-primary,#2468ae); color:var(--sl-primary,#2468ae); background:var(--student-bg,#eef6ff); }
+.picturebook-pinyin-toggle > span { font-size:14px; border:1px solid currentColor; border-radius:4px; padding:0 3px; }
+.picturebook-voice-notice { color:var(--student-muted,#575b60); font-size:14px; line-height:1.6; }
+.picturebook-voice-notice:not(:empty) { margin-top:12px; }
+.picturebook-reader .picturebook-story-text { margin:16px 0 24px; font-size:clamp(20px,1.8vw,23px); line-height:2; overflow-wrap:anywhere; }
+.picturebook-pinyin { line-height:2.8; }
+.picturebook-pinyin ruby { ruby-align:center; margin-inline:0.1em; }
+.picturebook-pinyin rt { font-family:Arial,"PingFang SC",sans-serif; font-size:0.52em; font-weight:400; color:var(--student-muted,#575b60); letter-spacing:0.02em; }
+.picturebook-reader h2 .picturebook-pinyin { line-height:2.2; }
+.picturebook-tools button:focus-visible { outline:3px solid var(--sl-primary,#2468ae); outline-offset:3px; }

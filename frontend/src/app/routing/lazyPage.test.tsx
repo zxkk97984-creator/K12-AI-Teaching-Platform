@@ -6,6 +6,25 @@ import { createLazyPage, scheduleIdlePreloads } from "./lazyPage";
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("page loading", () => {
+  it("renders an already visited page immediately on return without suspending again", async () => {
+    const loader = vi.fn().mockResolvedValue({ default: () => <p>已下载的页面</p> });
+    const { Page } = createLazyPage(loader, "页面");
+    const first = render(<Page />);
+    await screen.findByText("已下载的页面");
+    first.unmount();
+    render(<Page />);
+    expect(screen.getByText("已下载的页面")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(loader).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders a preloaded page synchronously on its first visit", async () => {
+    const { Page, preload } = createLazyPage(async () => ({ default: () => <p>预载完成</p> }), "页面");
+    await preload();
+    render(<Page />);
+    expect(screen.getByText("预载完成")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
   it("retries a recoverable load failure and keeps the outer owner mounted", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     let reject!: (error: Error) => void;

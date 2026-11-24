@@ -6,17 +6,25 @@ import { useLearningPageContext } from "../companion/useLearningPageContext";
 import { openCompanion } from "../companion/openCompanion";
 import { getPicturebookProgress, getStudentContent, savePicturebookProgress, type StudentContent } from "../study/api";
 import { useAccount } from "../identity/AccountContext";
+import { useNarration } from "../interactive/useNarration";
+import { PinyinText } from "./PinyinText";
 import "./picturebooks.css";
 
 export function PicturebookPage() {
   const { storyId } = useParams();
   const account = useAccount();
   const stage = account?.profile?.stage;
+  const [pinyinOverride, setPinyinOverride] = useState<boolean | null>(null);
+  const showPinyin = pinyinOverride ?? stage === "PRIMARY_LOWER";
+  const voice = useNarration(() => "");
+  const stopNarration = voice.stop;
   const scope = libraryScope();
   const admin = account?.user.role === "admin";
   const [content, setContent] = useState<StudentContent | null>(null);
   const [contentError, setContentError] = useState("");
   const [page, setPage] = useState(0);
+  useEffect(() => { stopNarration(); return stopNarration; }, [storyId, page, stopNarration]);
+  useEffect(() => { setPinyinOverride(null); }, [account?.user.id, stage]);
   const [loading, setLoading] = useState(Boolean(storyId));
   const [saving, setSaving] = useState(false);
   const [progressError, setProgressError] = useState<string | null>(null);
@@ -54,6 +62,7 @@ export function PicturebookPage() {
 
   const move = async (next: number) => {
     if (!book || saving) return;
+    stopNarration();
     if (admin) { setPage(next); window.requestAnimationFrame(() => pageHeading.current?.focus()); return; }
     setSaving(true);
     setProgressError(null);
@@ -94,12 +103,25 @@ export function PicturebookPage() {
     <header className="picturebook-heading"><a href={scope ? libraryReturn() : "/picturebooks"}>← 返回{scope ? "教学资料" : "绘本书库"}</a><p className="eyebrow">阅读示例 · {book.topic}</p><h1>{book.title}</h1><p>{book.subtitle}</p></header>
     <div className="picturebook-reader">
       <figure><img src={book.image} alt={`${book.title}经典插图`} /><figcaption>插图：Milo Winter，《The Æsop for Children》（1919）</figcaption></figure>
-      <article aria-label="故事正文">{loading ? <p role="status">正在读取上次的阅读位置…</p> : null}<span className="picturebook-counter">第 {page + 1} 段 / 共 {book.pages.length} 段</span><h2 ref={pageHeading} tabIndex={-1}>{book.pages[page].title}</h2><p>{book.pages[page].text}</p>
+      <article aria-label="故事正文">
+        {loading ? <p role="status">正在读取上次的阅读位置…</p> : null}
+        <div className="picturebook-reader-topline"><span className="picturebook-counter">第 {page + 1} 段 / 共 {book.pages.length} 段</span><span className="picturebook-reading-label">听一听 · 读一读</span></div>
+        <div className="picturebook-tools" role="group" aria-label="阅读辅助">
+          <button type="button" disabled={loading || saving || voice.status === "loading" || !voice.outputEnabled} onClick={() => {
+            if (voice.status === "speaking") voice.pause();
+            else if (voice.status === "paused") voice.resume();
+            else void voice.play({ id: `picturebook-${book.id}-${page}`, scene_id: book.id, text: `${book.pages[page].title}。${book.pages[page].text}`, audio: null, trigger: "MANUAL" });
+          }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m11 5-5 4H3v6h3l5 4V5Zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" /></svg>{voice.status === "loading" ? "准备语音…" : voice.status === "speaking" ? "暂停朗读" : voice.status === "paused" ? "重新朗读本段" : "朗读本段"}</button>
+          {["loading", "speaking", "paused"].includes(voice.status) && <button type="button" className="secondary" onClick={stopNarration}>停止</button>}
+          <button type="button" className="secondary picturebook-pinyin-toggle" aria-pressed={showPinyin} onClick={() => setPinyinOverride(!showPinyin)}><span aria-hidden="true">拼</span>{showPinyin ? "隐藏拼音" : "显示拼音"}</button>
+        </div>
+        <span className="picturebook-voice-notice" role="status">{!voice.outputEnabled ? <>语音输出已关闭，可前往<a href="/settings">学习设置</a>开启。</> : voice.notice || (voice.status === "error" ? "朗读未成功，请重试。" : voice.status === "unavailable" ? voice.voiceNotice : "")}</span>
+        <h2 ref={pageHeading} tabIndex={-1}><PinyinText text={book.pages[page].title} enabled={showPinyin} /></h2>
+        <p className="picturebook-story-text"><PinyinText text={book.pages[page].text} enabled={showPinyin} /></p>
         {progressError && <p className="picturebook-progress-error" role="alert">{progressError}</p>}
         <div className="picturebook-actions"><button type="button" className="secondary" disabled={loading || saving || page === 0} onClick={() => void move(page - 1)}>上一段</button><button type="button" disabled={loading || saving} onClick={() => page < book.pages.length - 1 ? void move(page + 1) : ask()}>{page < book.pages.length - 1 ? saving ? "正在保存…" : "下一段" : "读完了，问问老师"}</button></div>
         <button type="button" className="picturebook-ask" onClick={ask}>和老师聊这个故事</button>
       </article>
     </div>
-    <p className="picturebook-source">中文故事为简短独立改写；这是示例内容，{admin ? "管理员阅读不写入学生进度。" : "阅读位置保存在当前账号。"}插图见 <a href="https://www.gutenberg.org/files/19994/19994-h/19994-h.htm" target="_blank" rel="noreferrer">Project Gutenberg 原书</a>。</p>
   </main>;
 }

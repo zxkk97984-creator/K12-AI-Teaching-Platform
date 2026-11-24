@@ -18,11 +18,15 @@ export function createLazyPage<PageComponent extends ComponentType<any>>(
   AfterRender?: ComponentType,
 ) {
   let pending: ReturnType<typeof loader> | undefined;
+  let resolved: PageComponent | undefined;
   let reloadRequired = false;
   function load() {
     // Idle preloads and navigation share one attempt. A failed preload must not
     // poison later navigation or an explicit retry.
-    pending ??= loader().catch((error: unknown) => {
+    pending ??= loader().then((module) => {
+      resolved = module.default;
+      return module;
+    }).catch((error: unknown) => {
       pending = undefined;
       // Browsers cache failed module graphs. Retrying the same import URL in
       // this document still rejects, even when the network has recovered.
@@ -32,7 +36,9 @@ export function createLazyPage<PageComponent extends ComponentType<any>>(
     return pending;
   }
   function LazyPage(props: ComponentProps<PageComponent>) {
-    const [Content, setContent] = useState(() => lazy(load));
+    // A visited/preloaded route can render synchronously. Creating a new lazy
+    // wrapper for an already resolved import needlessly suspends on every visit.
+    const [Content, setContent] = useState(() => resolved ?? lazy(load));
     const [attempt, setAttempt] = useState(0);
     return <PageBoundary key={attempt} label={label} retry={(error) => {
       if (reloadRequired || (error instanceof Error && /dynamically imported module|module script|preload CSS/i.test(error.message))) { window.location.reload(); return; }
