@@ -228,7 +228,13 @@ def _library_chapters(rows, viewer: ViewerScope) -> list[ChapterSummaryDTO]:
     return result
 
 
-async def visible_chapters(db: AsyncSession, viewer: ViewerScope) -> list[ChapterSummaryDTO]:
+async def visible_chapters(
+    db: AsyncSession,
+    viewer: ViewerScope,
+    *,
+    course_id: uuid.UUID | None = None,
+    order_index: int | None = None,
+) -> list[ChapterSummaryDTO]:
     condition = visibility_conditions(viewer)
     if condition is None:
         return []
@@ -238,7 +244,11 @@ async def visible_chapters(db: AsyncSession, viewer: ViewerScope) -> list[Chapte
         .join(Course, Course.id == Chapter.course_id)
         .join(Release, Release.id == ChapterRevision.release_id)
         .join(ChapterReviewState, ChapterReviewState.revision_id == ChapterRevision.id)
-        .where(condition)
+        .where(
+            condition,
+            *([Chapter.course_id == course_id] if course_id is not None else []),
+            *([Chapter.order_index == order_index] if order_index is not None else []),
+        )
         .distinct(ChapterRevision.chapter_id)
         .order_by(ChapterRevision.chapter_id, ChapterRevision.revision.desc())
     )
@@ -280,9 +290,7 @@ async def visible_courses(db: AsyncSession, viewer: ViewerScope) -> list[CourseS
 async def visible_course(
     db: AsyncSession, *, course_id: uuid.UUID, viewer: ViewerScope
 ) -> CourseSummaryDTO | None:
-    chapters = [
-        chapter for chapter in await visible_chapters(db, viewer) if chapter.course_id == course_id
-    ]
+    chapters = await visible_chapters(db, viewer, course_id=course_id)
     if not chapters:
         return None
     course = await db.scalar(select(Course).where(Course.id == course_id))
@@ -345,9 +353,7 @@ def valid_locator(body: list[dict], *, section_key: str | None, block_id: str | 
 async def _chapter_navigation(
     db: AsyncSession, *, chapter: Chapter, viewer: ViewerScope
 ) -> ChapterNavigationDTO:
-    siblings = [
-        item for item in await visible_chapters(db, viewer) if item.course_id == chapter.course_id
-    ]
+    siblings = await visible_chapters(db, viewer, course_id=chapter.course_id)
     siblings.sort(key=lambda item: (item.order_index, item.chapter_slug))
     index = next(
         (position for position, item in enumerate(siblings) if item.chapter_id == chapter.id),
@@ -424,7 +430,9 @@ async def visible_chapter_detail(
         shared = next(
             (
                 item
-                for item in await visible_chapters(db, viewer)
+                for item in await visible_chapters(
+                    db, viewer, course_id=course.id, order_index=chapter.order_index
+                )
                 if item.course_id == course.id and item.order_index == chapter.order_index
             ),
             None,

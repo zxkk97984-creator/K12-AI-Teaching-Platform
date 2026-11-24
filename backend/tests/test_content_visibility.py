@@ -14,6 +14,7 @@ from app.modules.content.service import (
     record_review,
     visible_chapter_detail,
     visible_chapters,
+    visible_course,
     withdraw_revision,
 )
 from app.modules.identity.models import Stage
@@ -33,6 +34,40 @@ def _dev(stage: Stage, grade: int | None = None) -> ViewerScope:
 
 def _formal(stage: Stage, grade: int | None = None) -> ViewerScope:
     return ViewerScope(stage=stage, grade=grade, profile=ContentProfile.FORMAL)
+
+
+@pytest.mark.asyncio
+async def test_library_detail_queries_only_the_requested_course_and_position(content_session):
+    from sqlalchemy import event
+
+    await import_package(content_session, load_package(FIXTURE_PACKAGE), dry_run=False)
+    viewer = ViewerScope(
+        stage=Stage.JUNIOR, profile=ContentProfile.DEVELOPMENT, access_scope="library"
+    )
+    chapters = await visible_chapters(content_session, viewer)
+    chapter = chapters[0]
+    statements = []
+
+    def record_query(connection, cursor, statement, parameters, context, executemany):
+        if "DISTINCT ON" in statement and "content_chapter_revisions" in statement:
+            statements.append(statement)
+
+    engine = content_session.bind.sync_engine
+    event.listen(engine, "before_cursor_execute", record_query)
+    try:
+        course = await visible_course(content_session, course_id=chapter.course_id, viewer=viewer)
+        assert course is not None
+        detail = await visible_chapter_detail(
+            content_session, chapter_id=chapter.chapter_id, viewer=viewer
+        )
+        assert detail is not None
+        assert detail.available_stages == chapter.available_stages
+        assert detail.variants == chapter.variants
+    finally:
+        event.remove(engine, "before_cursor_execute", record_query)
+    assert len(statements) == 3
+    assert all("content_chapters.course_id =" in query.split("WHERE", 1)[1] for query in statements)
+    assert "content_chapters.order_index =" in statements[1].split("WHERE", 1)[1]
 
 
 @pytest.mark.asyncio

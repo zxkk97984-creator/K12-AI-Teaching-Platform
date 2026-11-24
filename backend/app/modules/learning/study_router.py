@@ -1042,11 +1042,12 @@ async def _reading_history_rows(
         )
         if event_revision is None:
             continue
-        historical_detail = await visible_chapter_detail(
-            db,
-            chapter_id=event.chapter_id,
-            viewer=viewer,
-            revision=event_revision,
+        historical_detail = (
+            detail
+            if event.revision_id == detail.revision_id
+            else await visible_chapter_detail(
+                db, chapter_id=event.chapter_id, viewer=viewer, revision=event_revision
+            )
         )
         route_revision = event_revision if historical_detail is not None else detail.revision
         route = f"/chapters/{event.chapter_id}?revision={route_revision}"
@@ -1088,15 +1089,21 @@ async def _open_history_rows(
         )
     )
     output: list[HistoryItemDTO] = []
+    # Repeated visits share visibility only within this owner's current request.
+    # Keep every history event, while resolving each target once.
+    targets: dict[tuple[str, str], dict[str, Any] | None] = {}
     for event in events:
-        target = await _resolve_visible_target(
-            db,
-            viewer=viewer,
-            kind=event.target_kind,  # type: ignore[arg-type]
-            target_id=event.target_id,
-            settings=settings,
-            require_file=False,
-        )
+        key = (event.target_kind, event.target_id)
+        if key not in targets:
+            targets[key] = await _resolve_visible_target(
+                db,
+                viewer=viewer,
+                kind=event.target_kind,  # type: ignore[arg-type]
+                target_id=event.target_id,
+                settings=settings,
+                require_file=False,
+            )
+        target = dict(targets[key]) if targets[key] else None
         if target and viewer.access_scope == "library":
             target["route"] += "?scope=library"
         output.append(

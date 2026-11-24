@@ -10,6 +10,43 @@ from tests.teaching_helpers import create_app_client, csrf_headers, login, teach
 
 
 @pytest.mark.asyncio
+async def test_repeated_open_history_resolves_visibility_once_per_target_and_request(monkeypatch):
+    import uuid
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from app.modules.learning import study_router
+
+    events = [
+        SimpleNamespace(
+            target_kind="COURSE",
+            target_id="course-one",
+            target_title="课程",
+            target_version=None,
+            created_at=datetime.now(UTC),
+        )
+        for _ in range(3)
+    ]
+    db = SimpleNamespace(scalars=AsyncMock(return_value=events))
+    resolve = AsyncMock(return_value={"title": "课程", "route": "/courses/course-one"})
+    monkeypatch.setattr(study_router, "_resolve_visible_target", resolve)
+    kwargs = {
+        "owner_user_id": uuid.uuid4(),
+        "viewer": SimpleNamespace(access_scope="library"),
+        "settings": None,
+    }
+    rows = await study_router._open_history_rows(db, **kwargs)
+    assert len(rows) == 3
+    assert all(row.route == "/courses/course-one?scope=library" for row in rows)
+    assert resolve.await_count == 1
+    resolve.return_value = None
+    hidden = await study_router._open_history_rows(db, **kwargs)
+    assert resolve.await_count == 2
+    assert all(not row.available for row in hidden)
+
+
+@pytest.mark.asyncio
 async def test_catalogue_and_bookshelf_are_owner_scoped(content_session, test_settings):
     await import_package(content_session, load_package(FIXTURE_PACKAGE), dry_run=False)
     user = await create_synthetic_user(
