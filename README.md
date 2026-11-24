@@ -3,6 +3,7 @@
 面向比赛展示的 AI 教学作品，串联课程阅读、自由对话、互动讲解、练习、在线编程和学习记录。
 后端为 FastAPI / Python 3.12 / PostgreSQL 16，前端为 React 19 / TypeScript 5 / Vite 7。
 AI 通过 Knodo 接入小学、初中、高中教师、Designer 和内部记忆整理助手。
+本地 DeepSeek Harness Agent 的重构设计见 [Agent 架构与迁移方案](docs/agent-architecture/README.md)。
 精确依赖版本以 `backend/uv.lock` 和 `frontend/package-lock.json` 为准。
 
 本文于 2026-10-05 按当前源码核对。功能说明不代表本机服务或远端模型已经逐项通过验收。
@@ -114,10 +115,12 @@ QA_WEB_PORT=15175 QA_ISOLATED=1 npm run test:e2e:ui --prefix frontend
 | `contracts` | 业务 Schema、示例与 OpenAPI |
 | `curriculum` | 来源、课程版本、视频、互动内容与编程题 |
 | `platform/knodo` | 教师、Designer、记忆助手的提示词、Skill/Plugin 与打包源 |
+| `docs/agent-architecture` | 现有 AI 链路、DSH 本地 Agent 设计、接口契约和迁移验收路线 |
 | `runner`、`scripts` | 沙箱执行与开发工具 |
 | `evals` | 合成教学用例、评分维度与离线结构检查，不调用模型 |
 
 [开发指引](AGENTS.md) · [运行说明](docs/operations/LOCAL_DEV.md) ·
 [互动内容](docs/operations/INTERACTIVE_CONTENT.md) · [浏览器回归](docs/acceptance/ui-reuse/README.md) ·
 [Knodo 接入](docs/integrations/knodo/DEPLOYMENT_GUIDE.md) ·
+[Agent 架构](docs/agent-architecture/README.md) ·
 [演示脚本](docs/competition/DEMO_SCRIPT.md) · [参赛报告](docs/competition/REPORT_DRAFT.md)
