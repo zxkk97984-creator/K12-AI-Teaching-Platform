@@ -76,7 +76,9 @@ async def test_knodo_teaching_stream_extracts_only_markdown_from_json(
     assert sent["workspaceId"] == "workspace-test"
     assert sent.get("conversationId") == remote_conversation_id
     assert outcome.error is None
-    assert outcome.payload == semantic
+    # The adapter binds missing correlation fields without changing the prose
+    # or the streamed snapshots; complete schema checks remain in the gateway.
+    assert outcome.payload == {**semantic, "request_id": "synthetic"}
     assert drafts[-1] == semantic["message_markdown"]
     assert all("private-source-marker" not in draft for draft in drafts)
     assert all("schema_version" not in draft for draft in drafts)

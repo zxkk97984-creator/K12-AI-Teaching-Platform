@@ -383,6 +383,61 @@ async def test_gateway_failure_preserves_metadata_needed_to_avoid_orphaned_conve
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("wrapped", [False, True])
+async def test_greeting_omitted_correlation_fields_are_bound_to_the_current_request(wrapped):
+    request = example("teaching-request")
+    response = example("teaching-response")
+    for key in ("request_id", "lesson_session_id", "base_revision", "curriculum_revision"):
+        response.pop(key)
+    response["message_markdown"] = "你好！今天想一起学什么？"
+    payload = (
+        {"schema_version": "k12.teaching.turn.v1", "kind": "final", "response": response}
+        if wrapped
+        else response
+    )
+    value, transport = mapper(BackendOutcome(payload=completion(payload), upstream_calls=1))
+    outcome = await value.invoke(Operation.TEACH_TURN, request)
+    assert outcome.error is None
+    assert default_registry().validate_response(Operation.TEACH_TURN, outcome.payload) == []
+    final = outcome.payload["response"] if wrapped else outcome.payload
+    assert final["message_markdown"] == response["message_markdown"]
+    for key in ("request_id", "lesson_session_id", "base_revision", "curriculum_revision"):
+        assert final[key] == request[key]
+    assert len(transport.requests) == 1
+    instruction = transport.requests[0][0].payload["messages"][0]["content"]
+    assert "RESPONSE_SCHEMA_JSON:" in instruction
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("lesson_session_id", "another-session"),
+        ("request_id", "another-request"),
+        ("curriculum_revision", "another-revision"),
+        ("base_revision", 99),
+        ("base_revision", False),
+    ],
+)
+async def test_reply_correlation_conflicts_are_never_overwritten(key, value):
+    response = example("teaching-response")
+    response[key] = value
+    wire, _ = mapper(BackendOutcome(payload=completion(response), upstream_calls=1))
+    outcome = await wire.invoke(Operation.TEACH_TURN, example("teaching-request"))
+    assert outcome.error.reason_code == "KNODO_RESPONSE_CONTEXT_MISMATCH"
+
+
+@pytest.mark.asyncio
+async def test_omitted_teaching_content_still_fails_the_frozen_schema():
+    response = example("teaching-response")
+    response.pop("message_markdown")
+    response.pop("request_id")
+    wire, _ = mapper(BackendOutcome(payload=completion(response), upstream_calls=1))
+    outcome = await wire.invoke(Operation.TEACH_TURN, example("teaching-request"))
+    assert default_registry().validate_response(Operation.TEACH_TURN, outcome.payload)
+
+
+@pytest.mark.asyncio
 async def test_budget_is_reserved_before_send_and_exhaustion_is_fail_closed() -> None:
     budget = InMemoryRequestBudget(1)
     value, transport = mapper(
