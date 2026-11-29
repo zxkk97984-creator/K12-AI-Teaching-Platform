@@ -1,0 +1,747 @@
+{
+  "schema_version": "k12.content.course.v1",
+  "stable_slug": "ai-literacy-k12",
+  "title": "人工智能通识课：从感知到智能体",
+  "topic": "人工智能",
+  "description": "面向小学低段到高中的 AI 通识课程。按“基本概念—数据与感知—算法与模型—伦理与安全—跨学科实践”五条主线组织，四个学段各四章，覆盖 AI+学科、AI+产业与 AI 安全。课程框架改编自 Datawhale《面向中小学的人工智能通识课程》（CC BY-NC-SA 4.0），正文为原创改写；仅用于非商业比赛演示，未经人工教学审校。",
+  "knowledge_points": [
+    {
+      "slug": "ai-lit-lower-01-kp1",
+      "name": "人工智能是什么",
+      "topic": "基本概念",
+      "description": "人工智能是让计算机从数据里找规律、再用规律做判断的一套办法，不是人把每条规则写进去。"
+    },
+    {
+      "slug": "ai-lit-lower-01-kp2",
+      "name": "智能与非智能",
+      "topic": "基本概念",
+      "description": "能根据信息调整做法、需要从样例中学习的系统更接近智能；只按固定规则执行的不是。"
+    },
+    {
+      "slug": "ai-lit-lower-01-kp3",
+      "name": "AI 的边界",
+      "topic": "基本概念",
+      "description": "人工智能没有感情、不理解意思、也不会为自己负责；它给出的是“很像”的判断，不是“我懂了”。"
+    },
+    {
+      "slug": "ai-lit-lower-02-kp1",
+      "name": "感知与传感器",
+      "topic": "数据与感知",
+      "description": "摄像头像眼睛、麦克风像耳朵，传感器把看到听到的信息变成信号。"
+    },
+    {
+      "slug": "ai-lit-lower-02-kp2",
+      "name": "图片变成数字",
+      "topic": "数据与感知",
+      "description": "图片被切成小格子，每个格子的颜色用数字表示，格子越细画面越清楚。"
+    },
+    {
+      "slug": "ai-lit-lower-02-kp3",
+      "name": "声音变成数字",
+      "topic": "数据与感知",
+      "description": "声音的振动按时间被采样成数字，机器再按这些数字找规律。"
+    },
+    {
+      "slug": "ai-lit-lower-03-kp1",
+      "name": "样例",
+      "topic": "算法与模型",
+      "description": "样例是给机器看的例子，例子越多样，它见到的世界越完整。"
+    },
+    {
+      "slug": "ai-lit-lower-03-kp2",
+      "name": "标签",
+      "topic": "算法与模型",
+      "description": "标签是告诉机器“这是什么”的答案，标签错了机器就会学错。"
+    },
+    {
+      "slug": "ai-lit-lower-03-kp3",
+      "name": "训练与使用",
+      "topic": "算法与模型",
+      "description": "训练是看很多样例找规律，使用是拿新东西让学好的规律做判断。"
+    },
+    {
+      "slug": "ai-lit-lower-04-kp1",
+      "name": "三类错误",
+      "topic": "伦理与安全",
+      "description": "没见过的样子、相似但不同的东西、学过的数据有偏差，都会让 AI 出错。"
+    },
+    {
+      "slug": "ai-lit-lower-04-kp2",
+      "name": "个人信息",
+      "topic": "伦理与安全",
+      "description": "姓名、住址、学校、照片、位置和密码属于个人信息，不随意告诉智能工具。"
+    },
+    {
+      "slug": "ai-lit-lower-04-kp3",
+      "name": "求助与核验",
+      "topic": "伦理与安全",
+      "description": "AI 说得流利不等于说得对；不确定时问家长老师，或查第二个来源。"
+    },
+    {
+      "slug": "ai-lit-upper-01-kp1",
+      "name": "三要素",
+      "topic": "基本概念",
+      "description": "数据是学习的材料，算法是找规律的方法，算力是跑得动这些计算的能力。"
+    },
+    {
+      "slug": "ai-lit-upper-01-kp2",
+      "name": "发展里程碑",
+      "topic": "基本概念",
+      "description": "从图灵测试到深度学习，再到生成式大模型，能力在变，但“从数据找规律”没有变。"
+    },
+    {
+      "slug": "ai-lit-upper-01-kp3",
+      "name": "擅长与不擅长",
+      "topic": "基本概念",
+      "description": "AI 擅长模式识别和生成，不擅长理解意义、承担责任和面对没有数据的新问题。"
+    },
+    {
+      "slug": "ai-lit-upper-02-kp1",
+      "name": "数据的类型与采集",
+      "topic": "数据与感知",
+      "description": "数字、文字、图片、声音都是数据；采集可以用观察、测量、问卷和传感器。"
+    },
+    {
+      "slug": "ai-lit-upper-02-kp2",
+      "name": "编码",
+      "topic": "数据与感知",
+      "description": "文字有字符编码，图片有像素编码，声音有采样编码，编码让计算机能存能算。"
+    },
+    {
+      "slug": "ai-lit-upper-02-kp3",
+      "name": "训练集、测试集与偏见",
+      "topic": "数据与感知",
+      "description": "训练集用来学，测试集用来考；采集或标注不全面，就会产生数据偏见。"
+    },
+    {
+      "slug": "ai-lit-upper-03-kp1",
+      "name": "监督与无监督",
+      "topic": "算法与模型",
+      "description": "有标签的学习叫监督学习，没有标签、自己分组的叫无监督学习。"
+    },
+    {
+      "slug": "ai-lit-upper-03-kp2",
+      "name": "分类与回归",
+      "topic": "算法与模型",
+      "description": "分类输出类别，回归输出数值；问题不同，选的算法不同。"
+    },
+    {
+      "slug": "ai-lit-upper-03-kp3",
+      "name": "生成式 AI 的直觉",
+      "topic": "算法与模型",
+      "description": "生成式 AI 从大量样本里学会“下一步最可能是什么”，再一步步组合出文字或图像。"
+    },
+    {
+      "slug": "ai-lit-upper-04-kp1",
+      "name": "提问与拆解",
+      "topic": "跨学科实践",
+      "description": "把大问题拆成小问题，补上对象、范围和输出格式。"
+    },
+    {
+      "slug": "ai-lit-upper-04-kp2",
+      "name": "核验与引用",
+      "topic": "伦理与安全",
+      "description": "用第二个来源对照，记录出处；不能把 AI 的回答直接当成事实。"
+    },
+    {
+      "slug": "ai-lit-upper-04-kp3",
+      "name": "不确定性与责任",
+      "topic": "伦理与安全",
+      "description": "标注不确定的部分，说明哪些判断由自己做出。"
+    },
+    {
+      "slug": "ai-lit-junior-01-kp1",
+      "name": "监督学习",
+      "topic": "算法与模型",
+      "description": "用带标签的样例学习输入到答案的映射，常见任务是分类和回归。"
+    },
+    {
+      "slug": "ai-lit-junior-01-kp2",
+      "name": "无监督学习",
+      "topic": "算法与模型",
+      "description": "没有答案标签，从数据本身找结构，常见任务是聚类和降维。"
+    },
+    {
+      "slug": "ai-lit-junior-01-kp3",
+      "name": "强化学习",
+      "topic": "算法与模型",
+      "description": "通过与环境互动、根据奖励调整策略，适合序列决策。"
+    },
+    {
+      "slug": "ai-lit-junior-02-kp1",
+      "name": "数据划分",
+      "topic": "数据与感知",
+      "description": "训练集、验证集、测试集各司其职；测试集不能参与训练。"
+    },
+    {
+      "slug": "ai-lit-junior-02-kp2",
+      "name": "评测指标直觉",
+      "topic": "算法与模型",
+      "description": "准确率高可能只是多数类猜得准；还要看漏报和误报。"
+    },
+    {
+      "slug": "ai-lit-junior-02-kp3",
+      "name": "数据偏见",
+      "topic": "伦理与安全",
+      "description": "历史数据里的不平衡会被模型学走，需要补数据、调权重和人工复核。"
+    },
+    {
+      "slug": "ai-lit-junior-03-kp1",
+      "name": "神经网络直觉",
+      "topic": "算法与模型",
+      "description": "神经元接收输入、加权求和、经过激活函数输出，多层堆叠能表示复杂规律。"
+    },
+    {
+      "slug": "ai-lit-junior-03-kp2",
+      "name": "卷积神经网络",
+      "topic": "算法与模型",
+      "description": "卷积核在图像上滑动提取局部特征，适合捕捉边缘、纹理和形状。"
+    },
+    {
+      "slug": "ai-lit-junior-03-kp3",
+      "name": "训练、推理与算力",
+      "topic": "算法与模型",
+      "description": "训练要反复试算和调参，算力需求大；推理是用训练好的模型做判断，GPU 擅长并行计算。"
+    },
+    {
+      "slug": "ai-lit-junior-04-kp1",
+      "name": "产业场景",
+      "topic": "跨学科实践",
+      "description": "制造、医疗、农业、交通、金融都有 AI 应用，价值在解决具体问题。"
+    },
+    {
+      "slug": "ai-lit-junior-04-kp2",
+      "name": "人机分工",
+      "topic": "跨学科实践",
+      "description": "机器做重复识别和计算，人做目标设定、例外处理和最终决定。"
+    },
+    {
+      "slug": "ai-lit-junior-04-kp3",
+      "name": "责任与复核",
+      "topic": "伦理与安全",
+      "description": "AI 出错要有责任人、复核流程和申诉渠道。"
+    },
+    {
+      "slug": "ai-lit-senior-01-kp1",
+      "name": "token 与参数",
+      "topic": "基本概念",
+      "description": "文本被切成 token，模型用大量参数学习 token 之间的统计规律。"
+    },
+    {
+      "slug": "ai-lit-senior-01-kp2",
+      "name": "预训练、微调与对齐",
+      "topic": "基本概念",
+      "description": "预训练学通用规律，微调适配任务，对齐让输出更符合人类偏好和安全要求。"
+    },
+    {
+      "slug": "ai-lit-senior-01-kp3",
+      "name": "规模与局限",
+      "topic": "基本概念",
+      "description": "规模带来能力也带来成本；模型会幻觉、知识有截止时间、不能保证因果正确。"
+    },
+    {
+      "slug": "ai-lit-senior-02-kp1",
+      "name": "RAG 流程",
+      "topic": "算法与模型",
+      "description": "把问题转成向量，从知识库检索相关片段，再把片段和问题一起交给模型生成。"
+    },
+    {
+      "slug": "ai-lit-senior-02-kp2",
+      "name": "嵌入与检索",
+      "topic": "数据与感知",
+      "description": "嵌入把文字映射成向量，语义相近的向量距离更近，检索就是找最近的片段。"
+    },
+    {
+      "slug": "ai-lit-senior-02-kp3",
+      "name": "边界与隐私",
+      "topic": "伦理与安全",
+      "description": "RAG 不能消除幻觉；检索可能漏；私有资料要控制权限和版权。"
+    },
+    {
+      "slug": "ai-lit-senior-03-kp1",
+      "name": "提示词结构",
+      "topic": "算法与模型",
+      "description": "好的提示词说清角色、任务、输入材料、输出格式和约束。"
+    },
+    {
+      "slug": "ai-lit-senior-03-kp2",
+      "name": "微调直觉",
+      "topic": "算法与模型",
+      "description": "微调用领域数据调整模型参数，适合稳定风格和专门任务，成本高于提示词。"
+    },
+    {
+      "slug": "ai-lit-senior-03-kp3",
+      "name": "智能体与工具调用",
+      "topic": "算法与模型",
+      "description": "智能体把目标拆成步骤，调用搜索、代码等工具，检查结果后再继续。"
+    },
+    {
+      "slug": "ai-lit-senior-04-kp1",
+      "name": "幻觉与对齐",
+      "topic": "伦理与安全",
+      "description": "幻觉是编造看似合理的内容；对齐是让模型行为符合人类价值和安全要求。"
+    },
+    {
+      "slug": "ai-lit-senior-04-kp2",
+      "name": "诚信与隐私",
+      "topic": "伦理与安全",
+      "description": "标明 AI 参与、不抄袭、不上传他人隐私和未公开资料。"
+    },
+    {
+      "slug": "ai-lit-senior-04-kp3",
+      "name": "学习与职业路径",
+      "topic": "跨学科实践",
+      "description": "算法、数据、产品与治理是常见方向，数学、编程、写作和伦理判断都重要。"
+    }
+  ],
+  "chapters": [
+    {
+      "stable_slug": "ch-01-lower",
+      "revision": 1,
+      "order_index": 1,
+      "title": "身边的 AI：它会做什么，不会做什么",
+      "stage": "PRIMARY_LOWER",
+      "grade_min": 1,
+      "grade_max": 3,
+      "objectives": [
+        "说出身边三个用到人工智能的例子，并说明它帮人做了什么。",
+        "区分“人把规则写死”的普通程序和“从数据里找规律”的人工智能。",
+        "说出人工智能做不到的两件事，知道它是工具而不是人。"
+      ],
+      "knowledge_points": [
+        "ai-lit-lower-01-kp1",
+        "ai-lit-lower-01-kp2",
+        "ai-lit-lower-01-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/primary-lower/01-what-is-ai.md",
+        "original_sha256": "79dd9cc4174d7614ab3d2b9242e60fa369c9a482c5e78e6b111edb209aa1c52c",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-01-lower-r1.json"
+    },
+    {
+      "stable_slug": "ch-02-lower",
+      "revision": 1,
+      "order_index": 2,
+      "title": "机器怎样“看见”和“听见”",
+      "stage": "PRIMARY_LOWER",
+      "grade_min": 1,
+      "grade_max": 3,
+      "objectives": [
+        "说出眼睛、耳朵和摄像头、麦克风的对应关系。",
+        "说明图片和声音为什么要先变成数字，计算机才能处理。",
+        "举例说明“见过才能认出来”，知道没见过的样子容易认错。"
+      ],
+      "knowledge_points": [
+        "ai-lit-lower-02-kp1",
+        "ai-lit-lower-02-kp2",
+        "ai-lit-lower-02-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/primary-lower/02-how-machines-sense.md",
+        "original_sha256": "a2319d5a75ba48a14cc42ac37f7ae76c267fe98b49bdfb4de1416d7ebde9cfc5",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-02-lower-r1.json"
+    },
+    {
+      "stable_slug": "ch-03-lower",
+      "revision": 1,
+      "order_index": 3,
+      "title": "机器怎样学会认东西",
+      "stage": "PRIMARY_LOWER",
+      "grade_min": 1,
+      "grade_max": 3,
+      "objectives": [
+        "说明样例和标签在“教会机器认东西”中的作用。",
+        "区分机器的“学习”和“使用”两个阶段。",
+        "说出样例太少、标签不一致会带来什么结果。"
+      ],
+      "knowledge_points": [
+        "ai-lit-lower-03-kp1",
+        "ai-lit-lower-03-kp2",
+        "ai-lit-lower-03-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/primary-lower/03-learning-to-recognize.md",
+        "original_sha256": "d621a8db5e8dcb25b3d6453f79c1f84c3e5393da7a41704586b127d7108ba204",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-03-lower-r1.json"
+    },
+    {
+      "stable_slug": "ch-04-lower",
+      "revision": 1,
+      "order_index": 4,
+      "title": "AI 也会出错：怎样保护自己",
+      "stage": "PRIMARY_LOWER",
+      "grade_min": 1,
+      "grade_max": 3,
+      "objectives": [
+        "说出人工智能出错的三种常见原因。",
+        "判断哪些个人信息不能告诉智能工具。",
+        "遇到不确定的答案，知道找大人或查第二个来源。"
+      ],
+      "knowledge_points": [
+        "ai-lit-lower-04-kp1",
+        "ai-lit-lower-04-kp2",
+        "ai-lit-lower-04-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/primary-lower/04-ai-mistakes-and-safety.md",
+        "original_sha256": "691aea5398fdfd6b753f2354eee61fe839e5b43416603485d5d935baafa94c42",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-04-lower-r1.json"
+    },
+    {
+      "stable_slug": "ch-01-upper",
+      "revision": 1,
+      "order_index": 5,
+      "title": "AI 的三件宝：数据、算法、算力",
+      "stage": "PRIMARY_UPPER",
+      "grade_min": 4,
+      "grade_max": 6,
+      "objectives": [
+        "用数据、算法、算力三个词解释一个 AI 产品为什么能工作。",
+        "说出人工智能发展中的两个里程碑事件。",
+        "举例说明人工智能擅长和不擅长的问题。"
+      ],
+      "knowledge_points": [
+        "ai-lit-upper-01-kp1",
+        "ai-lit-upper-01-kp2",
+        "ai-lit-upper-01-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/primary-upper/01-three-treasures.md",
+        "original_sha256": "18cd35d9bfae9d81179a526b0549a8dfaddec8afbdd86bae8c62e0c4ab3885b8",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-01-upper-r1.json"
+    },
+    {
+      "stable_slug": "ch-02-upper",
+      "revision": 1,
+      "order_index": 6,
+      "title": "数据会说话：采集、编码与数据集",
+      "stage": "PRIMARY_UPPER",
+      "grade_min": 4,
+      "grade_max": 6,
+      "objectives": [
+        "区分数字数据和非数字数据，并说出三种采集方法。",
+        "说明文字、图片怎样被编码成数字。",
+        "解释训练集、测试集的作用，以及数据偏见从哪里来。"
+      ],
+      "knowledge_points": [
+        "ai-lit-upper-02-kp1",
+        "ai-lit-upper-02-kp2",
+        "ai-lit-upper-02-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/primary-upper/02-data-and-datasets.md",
+        "original_sha256": "16fd210ef0a1aaa3b1ce4b665d649e0b4cd572953ded4e8b5620b925705bd15c",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-02-upper-r1.json"
+    },
+    {
+      "stable_slug": "ch-03-upper",
+      "revision": 1,
+      "order_index": 7,
+      "title": "从分类到生成：机器怎样学习",
+      "stage": "PRIMARY_UPPER",
+      "grade_min": 4,
+      "grade_max": 6,
+      "objectives": [
+        "说出监督学习和无监督学习的主要区别。",
+        "举例说明分类和回归分别解决什么问题。",
+        "用“学过的规律”解释生成式 AI 为什么能写、能画。"
+      ],
+      "knowledge_points": [
+        "ai-lit-upper-03-kp1",
+        "ai-lit-upper-03-kp2",
+        "ai-lit-upper-03-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/primary-upper/03-classify-to-generate.md",
+        "original_sha256": "ba0f7b125be4b216a6019bd0be9b41c35847dc27495711fb0dba8ee8d604711e",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-03-upper-r1.json"
+    },
+    {
+      "stable_slug": "ch-04-upper",
+      "revision": 1,
+      "order_index": 8,
+      "title": "AI+学科：用 AI 做一次小研究",
+      "stage": "PRIMARY_UPPER",
+      "grade_min": 4,
+      "grade_max": 6,
+      "objectives": [
+        "把一个学科问题改写成可以请 AI 帮忙的具体问题。",
+        "对 AI 给出的信息做两步以上的核验。",
+        "在报告中说明用了什么工具、哪些结论还不确定。"
+      ],
+      "knowledge_points": [
+        "ai-lit-upper-04-kp1",
+        "ai-lit-upper-04-kp2",
+        "ai-lit-upper-04-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/primary-upper/04-ai-plus-subjects.md",
+        "original_sha256": "af3cdd12bdb91fefa4692ef9a74f810d234a24a295e296ee325db462e1fe6517",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-04-upper-r1.json"
+    },
+    {
+      "stable_slug": "ch-01-junior",
+      "revision": 1,
+      "order_index": 9,
+      "title": "机器学习三兄弟：监督、无监督、强化",
+      "stage": "JUNIOR",
+      "grade_min": 7,
+      "grade_max": 9,
+      "objectives": [
+        "用标签、奖励、分组三个关键词区分监督、无监督和强化学习。",
+        "举例说明回归、分类、聚类、降维的用途。",
+        "为一个真实问题选择合适的学习类型并说明理由。"
+      ],
+      "knowledge_points": [
+        "ai-lit-junior-01-kp1",
+        "ai-lit-junior-01-kp2",
+        "ai-lit-junior-01-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/junior/01-three-kinds-of-learning.md",
+        "original_sha256": "dff39f28df146073a37f51900866edcc3c9a0e240cf9ad467a52a96b692a4864",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-01-junior-r1.json"
+    },
+    {
+      "stable_slug": "ch-02-junior",
+      "revision": 1,
+      "order_index": 10,
+      "title": "数据与偏见：训练集决定天花板",
+      "stage": "JUNIOR",
+      "grade_min": 7,
+      "grade_max": 9,
+      "objectives": [
+        "说明采集、标注、划分三个环节怎样影响模型结果。",
+        "用准确率和召回的直觉解释“看起来准”不等于“对每个人都准”。",
+        "举出一个数据不平衡导致偏见的例子，并给出两条改进办法。"
+      ],
+      "knowledge_points": [
+        "ai-lit-junior-02-kp1",
+        "ai-lit-junior-02-kp2",
+        "ai-lit-junior-02-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/junior/02-bias-in-data.md",
+        "original_sha256": "b0b1b39bf8305f99a2110b912ea455b91615321b7c5c9566fa0381ae45f9739f",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-02-junior-r1.json"
+    },
+    {
+      "stable_slug": "ch-03-junior",
+      "revision": 1,
+      "order_index": 11,
+      "title": "神经网络与算力：机器怎样“看懂”图片",
+      "stage": "JUNIOR",
+      "grade_min": 7,
+      "grade_max": 9,
+      "objectives": [
+        "用“一层层找特征”解释神经网络的基本结构。",
+        "说明卷积神经网络为什么适合处理图像。",
+        "区分训练和推理，说明 CPU 与 GPU 在其中的分工。"
+      ],
+      "knowledge_points": [
+        "ai-lit-junior-03-kp1",
+        "ai-lit-junior-03-kp2",
+        "ai-lit-junior-03-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/junior/03-neural-networks-and-chips.md",
+        "original_sha256": "35be0e5930db4e3ba613e341f9ca2cd1e214ac944f8445da56de77ae59f256be",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-03-junior-r1.json"
+    },
+    {
+      "stable_slug": "ch-04-junior",
+      "revision": 1,
+      "order_index": 12,
+      "title": "AI+产业：智能工厂、医疗与农业",
+      "stage": "JUNIOR",
+      "grade_min": 7,
+      "grade_max": 9,
+      "objectives": [
+        "举出三个产业中人工智能的具体用法。",
+        "说明人和机器在同一条流程里怎样分工。",
+        "说出引入 AI 后需要谁负责、怎样复核。"
+      ],
+      "knowledge_points": [
+        "ai-lit-junior-04-kp1",
+        "ai-lit-junior-04-kp2",
+        "ai-lit-junior-04-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/junior/04-ai-in-industry.md",
+        "original_sha256": "56888e075e1fe89069f961d46bebed8cfefc1be64fc4823a991efc31bc1e3232",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-04-junior-r1.json"
+    },
+    {
+      "stable_slug": "ch-01-senior",
+      "revision": 1,
+      "order_index": 13,
+      "title": "大模型是怎么炼成的：数据、架构与训练",
+      "stage": "SENIOR",
+      "grade_min": 10,
+      "grade_max": 12,
+      "objectives": [
+        "用 token、参数、预训练三个词解释大模型的基本原理。",
+        "说明预训练、微调、对齐三步各解决什么问题。",
+        "说出大模型的三个局限。"
+      ],
+      "knowledge_points": [
+        "ai-lit-senior-01-kp1",
+        "ai-lit-senior-01-kp2",
+        "ai-lit-senior-01-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/senior/01-how-llms-are-built.md",
+        "original_sha256": "f905290968428dcc0caf1c823fe42af52881618c8d6319c38abdea04b0d4f972",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-01-senior-r1.json"
+    },
+    {
+      "stable_slug": "ch-02-senior",
+      "revision": 1,
+      "order_index": 14,
+      "title": "让 AI 用上你的资料：RAG 与知识库",
+      "stage": "SENIOR",
+      "grade_min": 10,
+      "grade_max": 12,
+      "objectives": [
+        "说明 RAG“先检索、再生成”的基本流程。",
+        "解释嵌入和向量检索的直觉。",
+        "说出 RAG 的三个边界：资料质量、检索遗漏、隐私版权。"
+      ],
+      "knowledge_points": [
+        "ai-lit-senior-02-kp1",
+        "ai-lit-senior-02-kp2",
+        "ai-lit-senior-02-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/senior/02-rag-and-knowledge.md",
+        "original_sha256": "54498f13082fdfc21ab55f183d2f5d59884e8f831d1fc5868fbfa5bc3a6b34e8",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-02-senior-r1.json"
+    },
+    {
+      "stable_slug": "ch-03-senior",
+      "revision": 1,
+      "order_index": 15,
+      "title": "提示词、微调与智能体",
+      "stage": "SENIOR",
+      "grade_min": 10,
+      "grade_max": 12,
+      "objectives": [
+        "写出包含角色、任务、材料、格式四要素的提示词。",
+        "说明提示词工程和微调各自的适用场景。",
+        "描述智能体“计划—调用工具—检查结果”的循环。"
+      ],
+      "knowledge_points": [
+        "ai-lit-senior-03-kp1",
+        "ai-lit-senior-03-kp2",
+        "ai-lit-senior-03-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/senior/03-prompts-finetune-agents.md",
+        "original_sha256": "57071a435be46839716840d47b7c971bbc3c1b5b2271dbfb652128f35cf4df33",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-03-senior-r1.json"
+    },
+    {
+      "stable_slug": "ch-04-senior",
+      "revision": 1,
+      "order_index": 16,
+      "title": "AI 安全、伦理与生涯",
+      "stage": "SENIOR",
+      "grade_min": 10,
+      "grade_max": 12,
+      "objectives": [
+        "区分幻觉、对齐失败和越权使用三种风险。",
+        "说出使用 AI 时的三条诚信与隐私规则。",
+        "列出与 AI 相关的三类学习或职业方向，并说明所需能力。"
+      ],
+      "knowledge_points": [
+        "ai-lit-senior-04-kp1",
+        "ai-lit-senior-04-kp2",
+        "ai-lit-senior-04-kp3"
+      ],
+      "license_code": "UNKNOWN",
+      "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写；仅非商业比赛演示，未作人工教学审校。",
+      "source": {
+        "source_commit": null,
+        "source_path": "source/chapters/senior/04-ai-safety-ethics-career.md",
+        "original_sha256": "b847731b59500d90b79c91e290be0ae7dc863e3c34f0999974f69434e4efb71c",
+        "conversion": "ai-literacy-v1"
+      },
+      "content_file": "chapters/ch-04-senior-r1.json"
+    }
+  ]
+}

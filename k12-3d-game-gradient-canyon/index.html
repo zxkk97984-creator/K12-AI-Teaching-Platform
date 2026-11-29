@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="梯度峡谷 · Gradient Canyon：基于 three.js 的 K12 机器学习 3D 互动教育游戏，用梯度下降寻找损失函数谷底"
+    />
+    <title>梯度峡谷 · Gradient Canyon</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- three.js 画布 -->
+      <div id="scene-container" aria-hidden="true"></div>
+      <div class="screen-vignette" aria-hidden="true"></div>
+
+      <!-- ================= HUD ================= -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top">
+          <section class="panel mission-panel">
+            <header class="mission-header">
+              <span class="mission-tag" id="mission-index">关卡 01 / 06</span>
+              <span class="mission-state" id="mission-state">寻找谷底</span>
+            </header>
+            <h2 class="mission-title" id="mission-title">入门碗形山谷</h2>
+            <p class="mission-clue" id="mission-clue">正在生成损失地形…</p>
+            <div class="mission-meta">
+              <span class="mission-goal" id="mission-goal">目标：loss ≤ 0.20</span>
+              <span class="mission-formula" id="mission-formula">L = 0.02(x² + y²)</span>
+            </div>
+            <div class="mission-progress" id="mission-progress" aria-label="关卡进度"></div>
+          </section>
+
+          <nav class="hud-actions" aria-label="功能按钮">
+            <button type="button" class="hud-btn" id="btn-codex" title="查看知识档案库（Tab）">
+              <span class="hud-btn-label">档案</span><kbd>Tab</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-help" title="查看操作说明（H）">
+              <span class="hud-btn-label">操作</span><kbd>H</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-sound" title="开启 / 关闭音效" aria-pressed="true">
+              <span class="hud-btn-label" id="sound-label">音效开</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="hud-bottom">
+          <section class="panel control-panel">
+            <div class="loss-row">
+              <div class="loss-block">
+                <span class="loss-label">当前损失 LOSS</span>
+                <div class="loss-value" id="loss-value">0.000</div>
+                <span class="loss-delta" id="loss-delta"></span>
+              </div>
+              <div class="loss-stats">
+                <div class="loss-stat">
+                  <b id="steps-value">0</b><span>步数 / 上限 <em id="steps-max">40</em></span>
+                </div>
+                <div class="loss-stat">
+                  <b id="grad-value">0.000</b><span>梯度大小 |∇L|</span>
+                </div>
+                <div class="loss-stat">
+                  <b id="target-value">0.20</b><span>目标阈值</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lr-row">
+              <div class="lr-head">
+                <span>学习率 <i>α</i></span>
+                <span class="lr-value" id="lr-value">0.15</span>
+              </div>
+              <input
+                type="range"
+                id="lr-slider"
+                class="lr-slider"
+                min="0.01"
+                max="1"
+                step="0.01"
+                value="0.15"
+                aria-label="学习率"
+              />
+              <div class="lr-scale">
+                <span>0.01 步子小</span>
+                <span>0.50</span>
+                <span>1.00 步子大</span>
+              </div>
+            </div>
+
+            <div class="control-actions">
+              <button type="button" class="step-btn" id="step-button">
+                <span id="step-button-label">下降一步</span><kbd>空格</kbd>
+              </button>
+              <button type="button" class="ghost-btn small" id="reset-button">重置本关<kbd>R</kbd></button>
+            </div>
+          </section>
+
+          <section class="panel chart-panel">
+            <header class="chart-header">
+              <span class="chart-title">损失曲线 <i>LOSS CURVE</i></span>
+              <span class="chart-legend">
+                <i class="dot-loss"></i>每步损失
+                <i class="dot-target"></i>目标阈值
+              </span>
+            </header>
+            <canvas id="loss-chart" width="380" height="180" aria-label="损失随步数变化的折线图"></canvas>
+          </section>
+        </div>
+
+        <p class="mini-tip" id="mini-tip">
+          拖动旋转 · 滚轮缩放 · 空格下降一步 · 橙色箭头 = 梯度方向 · 青色箭头 = 下坡方向
+        </p>
+
+        <div class="terrain-tooltip hidden" id="terrain-tooltip"></div>
+      </div>
+
+      <!-- ================= 开场 ================= -->
+      <div class="start-screen" id="start-screen">
+        <div class="start-inner">
+          <p class="start-kicker" id="start-kicker">K12 · 机器学习 3D 互动科普游戏</p>
+          <h1 class="start-title" id="game-title">梯度峡谷</h1>
+          <p class="start-subtitle" id="game-subtitle">GRADIENT CANYON · 机器学习探索计划</p>
+          <p class="start-intro" id="game-intro"></p>
+          <div class="start-goals" id="start-goals"></div>
+          <button type="button" class="primary-btn" id="start-button">进入峡谷</button>
+          <p class="start-controls" id="start-controls">鼠标拖拽旋转视角 · 滚轮缩放 · 空格下降一步</p>
+        </div>
+      </div>
+
+      <!-- ================= 加载 ================= -->
+      <div class="loading-screen" id="loading-screen">
+        <div class="loading-ring" aria-hidden="true"></div>
+        <p class="loading-text">正在生成损失地形…</p>
+      </div>
+
+      <!-- ================= 弹窗层 / 提示层 ================= -->
+      <div class="modal-layer hidden" id="modal-layer" role="dialog" aria-modal="true"></div>
+      <div class="toast-layer" id="toast-layer" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

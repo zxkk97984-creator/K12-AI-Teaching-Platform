@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Knodo 知识库工具",
+    "description": "本机只读知识库检索与读取：kb_list、kb_search、kb_read，供霜铃教学与教研预设使用。",
+    "detail": "docs/DETAIL.md"
+  }
+}

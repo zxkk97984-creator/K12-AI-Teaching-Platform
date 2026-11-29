@@ -3,7 +3,17 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +45,12 @@ class PersonalMemoryItem(Base):
     key: Mapped[str] = mapped_column(String(160), nullable=False)
     category: Mapped[str] = mapped_column(String(32), nullable=False)
     statement: Mapped[str] = mapped_column(Text, nullable=False)
+    # How the statement was obtained: a verified user message (EXPLICIT), a model
+    # inference (INFERRED), or unknown for historical rows (UNKNOWN). Credibility
+    # is derived from this plus ``manual``; it is never derived from ``status``.
+    statement_basis: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="UNKNOWN", server_default="UNKNOWN"
+    )
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="ACTIVE")
     manual: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
@@ -44,7 +60,13 @@ class PersonalMemoryItem(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
-    __table_args__ = (UniqueConstraint("owner_user_id", "key", name="uq_personal_memory_key"),)
+    __table_args__ = (
+        UniqueConstraint("owner_user_id", "key", name="uq_personal_memory_key"),
+        CheckConstraint(
+            "statement_basis IN ('EXPLICIT', 'INFERRED', 'UNKNOWN')",
+            name="ck_personal_memory_statement_basis",
+        ),
+    )
 
 
 class PersonalMemoryEvent(Base):

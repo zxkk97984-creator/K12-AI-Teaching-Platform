@@ -7,9 +7,14 @@
 
 ## 项目与实现
 
-- 工作目录：`/home/zxk/Projects/K12`。旧 K12、CareerMate 及其服务和数据库只作参考。
+- 工作目录：Windows 本机 `E:\K12`（Git 仓库根目录）；旧 K12、CareerMate 及其服务和数据库只作参考。
+  文档中的 `/home/zxk/Projects/K12` 是历史 Linux 路径，以实际仓库根目录为准。
 - 后端：`backend/app`，FastAPI / Python 3.12 / PostgreSQL；前端：`frontend/src`，React / TypeScript / Vite。
-- AI 接入复用 Knodo Tutor / Designer；提示词、Skill 和打包资产在 `platform/knodo`，业务协议在 `contracts`。
+- AI 接入当前为**完全本地**：`GATEWAY_MODE=local`，四个学段的 Tutor（`TEACH_TURN` / `CODE_FEEDBACK`）、
+  Designer（`QUIZ_DRAFT` / `LESSON_PACKAGE_DRAFT`）和 Memory（`MEMORY_EXTRACT`）全部由本机 `local-agent`
+  调用 DeepSeek Harness 执行；Knodo 地址保持不可达，仅保留作回退参考，不参与运行。DSH 资产、受限 Profile
+  与 Creator Preset 镜像在 `platform/dsh`，本地执行服务在 `local-agent`，Knodo 历史资产在 `platform/knodo`，
+  业务协议在 `contracts`。学生运行时零工具、独立 DSH HOME，不直接访问 PostgreSQL。
 - 课程与示例在 `curriculum`，代码执行在 `runner`，运行脚本在 `scripts`。
 - 复用已有会话、四档学段、课程版本、题目快照和 OpenAPI 类型生成链，避免另建重复实现。
 
@@ -35,9 +40,18 @@
 
 ## 常用入口
 
-- 启动与配置：`README.md`、`docs/operations/LOCAL_DEV.md`。
+- 启动与配置：`README.md`、`docs/operations/LOCAL_DEV.md`；Windows 见 `docs/operations/LOCAL_DEV_WINDOWS.md`。
 - 首次配置与初始化：`./k12 setup`；按当前源码构建并启动：`./k12 start --build`。
 - 日常开发：`./k12 dev`；查看状态：`./k12 status`；完整本地检查：`./k12 check`。
+- Windows：`.\k12.ps1 setup|start|dev|status|check`（cmd 中为 `k12 ...`）；脚本在 `scripts/windows/`，
+  修改 `.ps1` 后运行 `powershell -File scripts\windows\format-utf8bom.ps1` 保证 UTF-8 BOM。
 - 前端：`npm test --prefix frontend`、`npm run typecheck --prefix frontend`、`npm run build --prefix frontend`。
 - 协议：`python3 contracts/test_contracts.py -v`；Knodo 资产：`python3 scripts/package-knodo.py verify`。
+- 本地 Agent：`uv run --project local-agent pytest local-agent/tests`、`uv run --project local-agent python platform/dsh/scripts/manifest_hashes.py --check`；
+  端到端：`python scripts/local-agent-live-test.py --replay --cancel --json`；DSH 资产与运行时说明：`platform/dsh/README.md`。
+- 本地 Agent：`uv run --project local-agent pytest local-agent/tests`、`uv run --project local-agent python platform/dsh/scripts/manifest_hashes.py --check`；
+  端到端：`python scripts/local-agent-live-test.py --replay --cancel --json`（教学）、
+  `python scripts/local-agent-quiz-e2e.py`（出题）、`python scripts/local-agent-memory-e2e.py`（记忆）、
+  `npm --prefix frontend run test:e2e:local-dsh`（浏览器真实用户流程）；
+  DSH 资产与运行时说明：`platform/dsh/README.md`。
 - 比赛演示与报告：`docs/competition/`；Knodo 配置：`docs/integrations/knodo/DEPLOYMENT_GUIDE.md`。

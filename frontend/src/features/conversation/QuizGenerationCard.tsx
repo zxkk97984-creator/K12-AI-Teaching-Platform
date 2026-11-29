@@ -6,7 +6,7 @@ import { navigate } from "../identity/session";
 import { useConversation } from "./ConversationProvider";
 
 type Props = { conversationId:string; messageId:string; suggestedTopic:string; job?:StudentGenerationJob;
-  sourceStage?:string;
+  sourceStage?: string | null;
   options?:ConversationQuizOptions | null; onJob:(job:StudentGenerationJob) => void };
 
 export function QuizGenerationCard({ conversationId,messageId,suggestedTopic,sourceStage,job,onJob }: Props) {

@@ -2,7 +2,7 @@ import { PageHeading } from "../../app/layout/pageChrome";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAccount } from "../identity/AccountContext";
-import { openCompanion } from "../companion/openCompanion";
+import { SearchField } from "../../shared/SearchField";
 import { addBookmark, listLibrary, removeBookmark, type LibraryCategory, type LibraryItem } from "../study/api";
 import { LIBRARY_STAGES } from "../study/libraryNavigation";
 import "./resource-library.css";
@@ -142,10 +142,17 @@ export function ResourceLibraryPage() {
     <PageHeading title="教学资料" />
     <div className="od-library-tools">
       <div className="library-search-line"><form role="search" onSubmit={(event) => { event.preventDefault(); updateFilters({ q: query.trim() }); }}>
-        <label><span className="library-search-label">搜索教学资料</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索书名、课程或知识点" /></label>
+        <SearchField
+          label="搜索教学资料"
+          placeholder="搜索书名、课程或知识点"
+          value={query}
+          onChange={setQuery}
+          onClear={() => updateFilters({ q: "" })}
+          submit
+          disabled={reading}
+        />
         <label className="library-stage-filter"><span>适用学段</span><select value={stage} onChange={(event) => updateFilters({ stage: event.target.value })}><option value="">全部学段</option>{LIBRARY_STAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <button type="submit" disabled={reading}>搜索</button>
-      </form><button type="button" onClick={() => openCompanion({ page_type: "library", visible_section: "教学资料", activity_type: "search", suggestedQuestion: "请帮我查找想学习的教学资料。" })}>问问老师</button></div>
+      </form></div>
       <div className="library-filter-line"><div className="od-library-filters" role="group" aria-label="内容类型">{categories.map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => updateFilters({ category: value })}>{label}</button>)}</div>
         <label className="library-example-switch"><input type="checkbox" checked={showExamples} onChange={(event) => updateFilters({ includeExamples: event.target.checked })} />显示演示内容</label><div className="library-results-meta" aria-live="polite">{reading ? "正在读取教学资料…" : `共 ${total} 项${applied ? ` · 搜索“${applied}”` : ""}`}</div>
       </div>

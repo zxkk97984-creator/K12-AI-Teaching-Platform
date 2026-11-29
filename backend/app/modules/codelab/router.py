@@ -443,7 +443,7 @@ def _feedback_eligibility(row: CodeRun, settings: Any | None = None) -> tuple[bo
         or not isinstance(grading.get("groups"), list)
     ):
         return False, "TRUSTED_RESULT_UNAVAILABLE"
-    if settings is not None and settings.gateway_mode not in {"fixture", "knodo"}:
+    if settings is not None and settings.gateway_mode not in {"fixture", "knodo", "local"}:
         return False, "AI_DISABLED"
     return True, None
 
@@ -1692,7 +1692,7 @@ async def request_code_feedback(
             "fixture": settings.gateway_mode == "fixture",
             "reason": reason,
         }
-    if settings.gateway_mode == "knodo":
+    if settings.gateway_mode in {"knodo", "local"}:
         try:
             snapshot = _snapshot_for_run(run=run, task=task, owner_id=str(context.user.id))
             base_request = _code_feedback_request(run=run, task=task)
@@ -1723,6 +1723,14 @@ async def request_code_feedback(
             db, Operation.CODE_FEEDBACK, payload, require_route=settings.gateway_mode == "knodo"
         )
         await db.commit()
+        feedback_provider = getattr(target_options.get("target"), "provider", "KNODO")
+        feedback_source = "LOCAL" if feedback_provider == "LOCAL" else "KNODO"
+        feedback_label = "本地 DSH" if feedback_source == "LOCAL" else "Knodo"
+        feedback_unavailable_code = (
+            "LOCAL_FEEDBACK_UNAVAILABLE"
+            if feedback_source == "LOCAL"
+            else "KNODO_FEEDBACK_UNAVAILABLE"
+        )
         outcome = await request.app.state.gateway.invoke(
             Operation.CODE_FEEDBACK,
             payload,
@@ -1758,11 +1766,11 @@ async def request_code_feedback(
                 run.feedback_status = "FAILED"
                 run.feedback = {
                     "status": "FAILED",
-                    "source": "KNODO",
+                    "source": feedback_source,
                     "reason_code": reason,
                     "run_id": str(run.id),
                     "code_hash": run.code_sha256,
-                    "summary": "Knodo 返回的代码建议未通过安全校验。",
+                    "summary": f"{feedback_label} 返回的代码建议未通过安全校验。",
                     "references": [],
                 }
                 await db.commit()
@@ -1774,7 +1782,7 @@ async def request_code_feedback(
             run.feedback_status = "READY"
             run.feedback = {
                 **feedback.model_dump(mode="json"),
-                "source": "KNODO",
+                "source": feedback_source,
                 "facts_version": _FEEDBACK_FACTS_VERSION,
             }
             await db.commit()
@@ -1783,15 +1791,15 @@ async def request_code_feedback(
         run.feedback_status = "FAILED"
         run.feedback = {
             "status": "FAILED",
-            "source": "KNODO",
+            "source": feedback_source,
             "reason_code": (
                 outcome.error.reason_code
                 if outcome.error is not None
-                else "KNODO_FEEDBACK_UNAVAILABLE"
+                else feedback_unavailable_code
             ),
             "run_id": str(run.id),
             "code_hash": run.code_sha256,
-            "summary": "暂时无法取得 Knodo 的代码建议，请稍后重试。",
+            "summary": f"暂时无法取得{feedback_label}的代码建议，请稍后重试。",
             "references": [],
         }
         await db.commit()
@@ -1801,7 +1809,7 @@ async def request_code_feedback(
             "reason": (
                 outcome.error.reason_code
                 if outcome.error is not None
-                else "KNODO_FEEDBACK_UNAVAILABLE"
+                else feedback_unavailable_code
             ),
         }
 

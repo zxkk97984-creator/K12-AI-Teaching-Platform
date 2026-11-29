@@ -24,5 +24,5 @@
 .admin-interactive-preview-prompts { padding-left:20px; }
 .admin-interactive-preview-prompts li { padding:8px 0; }
 @media(max-width:1200px) { .admin-interactive-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:680px) { .admin-interactive-list { grid-template-columns:1fr; } .admin-interactive-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-interactive-filters label:first-child { grid-column:1/-1; } }
+@media(max-width:680px) { .admin-interactive-list { grid-template-columns:1fr; } .admin-interactive-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-interactive-filters > .k12-search-field { grid-column:1/-1; } }
 @media(max-width:420px) { .admin-interactive-defaults { grid-template-columns:1fr; } }

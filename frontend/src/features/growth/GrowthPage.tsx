@@ -2,6 +2,7 @@ import { PageHeading } from "../../app/layout/pageChrome";
 import { useState, type KeyboardEvent } from "react";
 import { AutomaticMemory } from "./AutomaticMemory";
 import { MemoryDocuments } from "./MemoryDocuments";
+import { MemoryLayers } from "./MemoryLayers";
 import "./growth.css";
 
 export function GrowthPage() {
@@ -34,6 +35,7 @@ export function GrowthPage() {
       <p className="growth-muted memory-document-intro">你写下的内容单独保存，自动整理不会覆盖这里的文字。</p>
       {documentVisited && <MemoryDocuments />}
     </section>
+    <MemoryLayers />
     <details className="memory-privacy"><summary>使用与隐私说明</summary>
       <p>自动记忆由聊天中的明确信息整理而来，仅用于个性化辅导，不是测验成绩。你可以随时更正或遗忘。</p>
       <p>遗忘后，这条内容不再作为个人记忆使用；这不会删除原始聊天或外部 AI 服务中的历史会话。</p>

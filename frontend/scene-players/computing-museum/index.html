@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="theme-color" content="#0b0f14" />
+    <meta
+      name="description"
+      content="计算机文明探索馆：从算盘到人工智能，一座可以自由探索、亲手实验的 3D 计算机发展史科普场馆。"
+    />
+    <title>计算机文明探索馆 · 从算盘到人工智能</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f14'/%3E%3Cpath d='M32 8 56 32 32 56 8 32Z' fill='none' stroke='%23e2bf74' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23e2bf74'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="3D 场馆场景"></canvas>
+
+      <!-- 3D 场馆上的 2D 界面层 -->
+      <div id="ui">
+        <!-- ===================== 加载 ===================== -->
+        <section id="loading" class="screen loading-screen">
+          <div class="loading-inner">
+            <div class="loading-mark">◈</div>
+            <div class="loading-eyebrow">COMPUTER CIVILIZATION MUSEUM</div>
+            <h1 class="loading-title">计算机文明探索馆</h1>
+            <div class="loading-bar"><i id="loading-bar-fill"></i></div>
+            <div class="loading-phase" id="loading-phase">正在打开展馆大门…</div>
+          </div>
+        </section>
+
+        <!-- ===================== 开场 ===================== -->
+        <section id="intro" class="screen intro-screen hidden">
+          <img class="intro-art" src="/scene-players/computing-museum/images/computing-gallery.webp" width="1662" height="948" alt="" fetchpriority="high" />
+          <div class="intro-grid"></div>
+          <div class="intro-glow"></div>
+          <div class="intro-content">
+            <div class="intro-eyebrow"><span class="line"></span>IMMERSIVE MUSEUM OF COMPUTING · 2026<span class="line"></span></div>
+            <h1 class="intro-title">计算机文明<span>探索馆</span></h1>
+            <p class="intro-sub">从算盘到人工智能：小智带路，亲手体验 AI 是怎样一步步发展出来的。</p>
+            <p class="intro-lead">
+              从算盘、电子管、芯片、个人电脑、互联网，一路走到人工智能。AI 小智会用声音和箭头带你参观，
+              每件展品都有可以动手的实验，以及配字幕的自然人声动画讲解。最后一站「AI 年轮」会把整条 AI 发展史串起来。
+            </p>
+            <div class="intro-actions">
+              <button id="btn-start" class="btn-primary">自由探索 <span class="arrow">→</span></button>
+              <button id="btn-intro-guide" class="btn-ghost">操作指南</button>
+                <button type="button" class="btn-ghost" data-scene-exit>返回 3D 体验</button>
+            </div>
+            <div class="intro-stats" id="intro-stats"></div>
+            <div class="intro-eras" id="intro-eras"></div>
+            <div class="intro-foot">
+              <span>建议使用 Chrome / Edge 最新版本</span>
+              <span class="dot"></span>
+              <span>键盘 + 鼠标操作</span>
+              <span class="dot"></span>
+              <span>进度自动保存</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 探索 HUD ===================== -->
+        <header id="hud" class="hud hidden">
+          <div class="hud-left">
+            <div class="brand">
+              <span class="brand-mark">◈</span>
+              <span class="brand-name">计算机文明探索馆</span>
+            </div>
+            <div class="zone-chip" id="hud-zone">
+              <span class="zone-chip-index" id="hud-zone-index">中央</span>
+              <span class="zone-chip-name" id="hud-zone-name">中央大厅 · 时间轴</span>
+            </div>
+          </div>
+          <div class="hud-right">
+            <div class="progress-mini" id="hud-progress-wrap" title="探索进度">
+              <svg viewBox="0 0 44 44" class="progress-ring">
+                <circle cx="22" cy="22" r="18" class="ring-bg"></circle>
+                <circle cx="22" cy="22" r="18" class="ring-fg" id="hud-ring-fg"></circle>
+              </svg>
+              <div class="progress-label">
+                <b id="hud-progress">0%</b>
+                <span>探索进度</span>
+              </div>
+            </div>
+            <div class="hud-buttons">
+              <button class="hud-btn" id="btn-progress" title="探索档案 (P)"><span class="hud-btn-ico">▤</span>档案<kbd>P</kbd></button>
+              <button class="hud-btn" id="btn-map" title="场馆地图 (M)"><span class="hud-btn-ico">⌖</span>地图<kbd>M</kbd></button>
+              <button class="hud-btn" id="btn-help" title="操作帮助 (H)"><span class="hud-btn-ico">?</span>帮助<kbd>H</kbd></button>
+              <button class="hud-btn" id="btn-guide" title="小智导览 (J)"><span class="hud-btn-ico">◈</span>导览<kbd>J</kbd></button>
+              <button class="hud-btn icon-only" id="btn-audio" title="声音设置 (V)"><span class="hud-btn-ico" id="audio-ico">♪</span></button>
+              <button type="button" class="hud-btn scene-exit" data-scene-exit aria-label="返回 3D 体验" title="返回 3D 体验"><span aria-hidden="true">←</span><span class="scene-exit-label">返回 3D 体验</span></button>
+            </div>
+          </div>
+        </header>
+
+        <div id="zone-banner" class="zone-banner hidden">
+          <div class="zone-banner-index" id="zone-banner-index">01</div>
+          <div class="zone-banner-text">
+            <div class="zone-banner-name" id="zone-banner-name">计算的起源</div>
+            <div class="zone-banner-intro" id="zone-banner-intro"></div>
+          </div>
+        </div>
+
+        <!-- ===================== 小智导览 ===================== -->
+        <section id="guide-panel" class="guide-panel hidden" aria-live="polite">
+          <div class="guide-avatar" id="guide-avatar">◈</div>
+          <div class="guide-main">
+            <div class="guide-kicker"><span>小智 · 当前目标</span><span class="guide-step" id="guide-step">1/12</span></div>
+            <div class="guide-title" id="guide-title">先认识中央时间轴</div>
+            <div class="guide-text" id="guide-text">跟着我，从算盘一路走到人工智能。</div>
+            <div class="guide-caption" id="guide-caption"></div>
+          </div>
+          <div class="guide-direction">
+            <div class="guide-arrow" id="guide-arrow"><i>▲</i></div>
+            <div class="guide-distance" id="guide-distance">-- 米</div>
+          </div>
+          <div class="guide-actions">
+            <button type="button" id="guide-help">提示<kbd>G</kbd></button>
+            <button type="button" id="guide-teleport">带我过去<kbd>T</kbd></button>
+            <button type="button" id="guide-skip">跳过<kbd>K</kbd></button>
+            <button type="button" id="guide-free" class="ghost">自由探索</button>
+          </div>
+          <div class="guide-lock-tip hidden" id="guide-lock-tip">
+            鼠标锁定中：<kbd>T</kbd> 带我过去 · <kbd>G</kbd> 提示 · <kbd>K</kbd> 跳过 · <kbd>V</kbd> 声音 · <kbd>Esc</kbd> 释放鼠标
+          </div>
+        </section>
+
+        <!-- ===================== 声音设置 ===================== -->
+        <aside id="audio-mixer" class="audio-mixer hidden">
+          <div class="mixer-head"><b>声音设置</b><button type="button" id="mixer-close" aria-label="关闭">✕</button></div>
+          <label>背景音乐 <input type="range" id="vol-music" min="0" max="100" step="1" /></label>
+          <label>音效 <input type="range" id="vol-sfx" min="0" max="100" step="1" /></label>
+          <label>语音讲解 <input type="range" id="vol-voice" min="0" max="100" step="1" /></label>
+          <div class="mixer-foot">
+            <button type="button" id="mixer-mute">全部静音</button>
+            <span id="mixer-voice-state">官方人声（海星）</span>
+          </div>
+        </aside>
+
+        <!-- ===================== 准星 / 交互提示 ===================== -->
+        <div id="crosshair" class="crosshair hidden"><i></i></div>
+        <div id="prompt" class="prompt hidden">
+          <div class="prompt-key">E</div>
+          <div class="prompt-text">
+            <b id="prompt-title">展品</b>
+            <span id="prompt-action">按 E 查看并互动</span>
+          </div>
+        </div>
+        <div id="facing" class="facing hidden"></div>
+
+        <!-- ===================== 控制提示 / 小地图 ===================== -->
+        <div id="controls-hint" class="controls-hint hidden">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+          <span><i class="mouse-ico"></i>转动视角</span>
+          <span><kbd>E</kbd> 互动</span>
+          <span><kbd>Shift</kbd> 快走</span>
+          <span><kbd>T</kbd> 小智带路</span>
+          <span><kbd>F1</kbd> 帮助</span>
+          <span><kbd>Esc</kbd> 释放鼠标</span>
+        </div>
+        <div id="minimap-wrap" class="minimap hidden">
+          <canvas id="minimap" width="320" height="320"></canvas>
+          <div class="minimap-label">场馆导航 <span id="minimap-zone">中央大厅</span></div>
+        </div>
+
+        <!-- ===================== 点击继续探索 ===================== -->
+        <button id="lock-hint" class="lock-hint hidden">
+          <span class="lock-hint-icon">✛</span>
+          <span class="lock-hint-text"><b>点击继续探索</b><small>鼠标将被锁定；按 Esc 可释放鼠标</small></span>
+        </button>
+
+        <!-- ===================== 展品聚焦工作区 ===================== -->
+        <section id="focus-ui" class="focus-ui hidden">
+          <header class="focus-bar">
+            <div class="focus-heading">
+              <div class="focus-zone" id="focus-zone">01 计算的起源</div>
+              <h2 class="focus-name" id="focus-name">展品</h2>
+              <div class="focus-meta"><span id="focus-en">EXHIBIT</span><i></i><span id="focus-years">年代</span></div>
+            </div>
+            <div class="focus-actions">
+              <div class="focus-tabs">
+                <button id="focus-tab-experiment" class="focus-tab active">互动实验</button>
+                <button id="focus-tab-knowledge" class="focus-tab">看讲解</button>
+              </div>
+              <button id="btn-exit-focus" class="focus-exit">结束互动 <kbd>Esc</kbd></button>
+            </div>
+          </header>
+
+          <aside class="focus-dock">
+            <!-- 互动实验 -->
+            <div id="dock-experiment" class="dock-view">
+              <div class="mission-top">
+                <div class="mission-kicker">INTERACTIVE LAB</div>
+                <h3 class="mission-title" id="mission-title">互动实验</h3>
+                <p class="mission-objective" id="mission-objective"></p>
+                <div class="op-guide hidden" id="op-guide">
+                  <span class="op-guide-icon" id="op-guide-icon">🖱</span>
+                  <span class="op-guide-text" id="op-guide-text"></span>
+                </div>
+              </div>
+              <div class="mission-steps" id="mission-steps"></div>
+              <div class="mission-status hidden" id="mission-status"></div>
+              <div class="mission-readout" id="mission-readout"></div>
+              <div class="mission-controls" id="mission-controls"></div>
+              <div class="mission-feedback hidden" id="mission-feedback"></div>
+              <div class="mission-footer">
+                <button class="dash-btn" id="mission-hint">提示</button>
+                <button class="dash-btn accent" id="mission-assist">帮我完成</button>
+                <button class="dash-btn" id="mission-skip">跳过本环节</button>
+                <button class="dash-btn" id="mission-reset">重置实验</button>
+              </div>
+            </div>
+
+            <!-- 知识讲解 -->
+            <div id="dock-knowledge" class="dock-view hidden">
+              <div class="kn-head">
+                <div class="kn-zone" id="kn-zone">展区</div>
+                <h3 class="kn-title" id="kn-title">展品名称</h3>
+                <div class="kn-en" id="kn-en">EXHIBIT</div>
+                <div class="kn-meta">
+                  <span class="kn-chip" id="kn-years">年代</span>
+                  <span class="kn-chip" id="kn-place">地点</span>
+                </div>
+                <p class="kn-tagline" id="kn-tagline"></p>
+              </div>
+              <div class="tier-switch" id="kn-tiers">
+                <button data-tier="primary"><b>小学</b><small>简单理解</small></button>
+                <button data-tier="middle" class="active"><b>初中</b><small>工作原理</small></button>
+                <button data-tier="high"><b>高中</b><small>技术细节</small></button>
+              </div>
+              <div id="story-player" class="story-player hidden"></div>
+              <div class="kn-body" id="kn-body"></div>
+              <div class="kn-figure hidden" id="kn-figure"></div>
+              <div class="kn-sections" id="kn-sections"></div>
+              <div class="kn-keywords" id="kn-keywords"></div>
+              <div class="kn-foot">
+                <button class="dash-btn" id="kn-goto-task">← 返回互动实验</button>
+              </div>
+            </div>
+          </aside>
+
+          <div class="focus-hint" id="focus-hint"></div>
+        </section>
+
+        <!-- ===================== 电脑屏幕放大（终端 / GUI） ===================== -->
+        <section id="screen-overlay" class="screen-overlay hidden">
+          <div class="screen-overlay-head">
+            <span class="screen-overlay-tag" id="screen-overlay-tag">IBM PC 5150 · 屏幕视图</span>
+            <button class="screen-overlay-close" id="screen-close">返回展品 <kbd>Esc</kbd></button>
+          </div>
+          <div class="crt-shell">
+            <div class="crt-inner" id="crt-screen"></div>
+            <div class="crt-scanlines"></div>
+          </div>
+          <div class="screen-overlay-note" id="screen-overlay-note">屏幕内容为历史机型交互模拟</div>
+        </section>
+
+        <!-- ===================== 提示浮层 ===================== -->
+        <div id="toasts" class="toasts"></div>
+
+        <!-- ===================== 知识挑战 ===================== -->
+        <section id="quiz-panel" class="modal hidden">
+          <div class="modal-backdrop" data-close="quiz"></div>
+          <div class="modal-card quiz-card">
+            <header class="quiz-head">
+              <div>
+                <div class="modal-kicker" id="quiz-kicker">知识挑战</div>
+                <h2 class="modal-title" id="quiz-title">展区知识挑战</h2>
+              </div>
+              <button class="modal-x" data-close="quiz" aria-label="关闭">✕</button>
+            </header>
+            <div class="quiz-progress"><div id="quiz-progress-bar"></div></div>
+            <div class="quiz-body" id="quiz-body"></div>
+          </div>
+        </section>
+
+        <!-- ===================== 挑战入口 ===================== -->
+        <section id="challenge-panel" class="modal hidden">
+          <div class="modal-backdrop" data-close="challenge"></div>
+          <div class="modal-card challenge-card">
+            <header class="modal-head">
+              <div>
+                <div class="modal-kicker">KNOWLEDGE CHALLENGE</div>
+                <h2 class="modal-title">知识挑战区</h2>
+                <p class="modal-sub">完成展区实验后解锁对应题库；集齐六枚徽章解锁最终挑战。</p>
+              </div>
+              <button class="modal-x" data-close="challenge" aria-label="关闭">✕</button>
+            </header>
+            <div class="challenge-list" id="challenge-list"></div>
+          </div>
+        </section>
+
+        <!-- ===================== 探索档案 ===================== -->
+        <section id="progress-panel" class="modal hidden">
+          <div class="modal-backdrop" data-close="progress"></div>
+          <div class="modal-card progress-card">
+            <header class="modal-head">
+              <div>
+                <div class="modal-kicker">EXPLORER ARCHIVE</div>
+                <h2 class="modal-title">探索档案</h2>
+              </div>
+              <button class="modal-x" data-close="progress" aria-label="关闭">✕</button>
+            </header>
+            <div class="progress-body" id="progress-body"></div>
+          </div>
+        </section>
+
+        <!-- ===================== 地图 ===================== -->
+        <section id="map-panel" class="modal hidden">
+          <div class="modal-backdrop" data-close="map"></div>
+          <div class="modal-card map-card">
+            <header class="modal-head">
+              <div>
+                <div class="modal-kicker">MUSEUM MAP</div>
+                <h2 class="modal-title">场馆地图</h2>
+                <p class="modal-sub">六个展区环绕中央大厅。金色描边表示已完成实验，光点表示当前位置。</p>
+              </div>
+              <button class="modal-x" data-close="map" aria-label="关闭">✕</button>
+            </header>
+            <div class="map-body">
+              <canvas id="map-canvas" width="1100" height="820"></canvas>
+              <div class="map-legend" id="map-legend"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 帮助 ===================== -->
+        <section id="help-panel" class="modal hidden">
+          <div class="modal-backdrop" data-close="help"></div>
+          <div class="modal-card help-card">
+            <header class="modal-head">
+              <div>
+                <div class="modal-kicker">VISITOR GUIDE</div>
+                <h2 class="modal-title">参观指南</h2>
+              </div>
+              <button class="modal-x" data-close="help" aria-label="关闭">✕</button>
+            </header>
+            <div class="help-body" id="help-body"></div>
+          </div>
+        </section>
+
+        <!-- ===================== 奖励 / 任务完成 ===================== -->
+        <section id="reward-panel" class="modal hidden">
+          <div class="modal-backdrop"></div>
+          <div class="modal-card reward-card">
+            <div class="reward-medal" id="reward-medal">◈</div>
+            <div class="modal-kicker" id="reward-kicker">任务完成</div>
+            <h2 class="reward-title" id="reward-title">点亮电子黎明</h2>
+            <p class="reward-body" id="reward-body"></p>
+            <div class="reward-tips" id="reward-tips"></div>
+            <div class="reward-actions">
+              <button id="reward-primary" class="btn-primary">继续探索 <span class="arrow">→</span></button>
+              <button id="reward-knowledge" class="btn-ghost">查看知识卡</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 通关结算 ===================== -->
+        <section id="finale-panel" class="screen finale-screen hidden">
+          <div class="finale-glow"></div>
+          <div class="finale-content">
+            <div class="finale-kicker">CONGRATULATIONS · ALL SECTORS EXPLORED</div>
+            <div class="finale-seal">◈</div>
+            <h1 class="finale-title">计算机文明探索者</h1>
+            <p class="finale-sub">你已经走完从算盘到人工智能的计算文明之路。</p>
+            <div class="finale-stats" id="finale-stats"></div>
+            <div class="finale-badges" id="finale-badges"></div>
+            <blockquote class="finale-quote">
+              “计算的本质，是把复杂问题拆解成简单步骤；<br />
+              而人类文明的每一次飞跃，都始于一个更好的工具。”
+            </blockquote>
+            <div class="finale-actions">
+              <button id="finale-continue" class="btn-primary">继续参观场馆 <span class="arrow">→</span></button>
+              <button id="finale-archive" class="btn-ghost">打开探索档案</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 切换淡入淡出 -->
+        <div id="fade" class="fade"></div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

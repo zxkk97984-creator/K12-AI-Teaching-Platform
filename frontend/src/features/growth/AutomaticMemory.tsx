@@ -18,6 +18,33 @@ const STATUS: Record<string, string> = {
   CANCELLED: "已取消",
 };
 
+/** Lifecycle says whether a row may be used; credibility says how it was obtained. */
+const LIFECYCLE: Record<string, string> = {
+  ACTIVE: "使用中",
+  CANDIDATE: "待确认",
+  DISPUTED: "待复核",
+  REMOVED: "已遗忘",
+};
+
+const CREDIBILITY: Record<string, string> = {
+  CONFIRMED: "已确认",
+  STATED: "学生明说",
+  INFERRED: "系统推断",
+  UNKNOWN: "来源未确认",
+  BUSINESS: "学习记录",
+};
+
+const PROVENANCE_NOTE: Record<string, string> = {
+  SOURCE_DELETED: "来源会话已删除，仅保留结论，可随时更正或遗忘。",
+  UNKNOWN: "原始来源无法复核，仅供参考，不要当作已确认的事实。",
+};
+
+function lifecycleLabel(item: MemoryItem, expired: boolean): string {
+  if (item.status === "REMOVED") return LIFECYCLE.REMOVED;
+  if (expired) return "已过期 · 不用于辅导";
+  return LIFECYCLE[item.status] ?? item.status;
+}
+
 function MemoryEntry({
   item,
   busy,
@@ -44,16 +71,9 @@ function MemoryEntry({
     <article className="memory-entry">
       <div className="memory-entry-meta">
         <span>{CATEGORY_LABELS[item.category] ?? item.category}</span>
-        <span>
-          {item.status === "REMOVED"
-            ? "已遗忘"
-            : expired
-              ? "已过期 · 不用于辅导"
-              : item.status === "CANDIDATE"
-                ? "待确认"
-                : item.manual
-                  ? "由你维护"
-                  : "自动整理"}
+        <span>{lifecycleLabel(item, expired)}</span>
+        <span data-testid="memory-credibility">
+          {CREDIBILITY[item.credibility] ?? item.credibility}
         </span>
       </div>
       {editing ? (
@@ -90,6 +110,12 @@ function MemoryEntry({
         <p>{item.statement}</p>
       )}
       {item.status === "CANDIDATE" && !expired && <p className="growth-muted">待确认的内容不会用于辅导；更正或遗忘后的新表述也需要你确认。</p>}
+      {item.credibility === "INFERRED" && (
+        <p className="growth-muted">系统根据对话推测，可能不准确，请以你的更正为准。</p>
+      )}
+      {item.provenance !== "VERIFIED" && (
+        <p className="growth-muted">{PROVENANCE_NOTE[item.provenance] ?? "来源信息不完整，仅供参考。"}</p>
+      )}
       <small className="memory-updated">更新于 {new Date(item.updated_at).toLocaleDateString()}</small>
       {item.valid_until && (
         <small>有效至 {new Date(item.valid_until).toLocaleDateString()}</small>
@@ -288,6 +314,8 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
       action,
       statement,
     });
+    // The layer card above reads aggregate counts; keep it in step with edits.
+    window.dispatchEvent(new Event("growth:memory-updated"));
     setMessage(action === "FORGET" ? "已遗忘，后续辅导不再使用这条记忆。" : action === "EDIT" ? "更正已保存，后续辅导使用当前内容。" : "记忆选择已保存。");
   };
   if (!data)

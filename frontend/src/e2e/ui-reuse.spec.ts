@@ -653,17 +653,18 @@ test("picturebook position persists and the question carries current content", a
   await expect(page).toHaveURL(/\/picturebooks\/crow$/);
 });
 
-test("library search and in-place teacher question", async ({ page }) => {
+test("library search submits and clears without leaving the catalogue", async ({ page }) => {
   await fixture(page, { stage: "PRIMARY_LOWER" });
   await page.goto("/resources");
   await expect(page.getByRole("article").filter({ hasText: "乌鸦喝水" })).toBeVisible();
   await page.getByRole("searchbox", { name: "搜索教学资料" }).fill("乌鸦");
   await page.getByRole("button", { name: "搜索", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(1);
-  await page.getByRole("button", { name: "问问老师" }).click();
-  await expect(page.getByRole("dialog", { name: /对话面板/ })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/resources");
   expect(new URL(page.url()).searchParams.get("q")).toBe("乌鸦");
+  await page.getByRole("button", { name: "清空搜索", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "搜索教学资料" })).toBeFocused();
+  await expect(page).not.toHaveURL(/[?&]q=/);
   await fits(page);
 });
 

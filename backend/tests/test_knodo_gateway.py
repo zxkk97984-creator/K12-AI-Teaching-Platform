@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 
 from app.config import Settings
@@ -18,6 +20,11 @@ from app.integrations.knodo import (
     build_gateway,
 )
 from app.integrations.knodo.fixture import FixtureScenario
+from app.integrations.knodo.gateway import AgentGateway
+from app.integrations.knodo.schema_models import default_registry
+from app.integrations.knodo.types import TargetSpec
+from app.integrations.local_agent.client import LocalAgentClient
+from app.modules.lookup import rounds
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "contracts" / "examples"
 
@@ -247,6 +254,121 @@ async def test_delay_timeout_and_cancel_are_predictable() -> None:
     assert cancelled.status is GatewayStatus.CANCELLED
     assert cancelled.output is None
     assert cancelled.error is not None and cancelled.error.category.value == "CANCEL"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("selection", ["direct", "skill", "unknown", "repeat"])
+async def test_local_tutor_can_choose_one_skill_followup(monkeypatch, selection):
+    payload = request_for(Operation.TEACH_TURN)
+    payload["lookup_context"] = rounds.planning_context()
+    binding = {key: payload[key] for key in ("request_id", "lesson_session_id", "base_revision")}
+    final = {
+        **load_example("teaching-response"),
+        **binding,
+        "curriculum_revision": payload["curriculum_revision"],
+    }
+    calls = []
+
+    def transport(request):
+        sent = json.loads(request.content)
+        calls.append(sent)
+        if selection in ("skill", "unknown", "repeat") and (
+            len(calls) == 1 or selection == "repeat"
+        ):
+            output = {
+                "schema_version": "k12.teaching.turn.v1",
+                "kind": "skill_request",
+                "skill_id": (
+                    "unlisted-skill" if selection == "unknown" else rounds.TEACHING_SKILL_ID
+                ),
+                **binding,
+            }
+        else:
+            output = {"schema_version": "k12.teaching.turn.v1", "kind": "final", "response": final}
+        return httpx.Response(200, json={
+            "schema_version": "k12.agent.result.v1",
+            "invocation_id": sent["invocation_id"],
+            "operation": sent["operation"],
+            "status": "SUCCEEDED",
+            "meta": {"agent_key": sent["agent_key"], "asset_revision": sent["asset_revision"]},
+            "data": output,
+        })
+
+    client = LocalAgentClient(
+        base_url="http://127.0.0.1:18082", token="synthetic", timeout_seconds=2,
+        max_output_bytes=65536, transport=httpx.MockTransport(transport),
+    )
+    gateway = AgentGateway(
+        mode="local", registry=default_registry(), timeout_seconds=2, max_output_bytes=65536,
+        unavailable_reason="GATEWAY_DISABLED", local_backend=client,
+    )
+    target = TargetSpec(provider="LOCAL", agent_key="tutor-primary", asset_revision="synthetic")
+    monkeypatch.setattr(rounds, "_active", AsyncMock(return_value=True))
+    try:
+        first = await gateway.invoke(Operation.TEACH_TURN, payload, target=target)
+        result, cards = await rounds.complete_lookup_round(
+            first, request=payload, gateway=gateway, factory=None, settings=make_settings(),
+            run_id="test-run", lease_token=None, owner_user_id=None, expected_stage="PRIMARY_UPPER",
+            signal=None, target=target, context={}, allowance=None, invoke_args={},
+        )
+    finally:
+        await client.aclose()
+    assert calls[0]["payload"]["lookup_context"]["phase"] == "PLAN"
+    assert "skill_id" not in calls[0]
+    assert cards == []
+    if selection in ("skill", "repeat"):
+        assert len(calls) == 2
+        assert calls[1]["skill_id"] == rounds.TEACHING_SKILL_ID
+        assert calls[1]["payload"]["lookup_context"]["phase"] == "FINAL"
+        assert result.remote_metadata["lookup_round"]["skill_id"] == rounds.TEACHING_SKILL_ID
+        assert result.usage.upstream_calls == 2
+    else:
+        assert len(calls) == 1
+    if selection in ("unknown", "repeat"):
+        assert result.status is GatewayStatus.FAILED
+    else:
+        assert result.status is GatewayStatus.OK and result.output == final
+
+
+@pytest.mark.asyncio
+
+
+@pytest.mark.asyncio
+async def test_local_memory_checks_the_original_invocation_after_timeout():
+    invocation_id = "memory-run-1"
+    operation = "MEMORY_EXTRACT"
+    result = {"schema_version": "k12.memory.extract.response.v1", "facts": [], "summaries": []}
+    target = TargetSpec(provider="LOCAL", agent_key="memory-curator", asset_revision="synthetic")
+    methods = []
+
+    def transport(request):
+        methods.append(request.method)
+        if request.method == "POST":
+            assert json.loads(request.content)["operation"] == operation
+            raise httpx.ReadTimeout("response timed out", request=request)
+        assert request.url.path == f"/v1/invocations/{invocation_id}"
+        return httpx.Response(200, json={
+            "schema_version": "k12.agent.result.v1",
+            "invocation_id": invocation_id,
+            "operation": operation,
+            "status": "SUCCEEDED",
+            "meta": {"agent_key": target.agent_key, "asset_revision": target.asset_revision},
+            "data": result,
+        })
+
+    client = LocalAgentClient(
+        base_url="http://127.0.0.1:18082", token="synthetic", timeout_seconds=2,
+        max_output_bytes=65536, transport=httpx.MockTransport(transport),
+    )
+    try:
+        outcome = await client.invoke(
+            operation, {}, target=target, timeout_seconds=2, invocation_id=invocation_id,
+        )
+    finally:
+        await client.aclose()
+    assert methods == ["POST", "GET"]
+    assert outcome.error is None and outcome.payload == result
+    assert outcome.upstream_calls == 1
 
 
 @pytest.mark.asyncio

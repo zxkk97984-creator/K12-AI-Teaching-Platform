@@ -1,6 +1,7 @@
 import { PageHeading } from "../../app/layout/pageChrome";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { SearchField } from "../../shared/SearchField";
 import { useAccount } from "../identity/AccountContext";
 import { listInteractive, type InteractivePurpose } from "./api";
 import { INTERACTIVE_FORM, interactiveEntry, htmlTitle } from "./presentation";
@@ -74,10 +75,17 @@ export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: 
 
   return <main className="interactive-catalog" data-testid="interactive-catalog">
     <PageHeading title={pageTitle} />
-    {!purposeOverride && <div className="interactive-tabs" role="group" aria-label="互动内容用途">
-      {(primary ? ["LESSON", "GAME"] : ["EXPERIMENT", "LESSON"]).map((kind) => <button type="button" key={kind} aria-pressed={purpose === kind} onClick={() => { setPurpose(kind as InteractivePurpose); setSubject("ALL"); setKnowledge("ALL"); setProgress("ALL"); }}>{PURPOSE_LABEL[kind as InteractivePurpose]}</button>)}
-    </div>}
-    <div className="interactive-filters"><form onSubmit={(event) => { event.preventDefault(); setApplied(query.trim()); }}><label>搜索内容<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="标题或知识点" /></label><button type="submit">搜索</button></form><label>学科<select value={subject} onChange={(event) => { setSubject(event.target.value); setKnowledge("ALL"); }}>{subjects.map((item) => <option value={item} key={item}>{item === "ALL" ? "全部学科" : item}</option>)}</select></label><label>知识点<select value={knowledge} onChange={(event) => setKnowledge(event.target.value)}>{points.map((item) => <option value={item} key={item}>{item === "ALL" ? "全部知识点" : item}</option>)}</select></label><label>学习状态<select value={progress} onChange={(event) => setProgress(event.target.value)}><option value="ALL">全部状态</option>{purpose === "LESSON" ? <option value="VIEWED">已看完</option> : null}{Object.entries(STATUS_LABEL).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label></div>
+    <div className="interactive-filters">
+      <form onSubmit={(event) => { event.preventDefault(); setApplied(query.trim()); }}>
+        <SearchField label="搜索内容" placeholder="标题或知识点" value={query} onChange={setQuery} submit />
+      </form>
+      {!purposeOverride && <div className="interactive-tabs" role="group" aria-label="互动内容用途">
+        {(primary ? ["LESSON", "GAME"] : ["EXPERIMENT", "LESSON"]).map((kind) => <button type="button" key={kind} aria-pressed={purpose === kind} onClick={() => { setPurpose(kind as InteractivePurpose); setSubject("ALL"); setKnowledge("ALL"); setProgress("ALL"); }}>{PURPOSE_LABEL[kind as InteractivePurpose]}</button>)}
+      </div>}
+      <label><select aria-label="学科" value={subject} onChange={(event) => { setSubject(event.target.value); setKnowledge("ALL"); }}>{subjects.map((item) => <option value={item} key={item}>{item === "ALL" ? "全部学科" : item}</option>)}</select></label>
+      <label><select aria-label="知识点" value={knowledge} onChange={(event) => setKnowledge(event.target.value)}>{points.map((item) => <option value={item} key={item}>{item === "ALL" ? "全部知识点" : item}</option>)}</select></label>
+      <label><select aria-label="学习状态" value={progress} onChange={(event) => setProgress(event.target.value)}><option value="ALL">全部状态</option>{purpose === "LESSON" ? <option value="VIEWED">已看完</option> : null}{Object.entries(STATUS_LABEL).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+    </div>
     {loading && <p role="status">正在读取当前学段内容…</p>}
     {error && <div className="interactive-error" role="alert">{error}<button type="button" onClick={() => setRetry((value) => value + 1)}>重试</button></div>}
     {!loading && !error && visible.length === 0 && visibleVideos.length === 0 && <section className="interactive-empty"><h2>这个分类还没有内容</h2><p>新内容发布后会出现在这里。现在可以先查看教学资料，或请 AI 教师讲解一个知识点。</p><div><a href="/resources">打开教学资料 →</a><a href="/conversations">问问老师 →</a>{primary && purpose === "LESSON" ? <a href="/animations?legacy=1">查看现有示例讲解 →</a> : null}</div></section>}

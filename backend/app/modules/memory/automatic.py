@@ -17,6 +17,13 @@ from app.modules.memory.automatic_models import (
     PersonalMemoryState,
 )
 from app.modules.memory.contracts import ExtractionResponse, SourceMessage
+from app.modules.memory.layers import (
+    CREDIBILITY_UNKNOWN,
+    PROVENANCE_SOURCE_DELETED,
+    credibility_for,
+    injection_marker,
+    provenance_state,
+)
 from app.modules.memory.provenance import source_reference, verified_sources
 from app.modules.memory.service import _bump_context_revision
 from app.modules.memory.summaries import save_summary
@@ -107,6 +114,11 @@ async def settings_update(
 
 
 def item_dto(row):
+    flags = {
+        "credibility": credibility_for(row),
+        "statement_basis": row.statement_basis,
+        "provenance": provenance_state(row),
+    }
     return {
         "id": str(row.id),
         "key": row.key,
@@ -118,6 +130,7 @@ def item_dto(row):
         "sources": row.sources,
         "valid_until": row.valid_until,
         "updated_at": row.updated_at,
+        **flags,
     }
 
 
@@ -213,13 +226,18 @@ async def item_action(
     if action == "EDIT":
         if not statement or not 2 <= len(statement.strip()) <= 400:
             raise ValueError("请填写 2–400 字的记忆")
+        # The text is now the student's own wording: no source message can be
+        # quoted to verify it any more, so the recorded basis must not keep
+        # claiming EXPLICIT/INFERRED provenance.
         row.statement, row.manual, row.status = statement.strip(), True, "ACTIVE"
+        row.statement_basis = "UNKNOWN"
     elif action == "FORGET":
         row.status = "REMOVED"
     elif action == "RESTORE":
         row.status, row.manual = "ACTIVE", True
     elif action == "ALLOW_AUTO":
         row.manual = False
+        row.statement_basis = "UNKNOWN"
     elif action == "CONFIRM":
         row.status, row.manual = "ACTIVE", True
     else:
@@ -321,6 +339,7 @@ async def apply_extraction(
                 key=key,
                 category=fact.category,
                 statement=fact.statement,
+                statement_basis="EXPLICIT" if fact.certainty == "EXPLICIT" else "INFERRED",
                 status=(
                     "ACTIVE" if fact.certainty == "EXPLICIT" and not protected else "CANDIDATE"
                 ),
@@ -348,6 +367,7 @@ async def apply_extraction(
                 row.status == "CANDIDATE" or normalized(fact.statement) != normalized(row.statement)
             )
             row.statement, row.sources = fact.statement, refs[-100:]
+            row.statement_basis = "EXPLICIT"
             row.category = fact.category
             row.status = "CANDIDATE" if needs_review else "ACTIVE"
             row.valid_until, row.observed_at = valid_until, observed
@@ -447,7 +467,7 @@ CATEGORY_QUERY = {
 
 
 class KeywordMemoryRetriever:
-    async def retrieve(self, db, owner, query, limit=6, *, category=None):
+    async def retrieve(self, db, owner, query, limit=6, *, category=None, settings=None):
         limit = min(max(int(limit), 0), 6)
         state = await state_for(db, owner, create=False)
         if not limit or (state and not state.use_enabled):
@@ -488,14 +508,29 @@ class KeywordMemoryRetriever:
             )
             .limit(limit)
         )
-        return [
-            {
-                "id": f"personal-memory:{r.id}:v{r.revision}",
-                "source": "USER_EDITED" if r.manual else "AUTO_SUMMARIZED",
-                "summary": r.statement[:400],
-            }
-            for r in rows
-        ]
+        items = []
+        for row in rows:
+            credibility = credibility_for(row)
+            provenance = provenance_state(row)
+            if settings is not None:
+                if credibility == CREDIBILITY_UNKNOWN and not settings.memory_inject_unknown_basis:
+                    continue
+                if (
+                    provenance == PROVENANCE_SOURCE_DELETED
+                    and not settings.memory_inject_source_deleted
+                ):
+                    continue
+            # The marker travels with the data, so a model cannot restate an
+            # unverified statement as something the student confirmed.
+            marker = injection_marker(credibility, provenance)
+            items.append(
+                {
+                    "id": f"personal-memory:{row.id}:v{row.revision}",
+                    "source": "USER_EDITED" if row.manual else "AUTO_SUMMARIZED",
+                    "summary": (marker + row.statement)[:400],
+                }
+            )
+        return items
 
 
 async def history_backfill(db: AsyncSession, owner: uuid.UUID, session_ids: list[uuid.UUID]):

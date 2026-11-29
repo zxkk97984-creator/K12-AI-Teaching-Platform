@@ -37,6 +37,7 @@ function studentNavigation(stage: Stage | null | undefined, mobile = false): Nav
     { path: "/workbench", label: "学习首页", mobileLabel: "首页", icon: "home", end: true },
     { path: "/resources", label: book, mobileLabel: "学习", icon: "book" },
     { path: lower || upper ? "/animations" : "/activities", label: lower || upper ? "动画讲解" : "动画与实验", mobileLabel: "互动", icon: "resource" },
+    { path: "/experiences-3d", label: "3D 体验", mobileLabel: "3D", icon: "interactive" },
     { path: "/practice", label: practice, mobileLabel: "小游戏", icon: "game" },
     { path: "/history", label: "历史记录", mobileLabel: "记录", icon: "history" },
     ...(!lower && !upper ? [{ path: "/code", label: junior ? "编程入门" : "编程实践", mobileLabel: "编程", icon: "code" }] : []),
@@ -59,6 +60,7 @@ function studentSection(pathname: string, search = "", stage?: Stage | null): st
   if (pathname.startsWith("/workbench") || pathname === "/study" || pathname === "/learn") return "/workbench";
   if (pathname.startsWith("/animations")) return stage?.startsWith("PRIMARY") ? "/animations" : "/activities";
   if (pathname.startsWith("/activities")) return "/activities";
+  if (pathname.startsWith("/experiences-3d")) return "/experiences-3d";
   if (pathname === "/history") return "/history";
   const returnTo = practiceReturn(new URLSearchParams(search).get("returnTo"));
   if ((pathname.startsWith("/practice/sessions/") || pathname.startsWith("/interactive/")) && returnTo?.startsWith("/history")) return "/history";
@@ -212,7 +214,7 @@ function AccountFrame({ me, children }: { me: MeResponse; children: ReactNode })
   const items = adminPage ? ADMIN_NAV : studentNavigation(stage);
   const currentSection = adminPage ? null : studentSection(pathname, search, stage);
   const mobileSection = (
-    (currentSection && ["/activities", "/animations", "/code", "/growth", "/history"].includes(currentSection))
+    (currentSection && ["/activities", "/animations", "/experiences-3d", "/code", "/growth", "/history"].includes(currentSection))
     || pathname.startsWith("/settings")
   ) ? "/more" : currentSection;
   const chrome = routeChrome(pathname, search, stage);
@@ -244,6 +246,9 @@ function AccountFrame({ me, children }: { me: MeResponse; children: ReactNode })
   const activeChapter = conversationPage ? activeConversation?.chapter_title ?? null : null;
   const closeMobile = () => setMobileNavOpen(false);
   const startConversation = () => { void controller.start().then((id) => { if (id) navigateTo(`/conversations?session=${id}`); }); };
+
+  // The scene owns the entire viewport while it is open, just like a focused workspace.
+  if (pathname.startsWith("/experiences-3d/")) return <>{children}</>;
 
   const readingSurface = pathname === "/resources" || pathname.startsWith("/books/");
   const visualTheme = studentVisualTheme(me, pathname);

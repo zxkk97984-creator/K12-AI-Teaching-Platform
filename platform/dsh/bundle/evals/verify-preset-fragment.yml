@@ -1,0 +1,47 @@
+# Verification overlay 2: proves the bundle's skill directories and bundled
+# subpath compose in a real Host.
+#
+# The headless base profile already mounts tool-fs / tool-fs-search /
+# skill-filesystem / tool-skill / tool-todo at host scope, so this overlay
+# *overrides* the skill provider instead of inserting a duplicate (a second
+# provider with the same name is rejected by design).
+#
+# Used with: dsh --profile knodo-verify --patch evals/verify-preset-fragment.yml "<task>"
+
+- id: skill-filesystem
+  name: '@deepseek-ai/dsh-skill-filesystem'
+  config:
+    customSkillDirs:
+      - 'E:\Deepseek-harness project\knodo-agents\skills\contract'
+      - 'E:\Deepseek-harness project\knodo-agents\skills\teacher'
+      - 'E:\Deepseek-harness project\knodo-agents\skills\designer'
+      - 'E:\K12\platform\knodo\skills'
+
+- insert:
+    - id: frag-kb
+      name: 'dsh-knodo-agents/kb'
+      config:
+        bases:
+          - id: knodo
+            name: 霜铃 Knodo 教学资产
+            description: 教师/教研/记忆提示词、教学契约、阶段策略与教学技能。
+            dirs:
+              - 'E:\K12\platform\knodo'
+          - id: curriculum
+            name: K12 课程与题库
+            description: 课程版本、课时、题目草稿、代码任务与动画定义。
+            dirs:
+              - 'E:\K12\curriculum'
+    - id: frag-contract
+      name: 'dsh-knodo-agents/contract'
+      config:
+        schemasDir: 'E:\Deepseek-harness project\knodo-agents\skills\contract\knodo-contract-mode\references'
+        ledgerPath: 'E:\Deepseek-harness project\knodo-agents\data\verify-ledger.jsonl'
+        casesDir: 'E:\Deepseek-harness project\knodo-agents\evals\cases'
+        bases:
+          - id: knodo
+            dirs:
+              - 'E:\K12\platform\knodo'
+          - id: curriculum
+            dirs:
+              - 'E:\K12\curriculum'

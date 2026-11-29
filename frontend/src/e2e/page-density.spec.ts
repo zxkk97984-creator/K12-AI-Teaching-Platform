@@ -74,6 +74,30 @@ test("student catalogues share one chrome heading and stay usable across four st
       await page.setViewportSize({ width: 1542, height: 718 });
       await page.goto(path);
       await ready(page, path);
+      if (path === "/resources" || path === "/practice" || path === "/history") {
+        const search = page.getByRole("searchbox").first();
+        await expect(search).toBeVisible();
+        await expect(page.locator(".k12-search-field").filter({ has: search }).locator(".k12-search-submit")).toBeVisible();
+      }
+      if (path === "/resources") await expect(page.getByRole("button", { name: "问问老师", exact: true })).toHaveCount(0);
+      if (path === "/practice") {
+        const toolbar = (await page.locator(".practice-entry-toolbar").boundingBox())!;
+        const search = (await page.locator(".practice-search").boundingBox())!;
+        expect(search.width).toBeGreaterThan(toolbar.width / 2);
+      }
+      if (path === "/animations" || path === "/activities") {
+        for (const name of ["学科", "知识点", "学习状态"]) {
+          await expect(page.getByRole("combobox", { name, exact: true })).toBeVisible();
+          await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+        }
+      }
+      if (path === "/activities") {
+        const toolbar = page.locator(".interactive-filters");
+        const search = (await toolbar.getByRole("searchbox").boundingBox())!;
+        const tabs = (await toolbar.getByRole("group", { name: "互动内容用途" }).boundingBox())!;
+        expect(tabs.x).toBeGreaterThan(search.x + search.width);
+        expect(tabs.y).toBeLessThan(search.y + search.height);
+      }
       await expect(page.locator(".app-topbar h1")).toHaveCount(1);
       await expect(page.locator(".app-content main h1,.od-home h1")).toHaveCount(0);
       await expect(page.locator(".app-breadcrumb")).toHaveCount(0);
@@ -123,7 +147,10 @@ test("auth and remaining content details keep one title and readable narrow layo
       await page.setViewportSize(size);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (path !== "/login" && path !== "/onboarding") await unobstructedChrome(page);
-      if ([1542, 390].includes(size.width)) await page.screenshot({ path: `${evidence}/detail-${path.split("/")[1]}-${size.width}.png` });
+      if ([1542, 390].includes(size.width)) {
+        const screenshotName = path.split("/")[1].replace(/[^\w-]+/g, "-");
+        await page.screenshot({ path: `${evidence}/detail-${screenshotName}-${size.width}.png` });
+      }
     }
   }
   expect(errors).toEqual([]);

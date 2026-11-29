@@ -580,7 +580,6 @@ label {
 .app-history-heading h2 { margin: 0; color: var(--sl-text-muted); font-size: 12px; font-weight: 650; }
 .app-history-heading span { color: var(--sl-text-muted); font-size: 11px; }
 .app-history-search { display: block; padding: 0 6px 8px; }
-.app-history-search input { min-height: 32px; padding: 6px 9px; border-color: #e7e7e5; border-radius: 8px; background: #f7f7f6; font-size: 12px; }
 .app-history-list { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
 .app-history-list ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .app-history-list li { position: relative; }

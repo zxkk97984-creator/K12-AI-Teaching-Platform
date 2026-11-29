@@ -121,7 +121,6 @@
   background: var(--student-soft, #f7f7f6);
 }
 
-.codelab-search label,
 .codelab-filter-grid label {
   display: grid;
   gap: 6px;
@@ -130,8 +129,6 @@
 }
 
 .codelab-search > div { display: flex; gap: 8px; }
-.codelab-search button { flex: none; min-width: 60px; white-space: nowrap; }
-.codelab-search input,
 .codelab-filter-grid select {
   width: 100%;
   min-height: 42px;
@@ -325,7 +322,7 @@ body .app-shell[data-code-surface] .companion-dock[data-minimized="true"] .compa
 .codelab-bank .codelab-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 var(--visual-tools-inline, 0px); border: var(--visual-tools-border, 0); border-radius:var(--visual-radius-card, 0); background:var(--visual-surface, none); }
 .codelab-bank .codelab-search { flex: 1 1 240px; }
 .codelab-bank .codelab-search > div { flex-direction: row; }
-.codelab-bank .codelab-search input, .codelab-bank .codelab-filter-grid select { min-height: 44px; height: 44px; padding: 6px 9px; }
+.codelab-bank .codelab-filter-grid select { min-height: 44px; height: 44px; padding: 6px 9px; }
 .codelab-bank .codelab-filter-grid { display: flex; flex: 1 1 480px; gap: 8px; }
 .codelab-bank .codelab-filter-grid label { flex: 1 1 110px; }
 .codelab-bank .codelab-filters button { min-height: 44px; padding: 6px 10px; white-space: nowrap; }
@@ -434,8 +431,6 @@ body .app-shell[data-code-surface="workspace"] .codelab-workspace { display: fle
   body .app-shell[data-code-surface] .app-topbar-account { padding-right: 0; }
   body .app-shell[data-code-surface] .k12-mobile-chat,
   body .app-shell[data-code-surface] .app-topbar-page-title { white-space: nowrap; }
-  .codelab-bank .codelab-back-full { display: none; }
-  .codelab-bank .codelab-back-short { display: inline; }
   /* Override the legacy mobile pet's !important bottom anchoring only here. */
   body .app-shell[data-code-surface] .companion-dock[data-minimized="true"] {
     top: var(--codelab-pet-top) !important; left: var(--codelab-pet-left) !important;

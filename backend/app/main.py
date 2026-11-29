@@ -20,6 +20,7 @@ from app.modules.assessment.router import router as assessment_router
 from app.modules.authoring.router import router as authoring_router
 from app.modules.codelab.router import router as codelab_router
 from app.modules.content.router import router as content_router
+from app.modules.context.router import router as context_router
 from app.modules.identity.middleware import SameOriginCsrfMiddleware
 from app.modules.identity.router import router as identity_router
 from app.modules.interactive.router import admin_router as interactive_admin_router
@@ -85,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(codelab_router, prefix="/api/v1")
     application.include_router(ai_gateway_router, prefix="/api/v1")
     application.include_router(teaching_router, prefix="/api/v1")
+    application.include_router(context_router, prefix="/api/v1")
     application.include_router(assessment_router, prefix="/api/v1")
     application.include_router(quiz_router, prefix="/api/v1")
     application.include_router(growth_router, prefix="/api/v1")

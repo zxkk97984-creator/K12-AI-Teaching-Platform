@@ -65,27 +65,19 @@ export function AgentFields({
         </p>
       </section>
       <section className="admin-form-section">
-        <h3>Knodo 绑定</h3>
+        <h3>执行来源</h3>
         <div className="admin-form-grid">
           <label>
-            Knodo Bot ID
-            <input
-              value={a.bot_id ?? ""}
-              autoComplete="off"
-              pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,127}"
-              onChange={(e) => onChange({ bot_id: e.target.value || null })}
-            />
-          </label>
-          <label>
-            工作空间 ID
-            <input
-              value={a.workspace_id ?? ""}
-              autoComplete="off"
-              pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,127}"
+            推理来源
+            <select
+              value={a.provider}
               onChange={(e) =>
-                onChange({ workspace_id: e.target.value || null })
+                onChange({ provider: e.target.value as Agent["provider"] })
               }
-            />
+            >
+              <option value="KNODO">Knodo 远端</option>
+              <option value="LOCAL">本地 DSH（OpenCode Go）</option>
+            </select>
           </label>
           <label>
             提示词版本
@@ -95,9 +87,60 @@ export function AgentFields({
               onChange={(e) => onChange({ prompt_version: e.target.value })}
             />
           </label>
+          {a.provider === "LOCAL" ? (
+            <>
+              <label>
+                本地角色键
+                <input
+                  value={a.agent_key ?? ""}
+                  autoComplete="off"
+                  pattern="[a-z][a-z0-9-]{0,63}"
+                  onChange={(e) =>
+                    onChange({ agent_key: e.target.value || null })
+                  }
+                />
+              </label>
+              <label>
+                资产修订
+                <input
+                  value={a.asset_revision ?? ""}
+                  autoComplete="off"
+                  maxLength={64}
+                  onChange={(e) =>
+                    onChange({ asset_revision: e.target.value || null })
+                  }
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <label>
+                Knodo Bot ID
+                <input
+                  value={a.bot_id ?? ""}
+                  autoComplete="off"
+                  pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,127}"
+                  onChange={(e) => onChange({ bot_id: e.target.value || null })}
+                />
+              </label>
+              <label>
+                工作空间 ID
+                <input
+                  value={a.workspace_id ?? ""}
+                  autoComplete="off"
+                  pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,127}"
+                  onChange={(e) =>
+                    onChange({ workspace_id: e.target.value || null })
+                  }
+                />
+              </label>
+            </>
+          )}
         </div>
         <p className="admin-help">
-          填写 ID 后仍需保存并主动测试。模型、提示词和插件在 Knodo 管理。
+          {a.provider === "LOCAL"
+            ? "本地助手由本机 local-agent 服务执行；角色键与资产修订必须与仓库资产清单一致。"
+            : "填写 ID 后仍需保存并主动测试。模型、提示词和插件在 Knodo 管理。"}
         </p>
       </section>
       <fieldset className="admin-form-section">

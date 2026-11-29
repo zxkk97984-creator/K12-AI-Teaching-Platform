@@ -1,6 +1,6 @@
 import { PageHeading } from "../../app/layout/pageChrome";
 import { StatePanel } from "../../shared/ui/state";
-import { CodeLabBackButton } from "./CodeLabBackButton";
+import { SearchField } from "../../shared/SearchField";
 import type { CodeTask } from "./types";
 
 type Props = {
@@ -32,7 +32,6 @@ type Props = {
   onToggleFavorite: (task: CodeTask) => void;
   onOpenTask: (task: CodeTask) => void;
   onTab: (tab: "bank" | "favorites" | "history") => void;
-  onPrevious: () => void;
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -82,7 +81,6 @@ export function CodeLabBank({
   onToggleFavorite,
   onOpenTask,
   onTab,
-  onPrevious,
 }: Props) {
   const pageCount = Math.max(1, Math.ceil(total / limit));
   const title = stage === "JUNIOR" ? "编程入门" : "编程实践";
@@ -99,19 +97,15 @@ export function CodeLabBank({
 
       <section className="codelab-filters" aria-label="筛选题目">
         <form className="codelab-search" onSubmit={(event) => { event.preventDefault(); onSearch(); }}>
-          <label className="sr-only" htmlFor="codelab-search-input">搜索题目、编号或知识点</label>
-          <div>
-            <CodeLabBackButton onClick={onPrevious} />
-            <input
-              id="codelab-search-input"
-              type="search"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="搜索题目或知识点"
-              maxLength={120}
-            />
-            <button type="submit" disabled={loading}>搜索</button>
-          </div>
+          <SearchField
+            label="搜索题目、编号或知识点"
+            placeholder="搜索题目或知识点"
+            value={query}
+            onChange={onQueryChange}
+            maxLength={120}
+            submit
+            disabled={loading}
+          />
         </form>
         <div className="codelab-filter-grid">
           <label><span className="sr-only">分类</span>

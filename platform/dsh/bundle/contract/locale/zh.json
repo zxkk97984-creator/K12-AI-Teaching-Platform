@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "K12 契约校验",
+    "description": "教学契约 JSON Schema 校验、引用核验、追加式记忆账本与黄金用例评测：contract_validate、citation_verify、memory_ledger、eval_run。",
+    "detail": "docs/DETAIL.md"
+  }
+}

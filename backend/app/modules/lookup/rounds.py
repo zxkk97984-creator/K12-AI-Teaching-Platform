@@ -1,18 +1,62 @@
-"""One batch only. An interrupted leased run is recovered as STALE, never replayed."""
+"""One optional follow-up for a teaching Skill or a batch of read-only queries."""
 
+import json
+import logging
 import re
 from datetime import UTC, datetime
 
 from pydantic import ValidationError
 from sqlalchemy import text
 
+from app.integrations.knodo.errors import GatewayError, GatewayErrorCategory
 from app.integrations.knodo.operations import Operation
-from app.integrations.knodo.types import GatewayStatus
+from app.integrations.knodo.types import GatewayErrorInfo, GatewayResult, GatewayStatus
 from app.modules.ai.service import execute_backend_capability
+from app.modules.context.budget import enforce_request_budget, narrow_allowed_context
 from app.modules.lookup.schemas import LookupCard, LookupPlan, LookupResult
 from app.modules.lookup.service import LABELS, LookupRuntime
 from app.modules.teaching.models import AgentRun
 from app.modules.teaching.validation import validate_assistant_output
+
+logger = logging.getLogger("uvicorn.error.k12.lookup")
+TEACHING_SKILL_ID = "k12-teaching-core"
+
+
+def _record_lookup(
+    result: GatewayResult,
+    run_id,
+    results: list[LookupResult],
+    *,
+    reply_source: str,
+    reason_code: str | None = None,
+    explanation: GatewayResult | None = None,
+    skill_id: str | None = None,
+) -> GatewayResult:
+    diagnostics = {
+        "tools": [{"tool": item.tool, "status": item.status} for item in results],
+        "explanation_status": explanation.status.value if explanation else "NOT_RUN",
+        "explanation_error_category": (
+            explanation.error.category.value if explanation and explanation.error else None
+        ),
+        "reply_source": reply_source,
+        "reason_code": reason_code,
+    }
+    if skill_id is not None:
+        diagnostics["skill_id"] = skill_id
+    logger.info(
+        "teaching_lookup_round %s",
+        json.dumps({"run_id": str(run_id), **diagnostics}, separators=(",", ":")),
+    )
+    return result.model_copy(
+        update={"remote_metadata": {**(result.remote_metadata or {}), "lookup_round": diagnostics}}
+    )
+
+
+def _cancelled(result: GatewayResult, run_id, results: list[LookupResult]) -> GatewayResult:
+    cancelled = result.model_copy(update={"status": GatewayStatus.CANCELLED, "output": None})
+    return _record_lookup(
+        cancelled, run_id, results, reply_source="NONE", reason_code="RUN_INACTIVE"
+    )
 
 
 def planning_context():
@@ -97,27 +141,48 @@ async def complete_lookup_round(
     context,
     allowance,
     invoke_args,
+    invocation_id=None,
 ):
     if first.status is not GatewayStatus.OK or not first.output:
         return first, []
-    if first.output.get("kind") != "lookup_request":
+    kind = first.output.get("kind")
+    if kind not in {"lookup_request", "skill_request"}:
         return first.model_copy(update={"output": unwrap_final(first.output)}), []
+    skill_id = None
     try:
-        plan = LookupPlan.model_validate(first.output)
-        if (
-            plan.request_id != request["request_id"]
-            or plan.lesson_session_id != request["lesson_session_id"]
-            or plan.base_revision != request["base_revision"]
+        if any(
+            first.output.get(key) != request[key]
+            for key in ("request_id", "lesson_session_id", "base_revision")
         ):
-            raise ValueError("query request does not match the leased turn")
+            raise ValueError("plan does not match the leased turn")
+        if kind == "skill_request":
+            if (
+                first.mode != "local"
+                or getattr(target, "provider", None) != "LOCAL"
+                or (request.get("lookup_context") or {}).get("phase") != "PLAN"
+                or first.output.get("skill_id") != TEACHING_SKILL_ID
+            ):
+                raise ValueError("Skill is not allowed for the planned turn")
+            skill_id = TEACHING_SKILL_ID
+            queries = []
+        else:
+            queries = LookupPlan.model_validate(first.output).queries
     except (ValueError, ValidationError):
-        fallback = _local_final(request, [], notice="查询请求不符合约定，本次未执行。请重新提问。")
-        return first.model_copy(update={"output": fallback}), []
+        notice = (
+            "这次讲解准备未能完成，请重新提问。"
+            if kind == "skill_request"
+            else "查询请求不符合约定，本次未执行。请重新提问。"
+        )
+        fallback = _local_final(request, [], notice=notice)
+        result = first.model_copy(update={"output": fallback})
+        return _record_lookup(
+            result, run_id, [], reply_source="LOCAL", reason_code="PLAN_REJECTED"
+        ), []
 
     results = []
-    for query in plan.queries:
+    for query in queries:
         if not await _active(factory, run_id, lease_token, signal):
-            return first.model_copy(update={"status": GatewayStatus.CANCELLED, "output": None}), []
+            return _cancelled(first, run_id, results), []
         now = datetime.now(UTC).isoformat()
         try:
             async with factory() as db:
@@ -154,7 +219,7 @@ async def complete_lookup_round(
         for card in [status_card(result), *(item.model_dump(mode="json") for item in result.cards)]
     ]
     if not await _active(factory, run_id, lease_token, signal):
-        return first.model_copy(update={"status": GatewayStatus.CANCELLED, "output": None}), []
+        return _cancelled(first, run_id, results), []
     followup = {
         **request,
         "lookup_context": {
@@ -165,6 +230,38 @@ async def complete_lookup_round(
             "results": [result.model_dump(mode="json") for result in results],
         },
     }
+    # The second pass carries the query results on top of the first payload, so
+    # the same byte/token guard applies here. Only optional context is trimmed;
+    # if even the emergency payload is too large we refuse to call the model.
+    narrowed = enforce_request_budget(
+        followup,
+        max_bytes=settings.context_max_payload_bytes,
+        max_tokens=settings.context_request_token_budget,
+        scale=settings.context_token_estimate_scale,
+        knowledge_tokens=settings.context_knowledge_tokens,
+        memory_tokens=settings.context_memory_tokens,
+        evidence_tokens=settings.context_evidence_tokens,
+    )
+    if not narrowed.check.ok:
+        error = GatewayError(GatewayErrorCategory.VALIDATION, "CONTEXT_OVER_BUDGET")
+        result = first.model_copy(
+            update={
+                "status": GatewayStatus.FAILED,
+                "output": None,
+                "error": GatewayErrorInfo.from_error(error),
+            }
+        )
+        return _record_lookup(
+            result,
+            run_id,
+            results,
+            reply_source="NONE",
+            reason_code=error.reason_code,
+            skill_id=skill_id,
+        ), []
+    followup = narrowed.payload
+    # Validation must not accept a reference to content that was just dropped.
+    context = narrow_allowed_context(context, followup)
     metadata = first.remote_metadata or {}
     args = {
         **invoke_args,
@@ -177,18 +274,61 @@ async def complete_lookup_round(
         return None
 
     args["on_content"] = silent_content
+    if skill_id is not None:
+        args["skill_id"] = skill_id
     second = await gateway.invoke(
-        Operation.TEACH_TURN.value, followup, **({"target": target} if target else {}), **args
+        Operation.TEACH_TURN.value,
+        followup,
+        **({"target": target} if target else {}),
+        **args,
+        invocation_id=invocation_id,
     )
-    if second.status is GatewayStatus.CANCELLED:
-        return second, []
+    if second.status is GatewayStatus.CANCELLED or not await _active(
+        factory, run_id, lease_token, signal
+    ):
+        cancelled = second.model_copy(update={"status": GatewayStatus.CANCELLED, "output": None})
+        return _record_lookup(
+            cancelled,
+            run_id,
+            results,
+            reply_source="NONE",
+            reason_code="EXPLANATION_CANCELLED",
+            explanation=second,
+            skill_id=skill_id,
+        ), []
     explanation = unwrap_final(second.output)
+    repeated_plan = (second.output or {}).get("kind") in {"lookup_request", "skill_request"}
+    usage = second.usage.model_copy(
+        update={
+            "input_bytes": first.usage.input_bytes + second.usage.input_bytes,
+            "output_bytes": first.usage.output_bytes + second.usage.output_bytes,
+            "duration_ms": first.usage.duration_ms + second.usage.duration_ms,
+            "upstream_calls": first.usage.upstream_calls + second.usage.upstream_calls,
+        }
+    )
+    if skill_id is not None:
+        result = second.model_copy(update={"output": explanation, "usage": usage})
+        if repeated_plan:
+            error = GatewayError(GatewayErrorCategory.VALIDATION, "REPEATED_PLAN")
+            result = result.model_copy(
+                update={"status": GatewayStatus.FAILED, "output": None,
+                        "error": GatewayErrorInfo.from_error(error)}
+            )
+        return _record_lookup(
+            result,
+            run_id,
+            results,
+            reply_source="MODEL" if result.status is GatewayStatus.OK else "NONE",
+            reason_code=result.error.reason_code if result.error else None,
+            explanation=second,
+            skill_id=skill_id,
+        ), []
     sources = [card["source_ref"] for card in cards if card.get("source_ref")]
     trusted_context = {**context, "allowed_source_ids": [ref["source_id"] for ref in sources]}
     valid = (
         second.status is GatewayStatus.OK
         and explanation
-        and explanation.get("kind") != "lookup_request"
+        and not repeated_plan
         and not validate_assistant_output(
             operation=Operation.TEACH_TURN,
             payload=explanation,
@@ -210,14 +350,19 @@ async def complete_lookup_round(
             prose,
             re.IGNORECASE,
         )
-    if any(result.status in ("EMPTY", "FAILED", "UNAVAILABLE") for result in results):
-        valid = False
-    if not valid:
-        notice = "已完成本轮查询；请以卡片中的状态和记录为准。可以重新提问重试。"
-        if second.status is not GatewayStatus.OK:
-            notice = "查询已结束，老师的解释暂不可用。请查看本地结果，或重新提问。"
-        if second.output and second.output.get("kind") == "lookup_request":
-            notice = "本次查询已结束，老师再次请求查询已被拒绝。请查看卡片，或重新提问。"
+    reason_code = None
+    notice = "已完成本轮查询；请以卡片中的状态和记录为准。可以重新提问重试。"
+    if repeated_plan:
+        reason_code = "REPEATED_LOOKUP"
+        notice = "本次查询已结束，老师再次请求查询已被拒绝。请查看卡片，或重新提问。"
+    elif second.status is not GatewayStatus.OK:
+        reason_code = "EXPLANATION_FAILED"
+        notice = "查询已结束，老师的解释暂不可用。请查看本地结果，或重新提问。"
+    elif not valid:
+        reason_code = "EXPLANATION_REJECTED"
+    elif any(result.status != "OK" for result in results):
+        reason_code = "TOOL_RESULT_NOT_OK"
+    if reason_code:
         explanation = _local_final(request, results, notice=notice)
     else:
         explanation = {
@@ -230,18 +375,19 @@ async def complete_lookup_round(
         }
     # Every model-derived reference is discarded. The stored source list is local too.
     explanation["source_refs"] = sources[:8]
-    return second.model_copy(
+    result = second.model_copy(
         update={
             "status": GatewayStatus.OK,
             "error": None,
             "output": explanation,
-            "usage": second.usage.model_copy(
-                update={
-                    "input_bytes": first.usage.input_bytes + second.usage.input_bytes,
-                    "output_bytes": first.usage.output_bytes + second.usage.output_bytes,
-                    "duration_ms": first.usage.duration_ms + second.usage.duration_ms,
-                    "upstream_calls": first.usage.upstream_calls + second.usage.upstream_calls,
-                }
-            ),
+            "usage": usage,
         }
+    )
+    return _record_lookup(
+        result,
+        run_id,
+        results,
+        reply_source="LOCAL" if reason_code else "MODEL",
+        reason_code=reason_code,
+        explanation=second,
     ), cards

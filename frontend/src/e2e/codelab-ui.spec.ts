@@ -73,7 +73,7 @@ test("CodeLab catalogue, favourite, draft and compact workspace use only labelle
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/code");
   await expect(page.getByRole("heading", { name: "编程入门" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "返回上一页" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "返回上一页" })).toHaveCount(0);
   const firstPracticeButton = page.getByTestId("codelab-task-row").first().getByRole("button", { name: /练习/ });
   await expect(firstPracticeButton).toHaveCSS("color", "rgb(255, 255, 255)");
   const favoritesTab = page.getByRole("button", { name: "我的收藏" });
@@ -179,19 +179,15 @@ test("CodeLab catalogue, favourite, draft and compact workspace use only labelle
   expect(errors).toEqual([]);
 });
 
-test("CodeLab return control follows the previous in-app page", async ({ page }) => {
+test("CodeLab bank omits the return button and the workspace retains navigation", async ({ page }) => {
   await fixture(page, { stage: "JUNIOR", codeTasksCount: 12 });
   await page.goto("/code");
-  await page.getByRole("button", { name: "返回上一页" }).click();
-  await expect(page).toHaveURL(/\/workbench$/);
+  await expect(page.getByRole("button", { name: "返回上一页" })).toHaveCount(0);
 
   await page.goto("/workbench");
   await page.getByRole("link", { name: "编程入门" }).click();
   await expect(page.getByTestId("codelab-page")).toBeVisible();
-  await page.getByRole("button", { name: "返回上一页" }).click();
-  await expect(page).toHaveURL(/\/workbench$/);
-
-  await page.getByRole("link", { name: "编程入门" }).click();
+  await expect(page.getByRole("button", { name: "返回上一页" })).toHaveCount(0);
   await page.getByTestId("codelab-task-row").first().getByRole("button", { name: /练习/ }).click();
   await expect(page.getByTestId("codelab-workspace")).toBeVisible();
   await page.getByRole("button", { name: "返回上一页" }).click();

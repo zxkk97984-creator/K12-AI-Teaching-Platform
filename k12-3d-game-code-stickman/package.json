@@ -1,0 +1,22 @@
+{
+  "name": "k12-code-stickman-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "代码火柴人 · Python 大冒险：基于 three.js 的 K12 编程互动教学游戏",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5198",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5199",
+    "test:py": "node tests/python.test.mjs",
+    "test:levels": "node tests/levels.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "vite": "^7.1.0",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}

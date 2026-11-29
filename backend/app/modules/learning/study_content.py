@@ -33,7 +33,11 @@ def catalog() -> dict[str, Any]:
 def visible_picturebooks(stage: str) -> list[dict[str, Any]]:
     content = catalog()
     return [
-        {**book, "version": content["version"], "is_test_fixture": True}
+        {
+            **book,
+            "version": content["version"],
+            "is_test_fixture": book.get("is_test_fixture", True),
+        }
         for book in content["picturebooks"]
         if stage in book["stage"]
     ]

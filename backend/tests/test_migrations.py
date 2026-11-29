@@ -65,6 +65,14 @@ async def test_t04_baseline_upgrade_is_idempotent(test_settings):
             "SELECT column_name FROM information_schema.columns "
             "WHERE table_schema = 'public' AND table_name = 'assessment_quiz_sessions'"
         )
+        memory_columns = await connection.fetch(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'public' AND table_name = 'personal_memory_items'"
+        )
+        trace_columns = await connection.fetch(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'public' AND table_name = 'context_request_traces'"
+        )
     finally:
         await connection.close()
     assert revision == _migration_head()
@@ -74,6 +82,16 @@ async def test_t04_baseline_upgrade_is_idempotent(test_settings):
     }
     assert "scene_snapshot" in {row["column_name"] for row in run_columns}
     assert "is_favorite" in {row["column_name"] for row in quiz_columns}
+    assert "statement_basis" in {row["column_name"] for row in memory_columns}
+    assert {
+        "run_id",
+        "owner_user_id",
+        "budget",
+        "sections",
+        "decision",
+        "usage",
+        "duration_ms",
+    } <= {row["column_name"] for row in trace_columns}
     assert {
         "identity_users",
         "auth_sessions",
@@ -227,6 +245,13 @@ async def test_t04_baseline_upgrade_is_idempotent(test_settings):
         "ck_memory_document_versions_content_length",
         "ck_memory_context_states_revision",
         "ck_teaching_runs_memory_revision",
+        "ck_personal_memory_statement_basis",
+        "ck_context_traces_status",
+        "ck_context_traces_mode",
+        "ck_context_traces_duration",
+        "ck_context_traces_sections",
+        "ck_context_traces_decision",
+        "ck_context_traces_budget",
         "ck_learning_bookmarks_target_kind",
         "ck_learning_bookmarks_target_id",
         "ck_learning_bookmarks_title",

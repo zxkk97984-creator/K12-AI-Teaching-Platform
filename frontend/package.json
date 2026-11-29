@@ -11,7 +11,8 @@
     "preview": "vite preview --config vite.config.ts --host 127.0.0.1 --port 15173",
     "generate:identity": "openapi-typescript ../contracts/openapi.identity.json -o src/shared/types/generated/identity.ts",
     "test:e2e:identity": "playwright test --config playwright.config.ts",
-    "test:e2e:ui": "playwright test --config playwright.ui.config.ts"
+    "test:e2e:ui": "playwright test --config playwright.ui.config.ts",
+    "test:e2e:local-dsh": "playwright test --config playwright.config.ts src/e2e/local-dsh-functional.spec.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -20,14 +21,15 @@
     "@codemirror/state": "^6.7.5",
     "@codemirror/view": "^6.43.12",
     "katex": "^0.18.9",
-    "pinyin-pro": "^3.29.4",
+    "pinyin-pro": "^3.29.5",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",
     "react-router-dom": "7.18.2",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
-    "remark-math": "^6.0.0"
+    "remark-math": "^6.0.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -35,6 +37,7 @@
     "@types/node": "^26.6.1",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^5.0.0",
     "jsdom": "^26.1.0",
     "openapi-typescript": "^7.13.0",

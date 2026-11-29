@@ -5,8 +5,11 @@ const agent: Agent = {
   id: "primary",
   name: "教师",
   role: "teacher",
+  provider: "KNODO",
   bot_id: "bot-primary",
   workspace_id: "shared-space",
+  agent_key: null,
+  asset_revision: null,
   prompt_version: '版本😀, "v1"\n',
   capabilities: ["skill-one", "skill-two"],
   description: "",
@@ -17,7 +20,7 @@ afterEach(() => vi.unstubAllGlobals());
 it("matches the backend Python signature including Unicode, escapes, separators and array order", async () => {
   vi.stubGlobal("crypto", webcrypto);
   // Expected digest produced by backend target_signature / Python json.dumps.
-  expect(await targetSignature(agent)).toBe("b51a9fa8f74aaa841764");
+  expect(await targetSignature(agent)).toBe("ce7668b6790fa2b60040");
   expect(
     await targetSignature({
       ...agent,

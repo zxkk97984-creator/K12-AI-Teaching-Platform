@@ -71,6 +71,24 @@ uv run --locked python -m app.scripts.import_content import \
 `local_demo_visible=true` 只扩展本地比赛模式的可见性，撤回始终优先，正式模式继续使用正式发布条件。
 
 
+## AI 通识课（移植框架）
+
+`imported/ai-literacy-k12-v1/` 是面向小学低段到高中的 16 章 AI 通识课程：四学段各 4 章、48 个知识点，正文约 6.1 万汉字。课程框架改编自 Datawhale [ai-edu-for-kids](https://github.com/datawhalechina/ai-edu-for-kids)（CC BY-NC-SA 4.0），高中四章的结构参考 Datawhale [open-ai-general-course](https://github.com/datawhalechina/open-ai-general-course)；正文为原创中文改写，不是上游正文。上游 ref、许可与使用范围记录在 `source/upstream.json`，框架对照见 `source/framework.md`。
+
+该包登记为 `license_code=UNKNOWN`、`local_demo_visible=true`：仅用于非商业比赛演示，不进入正式发布；平台许可码未收录 CC BY-NC-SA，因此不能用许可码字段表达。转换命令：
+
+```bash
+uv run --locked python -m app.scripts.import_content convert-ai-literacy \
+    --source-dir ../curriculum/source/imported/ai-literacy-k12-v1 \
+    --output-dir ../curriculum/source/imported/ai-literacy-k12-v1
+uv run --locked python -m app.scripts.import_content import \
+    --release-dir ../curriculum/source/imported/ai-literacy-k12-v1 --apply \
+    --mirror-dir ../curriculum/releases
+```
+
+`./k12 setup` / `k12.ps1 setup` 在非 production 环境会自动导入；修改正文后重新转换会产生新 revision。详细说明见[包内 README](imported/ai-literacy-k12-v1/README.md)。
+
+
 ## 原创专题教材与答案
 
 `original/original-books-v1/` 为六本教材转换包；`inventory.json` 记录 72 个源章节、96 个学段版本和 311,590 个正文汉字，`source/manifest.json` 记录书目，72 份答案文件对应 432 道固定自测题。源章节数、学段版本数、题数与账号可见数量分别统计。

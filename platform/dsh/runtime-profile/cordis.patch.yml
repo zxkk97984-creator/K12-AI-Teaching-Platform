@@ -1,0 +1,204 @@
+# K12 student runtime profile layer.
+#
+# Derived from the shipped `sdk` profile (`@deepseek-ai/dsh-base` +
+# `@deepseek-ai/dsh-sdk-app`) and reduced to a teaching-only runtime: no
+# model-callable tools, no shell, no filesystem tools, no web, no MCP, no
+# subagents, no plugin management, no session-log upload and no OTel export.
+#
+# Only tool/feature rows are disabled. Service providers that other required
+# rows inject (fs, shell, workingDirectory, remoteAccess, configEditor) stay
+# mounted; they are not model-callable by themselves.
+#
+# The per-invocation role prompt is injected by local-agent as an extra
+# `--patch` overlay that overrides `system-prompt.personaPrefix`.
+# `local-agent/scripts/audit_profile.py` asserts that the composed tree keeps
+# every tool row disabled.
+
+# ---- model-callable tools -------------------------------------------------
+- id: tool-plugin-manager
+  disabled: true
+- id: plugin-manager
+  disabled: true
+- id: tool-working-directory
+  disabled: true
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-fs-search
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: skill
+  disabled: true
+- id: skill-filesystem
+  disabled: true
+- id: skill-office
+  disabled: true
+- id: tool-office
+  disabled: true
+- id: office-kit
+  disabled: true
+- id: workspace-dependencies
+  disabled: true
+- id: tool-web
+  disabled: true
+- id: web
+  disabled: true
+- id: web-search-deepseek
+  disabled: true
+- id: web-deepseek-api
+  disabled: true
+- id: web-fetch-http
+  disabled: true
+- id: mcp-resources
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: subagent
+  disabled: true
+- id: agent-team
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: subagent-spawn-in-process
+  disabled: true
+- id: subagent-fork-in-process
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: workflow-ptc
+  disabled: true
+- id: ptc-runtime
+  disabled: true
+- id: tool-executor-ptc
+  disabled: true
+- id: tool-todo
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: goal
+  disabled: true
+- id: goal-round-driver
+  disabled: true
+- id: command-goal
+  disabled: true
+- id: plan-mode
+  disabled: true
+- id: tool-schedule
+  disabled: true
+- id: schedule
+  disabled: true
+- id: tool-ask-user
+  disabled: true
+- id: present
+  disabled: true
+- id: file-upload
+  disabled: true
+- id: workspace
+  disabled: true
+- id: file-reference-local
+  disabled: true
+- id: deliverable-file-references
+  disabled: true
+- id: repeat-tool-reminder
+  disabled: true
+- id: tool-result-pruner
+  disabled: true
+- id: image-offload
+  disabled: true
+- id: fs-observation-policy
+  disabled: true
+
+# ---- commands and automatic model side calls ------------------------------
+- id: command-feedback
+  disabled: true
+- id: command-compact
+  disabled: true
+- id: compaction-basic
+  disabled: true
+- id: session-title-llm
+  disabled: true
+
+# ---- network / telemetry --------------------------------------------------
+- id: otel
+  disabled: true
+- id: session-telemetry-otel
+  disabled: true
+- id: session-log-deepseek
+  disabled: true
+- id: deepseek-account
+  disabled: true
+- id: llm-deepseek
+  disabled: true
+- id: llm-deepseek-account
+  disabled: true
+# No control-plane API, remote access, mutable settings layer or package
+# inventory: the student runtime is driven only over stdio JSON-RPC.
+- id: typert
+  disabled: true
+- id: typert-loader
+  disabled: true
+- id: typert-gateway
+  disabled: true
+- id: remote-access
+  disabled: true
+- id: settings
+  disabled: true
+- id: config-editor
+  disabled: true
+- id: plugin-package-inventory-deepseek
+  disabled: true
+
+# ---- prompt sources -------------------------------------------------------
+# No workspace instruction files and no host clock context: the only system
+# prompt is the one local-agent assembles for this invocation.
+- id: agent-instructions
+  disabled: true
+- id: time-context
+  disabled: true
+- id: user-questions
+  disabled: true
+
+# ---- model route ----------------------------------------------------------
+# The student runtime only exposes the OpenCode Go route. The key is a
+# credential reference resolved by the harness credential seam; it is never
+# written into this file. local-agent points the credential layer at an
+# existing store or supplies the launch environment.
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      opencode-go:
+        apiKeyEnv: OPENCODE_GO_API_KEY
+        models:
+          - id: deepseek-v4.1-flash
+            name: DeepSeek V4.1 Flash
+            contextWindow: 1000000
+            maxTokens: 384000
+            input:
+              - text
+              - image
+
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: opencode-go
+    model: deepseek-v4.1-flash
+
+# ---- system prompt --------------------------------------------------------
+# Replaced per invocation by the role patch. This base only states the
+# teaching boundary in case a probe runs without a role overlay.
+- id: system-prompt
+  name: '@deepseek-ai/dsh-system-prompt'
+  config:
+    personaPrefix: |
+      你是霜铃 K12 教学助手。只按用户消息中的任务与 JSON 契约输出，不调用任何工具。

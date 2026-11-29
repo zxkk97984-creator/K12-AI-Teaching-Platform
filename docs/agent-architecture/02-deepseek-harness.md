@@ -29,3 +29,77 @@
 | **用 DSH 创作，由自有工作流直接调用模型** | 适合简单、定长、确定性的单次任务。易于对照首字延迟和输出质量 | 需要自己负责模型调用、版本与事件映射。DSH 原生 Preset、插件和子 Agent 能力需要重新表达。 |
 
 现有三种只读查询可继续由 K12 分派。后续确有多个 Agent 或工具客户端共用同一能力时，可以把已经授权的查询处理器封装为 MCP Server，评估本地 stdio 或私有 Streamable HTTP。MCP 服务的读权限服从 K12 授权，K12 调用 Agent 服务继续使用自身的业务契约。 [DSH MCP 客户端](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/packages/mcp/mcp-client/README.md) · [MCP 传输规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
+
+## 本机实测修订（2026-11-24，K12 迁移实施）
+
+本节来自本机真实运行，取代上文对应版本的推测。命令与证据在
+`local-agent/scripts/`（`bootstrap_dsh_home.py`、`audit_profile.py`、`harness_probe.py`、
+`phase0_checks.py`）。
+
+### 版本矩阵
+
+| 组件 | 实测值 | 说明 |
+|---|---|---|
+| Python SDK | `deepseek-harness-sdk==0.2.2rc2` | PyPI 当前版本；依赖 `pydantic>=2.12,<3` |
+| Runtime wheel | `deepseek-harness-runtime-bin==0.2.2rc2` | `win_amd64` wheel 存在，安装后提供 `dsh.exe` |
+| SDK 自带 CLI | `dsh 0.2.2-rc.2`（Node v24.22.2，win32-x64） | **SDK 使用该自带 CLI**，不启动桌面端的 `0.2.2-rc.5` |
+| 桌面 CLI | `0.2.2-rc.5`（`DSH_PROFILE=desktop`） | 仅用于创作与调研；与学生运行时无启动关系 |
+| Python | 3.12.13（uv 管理的 `local-agent/.venv`） | 与桌面 DSH 环境互不共享 |
+
+SDK 与自带 runtime 的版本由 SDK wheel 的精确依赖锁定（`runtime-bin==0.2.2rc2`），这一点已由实际安装与启动验证；
+桌面 CLI 的版本号不能当作 SDK 的配套版本。
+
+### SDK 公开面（实测）
+
+`DeepSeekHarnessConfig` 字段：`provider`、`model`、`reasoning_effort`、`max_tokens`、`cwd`、`runtime_cwd`、
+`dsh_bin`、`profile`、`patches`、`dsh_home`、`env`、`initialize_timeout_seconds`、`request_timeout_seconds`、
+`shutdown_timeout_seconds`、`base_url`、`api_key`、`on_user_question`、`approval_requests`。
+
+- 必须显式 `dsh_home`；SDK 不会发现 `~/.dsh`。
+- 无「按调用选择 Preset」的参数；角色只能靠 profile 组成 + `patches=(...)` 逐调用补丁表达。
+- 协议**没有 cancel / session-close 方法**：放弃一轮的受支持方式是关闭 runtime 进程；`shutdown` 会取消未完成观察。
+  因此 K12 迁移采用「每次调用一个独立 Worker 进程，取消即终止该进程树」。
+- `RunResult.finish_reason` 为 `completed` / `error` / `max-tokens` 等；模型侧错误（如凭据缺失）表现为
+  `finish_reason=error` 且 `final_response` 为空，失败码在 `turn/end` 事件的 `reason.error.code` 里
+  （实测 `MISSING_CREDENTIAL`、`AUTH`），SDK 不抛异常。服务适配层必须检查终止原因并解析该错误码。
+
+### 受限 Profile（实测）
+
+`sdk` profile = `@deepseek-ai/dsh-base` + `@deepseek-ai/dsh-sdk-app`，自带编码器人设
+（`system-prompt.personaPrefix` 为 "You are a coding agent…"）以及 `read/write/edit`、`present`、
+`plugin_manager`、schedule、subagent、web、office、skill 等工具。不能直接用于学生请求。
+
+K12 在独立 `DSH_HOME`（默认 `%LOCALAPPDATA%\k12\dsh-home`）安装 `k12-student` profile：
+保留 `dsh-base` + `dsh-sdk-app` 的服务行（`fs`、`shell`、`workingDirectory`、`remoteAccess`、
+`configEditor` 等被其它必需行注入），禁用全部模型可调用工具行、命令与自动模型副调用、
+`session-log-deepseek`、`otel`、`session-telemetry-otel`、`llm-deepseek`、`typert*`、`settings`、
+`config-editor`、`plugin-manager`，并把模型路由固定为 `opencode-go` / `deepseek-v4.1-flash`。
+
+审计结果：115 行组成、43 个 active 行、零模型可调用工具（`audit_profile.py` 通过）。行为探针要求模型写文件，
+模型答复没有可用写工具且哨兵文件未被创建。
+
+注意：仅禁用「工具包行」不够，禁用 `fs`/`shell` 等服务行会让必需插件挂起（启动报
+`1 required plugin did not activate`）。应以组合树审计为准。
+
+### 模型与凭据（实测）
+
+- 独立 DSH_HOME **不会继承**桌面 profile 的凭据、插件与模型配置。无凭据层时真实调用返回
+  `MISSING_CREDENTIAL`（约 0.9s 失败，未发网络请求）。
+- 两种受支持凭据层均可用：① `llm-pi-ai` 的 `apiKeyEnv: OPENCODE_GO_API_KEY` 经 harness credential seam
+  解析 K12 HOME 自己的凭据存储；② 启动环境变量 `OPENCODE_GO_API_KEY`（实测无效值得到 provider `401 AUTH`，
+  证明环境层被读取）。K12 实施采用「凭据引用 + 本机私有配置/凭据存储」，不复制明文密钥、不读取桌面 store 充当默认。
+- `opencode-go` 为 pi-ai 目录内置路由；声明 `models` 后只暴露 `deepseek-v4.1-flash`。
+  目录中没有名为 "Flash Max" 的模型，不得与 Flash 混用；`reasoning_effort` 未在该 route 声明前不传。
+
+### 时延与并发（实测，合成输入）
+
+| 场景 | 观察 |
+|---|---|
+| 单次冷启动 + 一次 JSON 回答 | 7.1s、7.9s、11.9s、41.9s（小样本波动大） |
+| 两路并发 | 两路都成功且回答互不污染，但其中一路耗时 86.7s |
+| 并发两路输出 | 无 session 串流；`sessions/<cwd-slug>/<session-id>/session.jsonl` 按会话隔离 |
+| 进程取消 | `taskkill /F /T` 后无残留子进程，紧随其后的新调用仍成功 |
+| 取消离开 home 的状态 | home 总量约 0.1MB（sessions/logs/profiles），清理按会话目录删除即可 |
+
+结论：K12 现有 35s 教学预算偏紧，本地调用的超时、并发槽与重试策略必须按实测调整，并把超时映射为
+`UPSTREAM_UNCERTAIN` 而不是自动重发。

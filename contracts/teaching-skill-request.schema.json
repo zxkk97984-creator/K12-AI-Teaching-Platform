@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "本地导师申请教学 Skill",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "k12.teaching.turn.v1"},
+    "kind": {"const": "skill_request"},
+    "request_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "lesson_session_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "base_revision": {"type": "integer", "minimum": 0},
+    "skill_id": {"const": "k12-teaching-core"}
+  },
+  "required": [
+    "schema_version", "kind", "request_id", "lesson_session_id", "base_revision", "skill_id"
+  ]
+}

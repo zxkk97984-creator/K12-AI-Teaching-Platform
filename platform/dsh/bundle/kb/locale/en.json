@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Knodo knowledge base tools",
+    "description": "Local read-only knowledge-base search and read: kb_list, kb_search, kb_read, used by the Shuangling teaching and design presets.",
+    "detail": "docs/DETAIL.md"
+  }
+}

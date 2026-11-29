@@ -1,6 +1,12 @@
 /* The shell owns page insets and module titles. Feature CSS owns its content. */
 body .app-shell:not(.prototype-app) .app-topbar { flex-wrap: nowrap; height: var(--app-header-height); min-height: var(--app-header-height); gap: 12px; padding-block: 8px; }
-body .app-shell:not(.prototype-app) .app-topbar .app-topbar-page-title { font-size: 22px; line-height: 1.3; margin: 0; }
+body .app-shell:not(.prototype-app) .app-topbar .app-topbar-page-title {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  font-size: 22px;
+  line-height: 1.3;
+  margin: 0;
+}
 body .app-shell:not(.prototype-app) .app-topbar-title { flex: 1; }
 body .app-shell:not(.prototype-app) #page-content { padding: 16px 24px 48px; }
 body .app-shell:not(.prototype-app)[data-page-layout="catalog"] #page-content > :is(main,.od-home),
@@ -10,9 +16,9 @@ body .app-shell:not(.prototype-app)[data-page-layout="workspace"] #page-content 
 .page-inline-heading h1 { margin: 0 0 12px; font-size: 24px; }
 .page-heading-actions { display: flex; align-items: center; gap: 8px; }
 .page-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: 44px; }
-.app-pet-slot { flex: none; width: 48px; height: 48px; pointer-events: none; }
-body .app-shell:not(.prototype-app) .companion-dock[data-compact="true"] { width: 48px; max-width: 48px; top: var(--interactive-pet-top) !important; bottom: auto !important; transform: none; }
-body .app-shell:not(.prototype-app) .companion-dock[data-compact="true"] .companion-toggle { width: 48px; height: 48px; min-height: 48px; margin: 0; }
+.app-pet-slot { flex: none; width: var(--companion-slot-size, 48px); height: var(--companion-slot-size, 48px); pointer-events: none; }
+body .app-shell:not(.prototype-app) .companion-dock[data-compact="true"] { width: var(--companion-slot-size, 48px); max-width: var(--companion-slot-size, 48px); top: var(--interactive-pet-top) !important; bottom: auto !important; transform: none; }
+body .app-shell:not(.prototype-app) .companion-dock[data-compact="true"] .companion-toggle { width: 100%; height: var(--companion-slot-size, 48px); min-height: var(--companion-slot-size, 48px); margin: 0; }
 body .app-shell:not(.prototype-app) .companion-dock[data-compact="true"] .companion-toggle > span { margin: 0; }
 body .app-shell:not(.prototype-app)[data-page-layout="catalog"] :is(.admin-page-header,.memory-page-heading,.study-heading,.codelab-bank-heading) { margin: 0 0 12px; padding: 0; min-height: 0; }
 body .app-shell:not(.prototype-app) :is(.admin-header-actions,.admin-page-header button,.page-heading-actions button) { min-height: 44px; }
@@ -31,7 +37,7 @@ body .app-shell:not(.prototype-app) .growth-page--document .growth-document-tool
 body .app-shell:not(.prototype-app) .settings-pet-shortcut { display:inline-flex; align-items:center; margin:0; min-height:44px; }
 body .app-shell:not(.prototype-app) .settings-avatar-row { padding-bottom:12px; gap:16px; }
 body .app-shell:not(.prototype-app) .interactive-filters label { min-width:120px; }
-body .app-shell:not(.prototype-app) .interactive-catalog .interactive-tabs { margin:0 0 8px; }
+body .app-shell:not(.prototype-app) .interactive-catalog .interactive-tabs { margin: 0; }
 body .app-shell:not(.prototype-app) .codelab-bank .codelab-tabs { margin-top:0; padding-bottom:8px; }
 body .app-shell:not(.prototype-app) .codelab-bank .codelab-filters { margin-block:8px; }
 

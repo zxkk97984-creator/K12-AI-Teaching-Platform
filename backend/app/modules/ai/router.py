@@ -181,19 +181,26 @@ async def probe_agent(
 
     config = await registry(db, request.app.state.settings)
     agent = next((a for a in config["data"]["agents"] if a["id"] == agent_id), None)
-    if (
-        agent is None
-        or not agent.get("bot_id")
-        or not agent.get("workspace_id")
-        or not config["persisted"]
-    ):
-        raise HTTPException(422, "请先填写并保存 Bot ID 和工作空间 ID")
+    if agent is None or not config["persisted"]:
+        raise HTTPException(422, "请先保存助手配置后再测试")
     settings = request.app.state.settings
-    if settings.gateway_mode != "knodo":
-        return {"status": "NOT_VERIFIED", "reason": "当前不是 Knodo 模式；模拟调用不算远端验证"}
-    memory = await inspect_remote_memory(settings, agent["workspace_id"])
-    if agent["role"] != "designer" and not memory.get("both_explicitly_disabled"):
-        raise HTTPException(422, "请先将工作空间的两套远端记忆都明确禁用")
+    provider = agent.get("provider") or "KNODO"
+    if provider == "LOCAL":
+        if not agent.get("agent_key") or not agent.get("asset_revision"):
+            raise HTTPException(422, "本地助手需要角色键与资产修订")
+        if settings.gateway_mode != "local":
+            return {"status": "NOT_VERIFIED", "reason": "当前不是本地模式；模拟调用不算远端验证"}
+        if agent["role"] == "memory":
+            return {"status": "NOT_VERIFIED", "reason": "本地记忆角色尚未开放验证"}
+        memory = {"both_explicitly_disabled": False}
+    else:
+        if not agent.get("bot_id") or not agent.get("workspace_id"):
+            raise HTTPException(422, "请先填写并保存 Bot ID 和工作空间 ID")
+        if settings.gateway_mode != "knodo":
+            return {"status": "NOT_VERIFIED", "reason": "当前不是 Knodo 模式；模拟调用不算远端验证"}
+        memory = await inspect_remote_memory(settings, agent["workspace_id"])
+        if agent["role"] != "designer" and not memory.get("both_explicitly_disabled"):
+            raise HTTPException(422, "请先将工作空间的两套远端记忆都明确禁用")
     signature = target_signature(agent)
     await db.commit()  # Never keep a database transaction open during inference.
     reason = None
@@ -236,11 +243,21 @@ async def probe_agent(
                 }
             )
         operation = "TEACH_TURN" if agent["role"] == "teacher" else "QUIZ_DRAFT"
-        outcome = await request.app.state.gateway.invoke(
-            operation,
-            payload,
-            target=KnodoTarget(bot_id=agent["bot_id"], workspace_id=agent["workspace_id"]),
-        )
+        if (agent.get("provider") or "KNODO") == "LOCAL":
+            from app.integrations.knodo.types import TargetSpec
+
+            target = TargetSpec(
+                provider="LOCAL",
+                agent_key=agent.get("agent_key"),
+                asset_revision=agent.get("asset_revision"),
+                configuration_revision=config["revision"],
+                signature=signature,
+            )
+            mode_label = "local"
+        else:
+            target = KnodoTarget(bot_id=agent["bot_id"], workspace_id=agent["workspace_id"])
+            mode_label = "knodo"
+        outcome = await request.app.state.gateway.invoke(operation, payload, target=target)
         passed = outcome.status.value == "OK" and outcome.output is not None
         reason = outcome.error.reason_code if outcome.error else None
     proof = {
@@ -248,7 +265,7 @@ async def probe_agent(
         "signature": signature,
         "checked_at": datetime.now(UTC).isoformat(),
         "reason": reason,
-        "mode": "knodo",
+        "mode": mode_label,
     }
     row = await db.scalar(
         select(AIConfiguration)

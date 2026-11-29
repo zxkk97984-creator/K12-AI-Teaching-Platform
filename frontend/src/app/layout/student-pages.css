@@ -239,11 +239,6 @@ body .app-shell:not(.prototype-app) .study-search {
   width: 100%;
   max-width: 720px;
 }
-body .app-shell:not(.prototype-app) .study-search input {
-  min-height: 48px;
-  border: 1px solid var(--student-line);
-  background: var(--visual-surface, #fff);
-}
 body .app-shell:not(.prototype-app) .k12-filters button {
   min-height: 44px;
   padding: 8px 16px;
@@ -641,9 +636,6 @@ body .app-shell:not(.prototype-app) .auth-card.wide button.secondary {
   }
   body .app-shell:not(.prototype-app) .study-search {
     flex-wrap: wrap;
-  }
-  body .app-shell:not(.prototype-app) .study-search > button {
-    width: 100%;
   }
   body .app-shell:not(.prototype-app) :is(.practice-starter,.practice-session,.practice-history,.practice-result,.practice-review,.quiz-card) {
     padding: 24px;

@@ -98,7 +98,7 @@ async def generate_batches(factory, *, settings, gateway, job_id, token, materia
                     db,
                     Operation.QUIZ_DRAFT,
                     request,
-                    require_route=getattr(gateway, "mode", None) == "knodo",
+                    require_route=settings.requires_registry_route,
                 )
                 await db.commit()
             result = await gateway.invoke(

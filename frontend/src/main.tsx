@@ -1,4 +1,4 @@
-import { StrictMode, lazy, Suspense } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { pages } from "./app/routing/pages";
 const {
@@ -7,20 +7,20 @@ const {
   ResourceDetailPage, AnimationPage, AdminResourcesPage, AdminAIPage, AdminAuthoringPage, StudyPage,
   PicturebookPage, ResourceLibraryPage, InteractiveCatalogPage, InteractivePlayerPage, AdminInteractivePage,
   MorePage, CodeLabPage, BookReaderPage,
+  SceneCatalogPage, ScenePlayerPage,
 } = pages;
 import "./styles.css";
-import { createBrowserRouter, Navigate, RouterProvider, useLocation } from "react-router-dom";
-import { createLazyPage } from "./app/routing/lazyPage";
+import { createBrowserRouter, matchPath, Navigate, RouterProvider, useLocation } from "react-router-dom";
+import { AppLayout } from "./app/layout/AppLayout";
 import { NavigationBridge } from "./app/layout/NavigationBridge";
 import "./app/layout/design-system.css";
 import "./app/layout/k12-redesign.css";
 import "./app/layout/student-pages.css";
 import { navigate } from "./features/identity/session";
-const AppLayout = createLazyPage(() => import("./app/layout/AppLayout").then(m => ({ default: m.AppLayout })), "学习空间").Page;
-const PublicCompanion = lazy(() => import("./features/companion/components/PublicCompanion").then(m => ({ default: m.PublicCompanion })));
+import { SCENE_CATALOG_PATH, SCENE_ROUTE } from "./features/experiences3d/catalog";
 
 function Page() {
-  const { pathname: path, search } = useLocation();
+  const { pathname: path, search, hash } = useLocation();
   if (path === "/" || path === "/about") return <WelcomePage />;
   if (path.startsWith("/login")) return <LoginPage />;
   if (path.startsWith("/onboarding")) return <OnboardingPage />;
@@ -32,7 +32,7 @@ function Page() {
   if (path === "/history") return <HistoryPage />;
   if (path.startsWith("/practice")) return <StagePracticePage />;
   if (path.startsWith("/growth")) return <GrowthPage />;
-  if (path === "/learn") return <Navigate to="/study" replace />;
+  if (path === "/learn") return <Navigate to={{ pathname: "/study", search, hash }} replace />;
   if (path.startsWith("/learn/")) return <NextStepPage />;
   if (path.startsWith("/admin/ai")) return <AdminAIPage />;
   if (path.startsWith("/admin/authoring")) return <AdminAuthoringPage />;
@@ -41,6 +41,8 @@ function Page() {
   if (path.startsWith("/code")) return <CodeLabPage />;
   if (path.startsWith("/interactive/")) return <InteractivePlayerPage />;
   if (path.startsWith("/activities")) return <InteractiveCatalogPage />;
+  if (matchPath(SCENE_CATALOG_PATH, path)) return <SceneCatalogPage />;
+  if (matchPath(SCENE_ROUTE, path)) return <ScenePlayerPage />;
   if (path.startsWith("/animations/")) return <AnimationPage />;
   if (path === "/animations") return new URLSearchParams(search).has("legacy") ? <AnimationPage /> : <InteractiveCatalogPage purposeOverride="LESSON" />;
   if (path.startsWith("/more")) return <MorePage />;
@@ -54,8 +56,8 @@ function Page() {
   if (path.startsWith("/courses/")) return <CourseDetailPage />;
   if (path.startsWith("/courses")) return <CourseListPage />;
   if (path === "/home")
-    return <Navigate to="/workbench" replace />;
-  if (path === "/admin") return <Navigate to="/admin/resources" replace />;
+    return <Navigate to={{ pathname: "/workbench", search, hash }} replace />;
+  if (path === "/admin") return <Navigate to={{ pathname: "/admin/resources", search, hash }} replace />;
   if (path === "/status") return <Home />;
   return (
     <main className="not-found">
@@ -83,7 +85,6 @@ function App() {
       ) : (
         <AppLayout>{page}</AppLayout>
       )}
-      {location.pathname === "/" || location.pathname === "/about" ? <Suspense fallback={null}><PublicCompanion /></Suspense> : null}
     </>
   );
 }
@@ -99,6 +100,7 @@ const ROUTE_PATHS = [
   "/books/:bookSlug", "/picturebooks", "/picturebooks/:storyId",
   "/practice", "/practice/sessions/:quizId", "/history", "/code", "/growth", "/settings", "/workbench",
   "/learn", "/learn/:path", "/animations", "/animations/:animationId", "/activities", "/interactive/:resourceId", "/more", "/lessons",
+  SCENE_CATALOG_PATH, SCENE_ROUTE,
   "/admin", "/admin/ai", "/admin/resources", "/admin/resources/interactive", "/admin/authoring", "/status",
 ];
 const router = createBrowserRouter([

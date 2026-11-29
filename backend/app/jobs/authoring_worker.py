@@ -84,7 +84,10 @@ async def execute_job(settings: Settings, job_id: uuid.UUID) -> str:
         request = build_package_request(material, request_id=run_ref or f"designer-{job.id}")
 
         target_options = await target_arguments(
-            db, Operation.LESSON_PACKAGE_DRAFT, request, require_route=gateway_mode == "knodo"
+            db,
+            Operation.LESSON_PACKAGE_DRAFT,
+            request,
+            require_route=gateway_mode in ("knodo", "local"),
         )
 
     if gateway_mode == "knodo":

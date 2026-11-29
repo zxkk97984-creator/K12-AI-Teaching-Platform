@@ -1,0 +1,41 @@
+{
+  "name": "teaching-response.accept",
+  "contract": "teaching-response",
+  "payload": {
+    "schema_version": "k12.teaching.response.v1",
+    "request_id": "req-001",
+    "lesson_session_id": "sess-001",
+    "base_revision": 3,
+    "curriculum_revision": "cur-2026.11",
+    "message_markdown": "今天我们看一个观察：同一句话，机器理解成什么，取决于它见过的例子。先说说你觉得它为什么会认错？",
+    "source_refs": [
+      {
+        "source_id": "src-ch01",
+        "revision": "r2",
+        "locator": "12-18"
+      }
+    ],
+    "evidence_refs": [],
+    "followup_question": "你觉得换一个例子，它还会认错吗？",
+    "action": null,
+    "phase_suggestion": "ORIENT",
+    "warnings": []
+  },
+  "context": {
+    "allowedSourceIds": [
+      "src-ch01"
+    ],
+    "allowedEvidenceIds": [],
+    "objectiveIds": [
+      "obj-1"
+    ],
+    "allowedActions": [],
+    "allowedPhaseSuggestions": [
+      "ORIENT",
+      "EXPLAIN"
+    ]
+  },
+  "expect": {
+    "valid": true
+  }
+}

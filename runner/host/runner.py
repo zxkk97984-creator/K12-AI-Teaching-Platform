@@ -8,6 +8,7 @@ import selectors
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import uuid
 from collections.abc import Mapping
@@ -194,6 +195,10 @@ class _CollectedProcess:
 def _read_process(
     proc: subprocess.Popen[bytes], max_bytes: int, timeout: float
 ) -> _CollectedProcess:
+    if os.name == "nt":
+        # Windows selectors only accept sockets, never pipes, so the POSIX
+        # selector loop below cannot read docker's stdout there.
+        return _read_process_threaded(proc, max_bytes, timeout)
     selector = selectors.DefaultSelector()
     buffers: dict[int, bytearray] = {}
     active: set[int] = set()
@@ -245,6 +250,77 @@ def _read_process(
     stdout = bytes(buffers.get(stdout_fd, b"")) if stdout_fd is not None else b""
     stderr = bytes(buffers.get(stderr_fd, b"")) if stderr_fd is not None else b""
     return _CollectedProcess(stdout, stderr, output_limited, timed_out, proc.returncode)
+
+
+def _read_process_threaded(
+    proc: subprocess.Popen[bytes], max_bytes: int, timeout: float
+) -> _CollectedProcess:
+    """Windows fallback: drain both pipes on threads and enforce the same limits."""
+
+    buffers: dict[int, bytearray] = {}
+    lock = threading.Lock()
+    output_limited = threading.Event()
+    streams: list[tuple[int, Any]] = []
+    for stream in (proc.stdout, proc.stderr):
+        if stream is not None:
+            descriptor = stream.fileno()
+            buffers[descriptor] = bytearray()
+            streams.append((descriptor, stream))
+
+    def drain(descriptor: int, stream: Any) -> None:
+        try:
+            while True:
+                chunk = os.read(descriptor, 4096)
+                if not chunk:
+                    return
+                with lock:
+                    buffer = buffers[descriptor]
+                    room = max_bytes - len(buffer)
+                    if room <= 0:
+                        output_limited.set()
+                        return
+                    buffer.extend(chunk[:room])
+                    if len(chunk) > room:
+                        output_limited.set()
+                        return
+        except (OSError, ValueError):
+            return
+
+    threads = [threading.Thread(target=drain, args=item, daemon=True) for item in streams]
+    for thread in threads:
+        thread.start()
+
+    timed_out = False
+    deadline = time.monotonic() + timeout
+    while True:
+        if output_limited.is_set():
+            proc.terminate()
+            break
+        if all(not thread.is_alive() for thread in threads):
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            timed_out = True
+            proc.terminate()
+            break
+        time.sleep(min(0.05, remaining))
+
+    try:
+        proc.wait(timeout=1.0 if (timed_out or output_limited.is_set()) else 0.5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=1.0)
+    for thread in threads:
+        thread.join(timeout=1.0)
+    for _, stream in streams:
+        try:
+            stream.close()
+        except OSError:  # pragma: no cover - best effort on a dead pipe
+            pass
+
+    stdout = bytes(buffers.get(streams[0][0], b"")) if streams else b""
+    stderr = bytes(buffers.get(streams[1][0], b"")) if len(streams) > 1 else b""
+    return _CollectedProcess(stdout, stderr, output_limited.is_set(), timed_out, proc.returncode)
 
 
 class DockerRunner:

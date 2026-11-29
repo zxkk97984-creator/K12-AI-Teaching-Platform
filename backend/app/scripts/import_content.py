@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.config import Settings
 from app.core.database import get_engine
+from app.modules.content.ai_literacy_import import convert_ai_literacy
 from app.modules.content.book_import import convert_books, validate_books
 from app.modules.content.importer import ContentImportError, import_package
 from app.modules.content.legacy import convert_course
@@ -107,6 +108,12 @@ def main(argv: list[str] | None = None) -> int:
     markdown.add_argument("--source-dir", type=Path, required=True)
     markdown.add_argument("--output-dir", type=Path, required=True)
 
+    ai_literacy = sub.add_parser(
+        "convert-ai-literacy", help="convert the authored AI-literacy course package"
+    )
+    ai_literacy.add_argument("--source-dir", type=Path, required=True)
+    ai_literacy.add_argument("--output-dir", type=Path, required=True)
+
     books = sub.add_parser("books", help="validate or convert original textbook exchange data")
     books.add_argument("--source-dir", type=Path, required=True)
     books.add_argument("--zip", type=Path, default=None)
@@ -148,6 +155,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "convert-md":
         print(json.dumps(convert_markdown(args.source_dir, args.output_dir), ensure_ascii=False))
         return 0
+    if args.command == "convert-ai-literacy":
+        try:
+            print(
+                json.dumps(
+                    convert_ai_literacy(args.source_dir, args.output_dir), ensure_ascii=False
+                )
+            )
+            return 0
+        except (PackageValidationError, OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"AI LITERACY CONVERSION FAILED: {exc}", file=sys.stderr)
+            return 2
     if args.command == "convert":
         if not args.course_file and not args.release_dir:
             parser.error("convert needs --course-file or --release-dir")

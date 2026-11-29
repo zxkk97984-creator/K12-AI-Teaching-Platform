@@ -55,6 +55,8 @@ flowchart LR
 
 **遗忘与失效。** K12 保留既有撤回、删除、关闭召回、遗忘时间截断和旧来源抑制。版本变化时，后续调用重构无旧记忆的上下文，正在运行的相关任务禁止提交过期结果。临时 DSH Session、片段和本地临时资源随调用结束清理。课程索引不得包含个人材料。K12 可承诺本地撤回、删除和后续不再注入的范围，已有远程推理请求依照所使用账户及供应商的数据处理条件评估。 [记忆撤回](../../backend/app/modules/memory/automatic.py#L78) · [教学提交与记忆修订](../../backend/app/modules/teaching/service.py#L654)
 
+**可信度、预算与观测。** 每轮上下文由统一构建器在字符、token、字节三层预算内组装，当前学生消息先占位且永不被截断；分区条数、裁剪原因与实际用量写入不含原文的上下文轨迹。记忆的可信度（学生确认 / 学生明说 / 系统推断 / 来源未确认）与生命周期、来源可复核性分开记录，未确认内容带标记注入且不进入证据字段。详见 [上下文与长期记忆架构](07-context-memory.md)。 [构建器](../../backend/app/modules/context/builder.py) · [轨迹](../../backend/app/modules/context/trace.py) · [记忆分层](../../backend/app/modules/memory/layers.py)
+
 ## 工具和 MCP
 
 首版由 K12 处理平台能力。课程上下文、学生的允许动作、记忆召回与可信编程结果由后端直接组装。模型可提出 `lookup_request`，由 K12 调用受限处理器。局部查询失败时仍可展示真实查询状态，避免把猜测写成事实。 [工具注册](../../backend/app/modules/lookup/capabilities.py) · [受限回合](../../backend/app/modules/lookup/rounds.py#L84)

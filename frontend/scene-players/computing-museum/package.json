@@ -1,0 +1,25 @@
+{
+  "name": "computer-civilization-museum",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "计算机文明探索馆 · 基于 Three.js 的沉浸式 3D 计算机发展史科普场馆",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "voice:collect": "node scripts/collect-voice-texts.mjs",
+    "voice:generate": "node scripts/collect-voice-texts.mjs && python scripts/generate_voice_deepseek.py && python scripts/prune_voice.py",
+    "voice:generate:edge": "node scripts/collect-voice-texts.mjs && python scripts/generate_voice_edge.py && python scripts/prune_voice.py",
+    "voice:prune": "python scripts/prune_voice.py"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Shuangling K12 agent suite",
+    "description": "A Knodo-parity layer (three tutors, designer, memory extractor, ops assistant) plus an upgrade layer (teaching orchestrator and reviewer), with a local read-only knowledge base and deterministic contract validation.",
+    "detail": "docs/DETAIL.md"
+  }
+}

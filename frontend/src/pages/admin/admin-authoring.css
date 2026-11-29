@@ -22,10 +22,6 @@
   margin: 20px 0 14px;
 }
 
-.admin-revision-search label {
-  flex: 1;
-}
-
 .admin-revision-grid {
   display: grid;
   gap: 12px;

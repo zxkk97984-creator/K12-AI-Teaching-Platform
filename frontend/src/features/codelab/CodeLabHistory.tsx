@@ -4,6 +4,7 @@ import { StatePanel } from "../../shared/ui/state";
 import { CodeEditor } from "./CodeEditor";
 import { CodeLabBackButton } from "./CodeLabBackButton";
 import type { CodeRunDetail, CodeRunSummary } from "./types";
+import { feedbackSourceLabel } from "./types";
 
 type ListProps = {
   items: CodeRunSummary[];
@@ -115,7 +116,7 @@ export function CodeLabHistory({
           {items.map((item) => (
             <article className="codelab-history-row" key={item.id}>
               <div className="codelab-history-copy"><p className="eyebrow">{item.purpose === "EXAMPLE" ? "运行示例" : "正式判题"} · {item.source_label}</p><h3>{item.title}</h3><p>{dateLabel(item.created_at)} · {item.task_id} · r{item.task_revision}</p></div>
-              <div className="codelab-history-result"><span>{statusLabel(item.status)}</span>{item.purpose === "GRADE" ? <strong>{item.deterministic_score == null ? statusLabel(item.correctness_status) : `${item.deterministic_score} / ${item.score_scale}`}</strong> : <small>未进行正式判分</small>}{item.feedback_source ? <small>AI 建议 · {item.feedback_source === "KNODO" ? "Knodo" : "本地合成"}</small> : null}</div>
+              <div className="codelab-history-result"><span>{statusLabel(item.status)}</span>{item.purpose === "GRADE" ? <strong>{item.deterministic_score == null ? statusLabel(item.correctness_status) : `${item.deterministic_score} / ${item.score_scale}`}</strong> : <small>未进行正式判分</small>}{item.feedback_source ? <small>AI 建议 · {feedbackSourceLabel(item.feedback_source)}</small> : null}</div>
               <button type="button" className="secondary" onClick={() => onOpen(item.id)}>查看代码与结果</button>
             </article>
           ))}
@@ -154,7 +155,7 @@ export function CodeLabHistoryDetail({
         <div className="codelab-history-detail-grid">
           <section className="codelab-panel"><h2>题目 · r{detail.task_snapshot.revision}</h2><p>{detail.task_snapshot.description}</p><p>函数入口：<code>{detail.task_snapshot.entrypoint}</code></p><p className="codelab-muted">{detail.source.scope_kind} · {new Date(run.created_at).toLocaleString()}</p><button type="button" className="secondary" onClick={() => void navigator.clipboard?.writeText(run.code)}>复制这次代码</button></section>
           <section className="codelab-panel"><div className="codelab-panel-heading"><p className="eyebrow">当次代码</p><span>快照 {run.code_hash.slice(0, 12)}</span></div><CodeEditor value={run.code} onChange={() => undefined} readOnly ariaLabel={`${detail.task_snapshot.title} 的只读历史代码`} /></section>
-          <section className="codelab-panel codelab-history-result-panel"><p className="eyebrow">{run.purpose === "EXAMPLE" ? "公开示例运行" : "正式判题"}</p><h2>{statusLabel(run.status)}</h2>{run.purpose === "GRADE" ? <p>可信判定：{run.correctness_status} · 得分 {run.deterministic_score == null ? "未形成分数" : `${run.deterministic_score} / 70`}</p> : <p>公开示例运行不会形成正式分数。</p>}{grade?.groups?.length ? <ul className="codelab-grade-groups">{grade.groups.map((group, index) => <li key={`${String(group.id)}-${index}`}>{String(group.name ?? group.id)}：{String(group.score ?? "—")} / {String(group.max_score ?? "—")}</li>)}</ul> : null}{run.feedback?.summary ? <div className="codelab-feedback"><h3>AI 建议 · {run.feedback.source === "KNODO" ? "Knodo" : "本地合成"}</h3><ReactMarkdown>{run.feedback.summary}</ReactMarkdown><p className="codelab-muted">AI 建议不改变可信成绩。</p></div> : null}{run.result?.observations?.map((item, index) => <details key={`${String(item.case_id)}-${index}`}><summary>测试结果 {index + 1}</summary><pre>{JSON.stringify(item, null, 2)}</pre></details>)}</section>
+          <section className="codelab-panel codelab-history-result-panel"><p className="eyebrow">{run.purpose === "EXAMPLE" ? "公开示例运行" : "正式判题"}</p><h2>{statusLabel(run.status)}</h2>{run.purpose === "GRADE" ? <p>可信判定：{run.correctness_status} · 得分 {run.deterministic_score == null ? "未形成分数" : `${run.deterministic_score} / 70`}</p> : <p>公开示例运行不会形成正式分数。</p>}{grade?.groups?.length ? <ul className="codelab-grade-groups">{grade.groups.map((group, index) => <li key={`${String(group.id)}-${index}`}>{String(group.name ?? group.id)}：{String(group.score ?? "—")} / {String(group.max_score ?? "—")}</li>)}</ul> : null}{run.feedback?.summary ? <div className="codelab-feedback"><h3>AI 建议 · {feedbackSourceLabel(run.feedback.source)}</h3><ReactMarkdown>{run.feedback.summary}</ReactMarkdown><p className="codelab-muted">AI 建议不改变可信成绩。</p></div> : null}{run.result?.observations?.map((item, index) => <details key={`${String(item.case_id)}-${index}`}><summary>测试结果 {index + 1}</summary><pre>{JSON.stringify(item, null, 2)}</pre></details>)}</section>
         </div>
       ) : null}
     </main>

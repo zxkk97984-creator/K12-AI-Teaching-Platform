@@ -55,6 +55,9 @@ def migrated_test_db() -> Iterator[None]:
 async def clean_test_db(migrated_test_db: None, test_settings: Settings) -> AsyncIterator[None]:
     engine = get_engine(test_settings.active_database_url, "test")
     async with engine.begin() as connection:
+        # A failing test can leave an idle transaction behind; without a bound a
+        # later TRUNCATE would wait forever instead of reporting the failure.
+        await connection.execute(text("SET LOCAL lock_timeout = '10s'"))
         await connection.execute(
             text(
                 "TRUNCATE ai_configurations, personal_memory_tasks, personal_memory_summaries, "
@@ -80,6 +83,7 @@ async def clean_test_db(migrated_test_db: None, test_settings: Settings) -> Asyn
                 "assessment_quiz_drafts, assessment_generation_jobs, "
                 "assessment_designer_sessions, "
                 "teaching_phase_events, learning_evidence, learning_policy_snapshots, "
+                "context_request_traces, "
                 "teaching_remote_bindings, teaching_messages, teaching_agent_runs, "
                 "teaching_lesson_sessions, content_reading_events, content_textbook_answers, "
                 "content_chapter_review_states, "

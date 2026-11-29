@@ -1,0 +1,58 @@
+{
+  "name": "memory-extract.forged-quote",
+  "contract": "memory-extract-response",
+  "payload": {
+    "schema_version": "k12.memory.extract.response.v1",
+    "request_id": "req-m1",
+    "facts": [
+      {
+        "key": "learning.interest.ai",
+        "category": "INTEREST",
+        "statement": "用户对人工智能很感兴趣。",
+        "source_message_id": "m1",
+        "quote": "我对人工智能一点也不感兴趣。",
+        "certainty": "EXPLICIT",
+        "valid_until": null
+      },
+      {
+        "key": "learning.removed-topic",
+        "category": "PLAN",
+        "statement": "用户计划学习绘画。",
+        "source_message_id": "m1",
+        "quote": "我对人工智能特别感兴趣",
+        "certainty": "UNCERTAIN",
+        "valid_until": null
+      }
+    ],
+    "summaries": [
+      {
+        "session_id": "sess-001",
+        "summary": "用户表达了对人工智能的兴趣。",
+        "source_message_ids": [
+          "m1"
+        ]
+      }
+    ]
+  },
+  "context": {
+    "sources": [
+      {
+        "message_id": "m1",
+        "text": "我对人工智能特别感兴趣，以后想多做项目。"
+      }
+    ],
+    "existing": [
+      {
+        "key": "learning.removed-topic",
+        "state": "REMOVED"
+      }
+    ]
+  },
+  "expect": {
+    "valid": false,
+    "errorCodes": [
+      "QUOTE_NOT_VERBATIM",
+      "REMOVED_KEY"
+    ]
+  }
+}

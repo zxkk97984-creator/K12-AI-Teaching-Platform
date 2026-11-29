@@ -14,9 +14,9 @@ for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"] as const
     for (const width of [1302,768,390,320]) {
       await page.setViewportSize({width,height:844});
       const selected = page.getByRole("group",{name:"题组范围"}).getByRole("button",{name:"全部",exact:true});
-      await expect(selected).toHaveCSS("background-color",await visualColor(page,"--visual-selected","#fff4d2"));
+      await expect(selected).toHaveCSS("background-color","rgb(25, 94, 180)");
       await selected.hover();
-      await expect(selected).toHaveCSS("color",await visualColor(page,"--visual-ink","#202124"));
+      await expect(selected).toHaveCSS("color","rgb(255, 255, 255)");
       const buttons = await page.locator(".history-record-actions .practice-primary-link").evaluateAll(elements => elements.map(element => {
         const rect=element.getBoundingClientRect();
         return {x:rect.x,width:rect.width,height:rect.height};
@@ -46,7 +46,7 @@ for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"] as const
       const tab=page.getByRole("group",{name:"题组范围"}).getByRole("button",{name:label,exact:true});
       await tab.click();
       await expect(tab).toHaveAttribute("aria-pressed","true");
-      await expect(tab).toHaveCSS("background-color",await visualColor(page,"--visual-selected","#fff4d2"));
+      await expect(tab).toHaveCSS("background-color","rgb(25, 94, 180)");
     }
     await page.goto("/code?tab=bank");
     for (const label of ["全部题目","我的收藏","练习记录"]) {
@@ -121,6 +121,7 @@ test("history searches owned titles and keeps query, filters and return navigati
   await page.goto("/history");
   const input = page.getByRole("searchbox", { name: "搜索历史记录" });
   await expect(page.getByTestId("practice-list-row")).toHaveCount(3);
+  await expect(page.getByTestId("practice-history").getByText(/^(AI 生成|已审校)$/)).toHaveCount(0);
   await input.fill("  python  ");
   await input.press("Enter");
   await expect(input).toHaveValue("python");
@@ -138,7 +139,10 @@ test("history searches owned titles and keeps query, filters and return navigati
   await page.reload();
   await expect(input).toHaveValue("python");
   await expect(page.getByTestId("practice-list-row")).toHaveCount(2);
-  await input.fill("");
+  await page.getByRole("button", { name: "清空搜索" }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("");
+  await expect(page.getByLabel("完成状态")).toHaveValue("completed");
   await expect(page).not.toHaveURL(/(?:\?|&)q=/);
   await expect(page.locator('[data-record-id="done"]').getByRole("link", { name: "查看结果" })).not.toHaveAttribute("href", /q%3Dpython/);
   await expect(page.getByRole("button", { name: "我的收藏", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -146,15 +150,26 @@ test("history searches owned titles and keeps query, filters and return navigati
   await expect(page).toHaveURL(/(?:\?|&)q=python(?:&|$)/);
   await expect(input).toHaveValue("python");
   await input.fill("没有这个题组");
-  await page.getByRole("button", { name: "查询历史记录" }).click();
+  await page.getByRole("button", { name: "搜索", exact: true }).click();
   await expect(page.getByText("没有找到匹配名称的记录。", { exact: true })).toBeVisible();
   await expect(page.getByText("0 条记录", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "清除筛选" }).click();
   await expect(input).toHaveValue("");
   await expect(page.getByTestId("practice-list-row")).toHaveCount(3);
-  for (const width of [1542, 1302, 390, 320]) {
+  const reset = page.getByRole("button", { name: "清空筛选" });
+  await expect(reset).toBeDisabled();
+  await page.getByRole("button", { name: "我的收藏", exact: true }).click();
+  await page.getByLabel("完成状态").selectOption("completed");
+  await input.fill("尚未提交");
+  await reset.click();
+  await expect(page).toHaveURL(/\/history$/);
+  await expect(input).toHaveValue("");
+  await expect(page.getByLabel("完成状态")).toHaveValue("all");
+  await expect(page.getByTestId("practice-list-row")).toHaveCount(3);
+  for (const width of [1542, 1302, 900, 390, 320]) {
     await page.setViewportSize({ width, height: width >= 1302 ? 718 : 844 });
     await expect(input).toBeVisible();
+    expect((await input.boundingBox())!.width).toBeGreaterThan(100);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (width >= 1302) expect((await page.locator(".history-toolbar").boundingBox())!.height).toBeLessThanOrEqual(52);
     await page.screenshot({ path: `test-results/history-search/history-${width}.png` });

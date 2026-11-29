@@ -1,0 +1,394 @@
+[
+  {
+    "id": "knodo-primary",
+    "name": "霜铃 · 小学教师",
+    "kb": {
+      "bases": [
+        {
+          "id": "classroom",
+          "name": "霜铃课堂内容包",
+          "description": "四学段课堂内容、课时、示例与活动素材。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo\\bundles\\classroom\\content"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "name": "K12 课程与题库",
+          "description": "课程版本、课时、题目草稿、代码任务与动画定义。",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        },
+        {
+          "id": "knodo",
+          "name": "霜铃 Knodo 教学资产",
+          "description": "教师/Designer/记忆提示词、教学契约、阶段策略与教学技能。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        }
+      ]
+    },
+    "contract": {
+      "schemasDir": "E:\\Deepseek-harness project\\knodo-agents\\skills\\contract\\knodo-contract-mode\\references",
+      "ledgerPath": "E:\\Deepseek-harness project\\knodo-agents\\data\\memory-ledger.jsonl",
+      "casesDir": "E:\\Deepseek-harness project\\knodo-agents\\evals\\cases",
+      "bases": [
+        {
+          "id": "knodo",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "knodo-junior",
+    "name": "霜铃 · 初中教师",
+    "kb": {
+      "bases": [
+        {
+          "id": "classroom",
+          "name": "霜铃课堂内容包",
+          "description": "四学段课堂内容、课时、示例与活动素材。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo\\bundles\\classroom\\content"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "name": "K12 课程与题库",
+          "description": "课程版本、课时、题目草稿、代码任务与动画定义。",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        },
+        {
+          "id": "knodo",
+          "name": "霜铃 Knodo 教学资产",
+          "description": "教师/Designer/记忆提示词、教学契约、阶段策略与教学技能。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        }
+      ]
+    },
+    "contract": {
+      "schemasDir": "E:\\Deepseek-harness project\\knodo-agents\\skills\\contract\\knodo-contract-mode\\references",
+      "ledgerPath": "E:\\Deepseek-harness project\\knodo-agents\\data\\memory-ledger.jsonl",
+      "casesDir": "E:\\Deepseek-harness project\\knodo-agents\\evals\\cases",
+      "bases": [
+        {
+          "id": "knodo",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "knodo-senior",
+    "name": "霜铃 · 高中教师",
+    "kb": {
+      "bases": [
+        {
+          "id": "classroom",
+          "name": "霜铃课堂内容包",
+          "description": "四学段课堂内容、课时、示例与活动素材。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo\\bundles\\classroom\\content"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "name": "K12 课程与题库",
+          "description": "课程版本、课时、题目草稿、代码任务与动画定义。",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        },
+        {
+          "id": "knodo",
+          "name": "霜铃 Knodo 教学资产",
+          "description": "教师/Designer/记忆提示词、教学契约、阶段策略与教学技能。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        }
+      ]
+    },
+    "contract": {
+      "schemasDir": "E:\\Deepseek-harness project\\knodo-agents\\skills\\contract\\knodo-contract-mode\\references",
+      "ledgerPath": "E:\\Deepseek-harness project\\knodo-agents\\data\\memory-ledger.jsonl",
+      "casesDir": "E:\\Deepseek-harness project\\knodo-agents\\evals\\cases",
+      "bases": [
+        {
+          "id": "knodo",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "knodo-designer",
+    "name": "霜铃 · 教研助手",
+    "kb": {
+      "bases": [
+        {
+          "id": "curriculum",
+          "name": "K12 课程与题库",
+          "description": "课程版本、课时、题目草稿、代码任务与动画定义。",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        },
+        {
+          "id": "knodo",
+          "name": "霜铃 Knodo 教学资产",
+          "description": "教师/Designer/记忆提示词、教学契约、阶段策略与教学技能。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "classroom",
+          "name": "霜铃课堂内容包",
+          "description": "四学段课堂内容、课时、示例与活动素材。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo\\bundles\\classroom\\content"
+          ]
+        }
+      ]
+    },
+    "contract": {
+      "schemasDir": "E:\\Deepseek-harness project\\knodo-agents\\skills\\contract\\knodo-contract-mode\\references",
+      "ledgerPath": "E:\\Deepseek-harness project\\knodo-agents\\data\\memory-ledger.jsonl",
+      "casesDir": "E:\\Deepseek-harness project\\knodo-agents\\evals\\cases",
+      "bases": [
+        {
+          "id": "knodo",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "knodo-memory",
+    "name": "个人记忆整理助手",
+    "kb": null,
+    "contract": {
+      "schemasDir": "E:\\Deepseek-harness project\\knodo-agents\\skills\\contract\\knodo-contract-mode\\references",
+      "ledgerPath": "E:\\Deepseek-harness project\\knodo-agents\\data\\memory-ledger.jsonl",
+      "casesDir": "E:\\Deepseek-harness project\\knodo-agents\\evals\\cases",
+      "bases": [
+        {
+          "id": "knodo",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "knodo-ops",
+    "name": "Knodo · 配置与运维",
+    "kb": {
+      "bases": [
+        {
+          "id": "knodo",
+          "name": "霜铃 Knodo 教学资产",
+          "description": "教师/Designer/记忆提示词、教学契约、阶段策略与教学技能。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "knodo-docs",
+          "name": "Knodo 接入文档",
+          "description": "部署指南、常用 API 摘要、资产边界与本地校验说明。",
+          "dirs": [
+            "E:\\K12\\docs\\integrations\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "name": "K12 课程与题库",
+          "description": "课程版本、课时、题目草稿、代码任务与动画定义。",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        }
+      ]
+    },
+    "contract": {
+      "schemasDir": "E:\\Deepseek-harness project\\knodo-agents\\skills\\contract\\knodo-contract-mode\\references",
+      "ledgerPath": "E:\\Deepseek-harness project\\knodo-agents\\data\\memory-ledger.jsonl",
+      "casesDir": "E:\\Deepseek-harness project\\knodo-agents\\evals\\cases",
+      "bases": [
+        {
+          "id": "knodo",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "knodo-orchestrator",
+    "name": "霜铃 · 教学总控",
+    "kb": {
+      "bases": [
+        {
+          "id": "classroom",
+          "name": "霜铃课堂内容包",
+          "description": "四学段课堂内容、课时、示例与活动素材。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo\\bundles\\classroom\\content"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "name": "K12 课程与题库",
+          "description": "课程版本、课时、题目草稿、代码任务与动画定义。",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        },
+        {
+          "id": "knodo",
+          "name": "霜铃 Knodo 教学资产",
+          "description": "教师/教研/记忆提示词、教学契约、阶段策略与教学技能。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        }
+      ]
+    },
+    "contract": {
+      "schemasDir": "E:\\Deepseek-harness project\\knodo-agents\\skills\\contract\\knodo-contract-mode\\references",
+      "ledgerPath": "E:\\Deepseek-harness project\\knodo-agents\\data\\memory-ledger.jsonl",
+      "casesDir": "E:\\Deepseek-harness project\\knodo-agents\\evals\\cases",
+      "bases": [
+        {
+          "id": "knodo",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        },
+        {
+          "id": "classroom",
+          "dirs": [
+            "E:\\K12\\platform\\knodo\\bundles\\classroom\\content"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "knodo-reviewer",
+    "name": "霜铃 · 教学审校",
+    "kb": {
+      "bases": [
+        {
+          "id": "classroom",
+          "name": "霜铃课堂内容包",
+          "description": "四学段课堂内容、课时、示例与活动素材。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo\\bundles\\classroom\\content"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "name": "K12 课程与题库",
+          "description": "课程版本、课时、题目草稿、代码任务与动画定义。",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        },
+        {
+          "id": "knodo",
+          "name": "霜铃 Knodo 教学资产",
+          "description": "教师/教研/记忆提示词、教学契约、阶段策略与教学技能。",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        }
+      ]
+    },
+    "contract": {
+      "schemasDir": "E:\\Deepseek-harness project\\knodo-agents\\skills\\contract\\knodo-contract-mode\\references",
+      "casesDir": "E:\\Deepseek-harness project\\knodo-agents\\evals\\cases",
+      "bases": [
+        {
+          "id": "knodo",
+          "dirs": [
+            "E:\\K12\\platform\\knodo"
+          ]
+        },
+        {
+          "id": "curriculum",
+          "dirs": [
+            "E:\\K12\\curriculum"
+          ]
+        },
+        {
+          "id": "classroom",
+          "dirs": [
+            "E:\\K12\\platform\\knodo\\bundles\\classroom\\content"
+          ]
+        }
+      ]
+    }
+  }
+]

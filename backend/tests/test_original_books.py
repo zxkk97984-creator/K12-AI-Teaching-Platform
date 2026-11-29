@@ -15,6 +15,7 @@ from app.modules.content.package import PackageValidationError, load_package, re
 from app.modules.content.schemas import ViewerScope
 from app.modules.content.service import visible_courses
 from tests.identity_helpers import create_synthetic_user, login
+from tests.platform_capabilities import symlinks_supported
 
 ROOT = Path(__file__).resolve().parents[2] / "curriculum/source/original/original-books-v1"
 SOURCE = ROOT / "source"
@@ -71,6 +72,7 @@ def test_invalid_book_package_is_rejected_before_output(tmp_path, mutation):
     assert not output.exists()
 
 
+@pytest.mark.skipif(not symlinks_supported(), reason="host cannot create symlinks")
 def test_symlinks_and_changed_existing_conversions_are_rejected(tmp_path):
     source = tmp_path / "source"
     shutil.copytree(SOURCE, source)

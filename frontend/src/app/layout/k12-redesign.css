@@ -128,8 +128,6 @@ body .k12-history-dialog .app-history-heading h2 { flex:none; font-size:15px; co
 body .k12-history-dialog .app-history-heading span { display:grid; min-width:22px; height:22px; place-items:center; border-radius:7px; background:var(--sl-primary-soft); color:var(--sl-primary-ink); font-size:11px; }
 body .k12-history-dialog .app-history-toggle { min-height:36px; margin-left:auto; padding:5px 8px; font-size:12px; }
 body .k12-history-dialog .app-history-search { display:block; margin:0; padding:0; }
-body .k12-history-dialog .app-history-search > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-body .k12-history-dialog .app-history-search input { width:100%; min-height:40px; padding:8px 12px; border:var(--sl-border); border-radius:var(--visual-radius-panel, 8px); background:#f8f8f6; font-size:14px; }
 body .k12-history-dialog .app-history-list { min-height:0; max-height:min(60dvh,500px); overflow-y:auto; overscroll-behavior:contain; }
 body .k12-history-dialog .app-history-list ul { list-style:none; margin:0; padding:0; }
 body .k12-history-dialog .app-history-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:6px 2px; border-bottom:var(--sl-border); }
@@ -323,10 +321,9 @@ body .app-shell[data-stage^="PRIMARY"] button { min-height:48px; }
 
 /* Global companion: compact chat with stable controls and a scrolling message region. */
 :root { --k12-pet-chat-ground:#f7f7f6; --k12-pet-panel-shadow:0 16px 48px #20212420; }
-body .companion-dock { z-index:90; }
 body .companion-toggle { background:transparent; color:var(--sl-text); border:0; box-shadow:none; }
 body .companion-minimize { display:grid; place-items:center; width:44px; height:44px; min-height:44px!important; top:0; right:0; }
-body .companion-panel { z-index:91; border:var(--sl-border); border-radius:var(--visual-radius-panel, 16px); box-shadow:var(--k12-pet-panel-shadow); }
+body .companion-panel { border:var(--sl-border); border-radius:var(--visual-radius-panel, 16px); box-shadow:var(--k12-pet-panel-shadow); }
 body .companion-panel-header { display:flex; flex:none; align-items:center; gap:12px; padding:12px 16px; border-bottom:var(--sl-border); }
 body .companion-panel-header .od-field { min-width:0; gap:4px; }
 body .companion-panel-header strong { font-size:18px; line-height:1.4; font-weight:650; }
@@ -834,10 +831,9 @@ body .companion-extra-options .conv-options-tabs button[aria-selected="true"] { 
 body .companion-extra-options .conv-history,
 body .companion-extra-options .conv-mini-courses { max-height:none; overflow:visible; margin:0; padding:0; border:0; background:transparent; }
 body .companion-extra-options .conv-history-heading { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
-body .companion-extra-options .conv-history-heading input { min-width:0; width:100%; flex:1; min-height:36px; padding:7px 10px; border:var(--sl-border); border-radius:7px; font-size:13px; background:var(--sl-bg); }
 body .companion-extra-options .conv-history-heading > strong,
 body .companion-extra-options .conv-mini-courses > strong { font-size:13px; }
-body .companion-extra-options .conv-history-heading button { display:flex; align-items:center; gap:4px; flex:none; width:auto; min-height:36px; padding:6px 8px; border:0; font-size:13px; white-space:nowrap; }
+body .companion-extra-options .conv-history-heading > button { display:flex; align-items:center; gap:4px; flex:none; width:auto; min-height:36px; padding:6px 8px; border:0; font-size:13px; white-space:nowrap; }
 body .companion-extra-options :is(.conv-history,.conv-mini-courses) ul { max-height:none; overflow:visible; margin:0; padding:0; list-style:none; }
 body .companion-extra-options :is(.conv-history,.conv-mini-courses) li { display:flex; align-items:center; min-width:0; margin:0 0 2px; border-radius:8px; }
 body .companion-extra-options :is(.conv-history,.conv-mini-courses) li > button { min-width:0; width:100%; flex:1; min-height:40px; padding:8px 10px; border:0; border-radius:8px; background:transparent; color:var(--sl-text); text-align:left; font-size:14px; font-weight:400; }

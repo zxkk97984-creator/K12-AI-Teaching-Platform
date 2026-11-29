@@ -74,6 +74,11 @@ class MemoryItemView(BaseModel):
     sources: list[MemorySourceView]
     valid_until: datetime | None
     updated_at: datetime
+    # Credibility describes how the statement was obtained; it is independent of
+    # ``status`` (which only says whether the row is currently usable).
+    credibility: str
+    statement_basis: str
+    provenance: str
 
 
 class MemoryTaskView(BaseModel):

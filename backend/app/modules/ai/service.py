@@ -68,8 +68,11 @@ def initial_data(settings) -> dict:
                 role=role,
                 description="",
                 enabled=bool(bot and workspace),
+                provider="KNODO",
                 bot_id=bot,
                 workspace_id=workspace,
+                agent_key=None,
+                asset_revision=None,
                 prompt_version="v1",
                 remote_memory_disabled=False,
                 capabilities=[],
@@ -145,7 +148,11 @@ async def resolve(
     agent = next((a for a in data["agents"] if a["id"] == agent_id), None)
     if not agent or not agent["enabled"]:
         raise ValueError("所选 AI 助手已停用，请创建新的对话")
-    if not agent.get("bot_id") or not agent.get("workspace_id"):
+    provider = agent.get("provider") or "KNODO"
+    if provider == "LOCAL":
+        if not agent.get("agent_key") or not agent.get("asset_revision"):
+            raise ValueError("本地 AI 助手尚未完成角色配置")
+    elif not agent.get("bot_id") or not agent.get("workspace_id"):
         raise ValueError("AI 助手尚未完成连接配置")
     expected_role = {
         "TEACH_TURN": "teacher",
@@ -171,15 +178,31 @@ def public_teacher(snapshot: dict | None) -> dict | None:
 async def target_arguments(
     db: AsyncSession, operation, payload: dict, *, require_route=False
 ) -> dict:
-    from app.integrations.knodo.wire import KnodoTarget
+    from app.integrations.knodo.types import TargetSpec
 
     stage = payload.get("stage") or (payload.get("learner") or {}).get("stage", "*")
     target = await resolve(db, str(operation), stage, require_route=require_route)
-    return (
-        {"target": KnodoTarget(bot_id=target["bot_id"], workspace_id=target["workspace_id"])}
-        if target
-        else {}
-    )
+    if not target:
+        return {}
+    if (target.get("provider") or "KNODO") == "LOCAL":
+        return {
+            "target": TargetSpec(
+                provider="LOCAL",
+                agent_key=target["agent_key"],
+                asset_revision=target["asset_revision"],
+                configuration_revision=target.get("configuration_revision"),
+                signature=target.get("signature"),
+            )
+        }
+    return {
+        "target": TargetSpec(
+            provider="KNODO",
+            bot_id=target["bot_id"],
+            workspace_id=target["workspace_id"],
+            configuration_revision=target.get("configuration_revision"),
+            signature=target.get("signature"),
+        )
+    }
 
 
 async def execute_backend_capability(
@@ -243,6 +266,16 @@ async def inspect_remote_memory(settings, workspace_id: str) -> dict:
 def target_signature(agent: dict) -> str:
     execution = {
         key: agent.get(key)
-        for key in ("id", "role", "bot_id", "workspace_id", "prompt_version", "capabilities")
+        for key in (
+            "id",
+            "role",
+            "provider",
+            "bot_id",
+            "workspace_id",
+            "agent_key",
+            "asset_revision",
+            "prompt_version",
+            "capabilities",
+        )
     }
     return hashlib.sha256(json.dumps(execution, sort_keys=True).encode()).hexdigest()[:20]

@@ -52,6 +52,51 @@ class ExtractionFailure(Exception):
         super().__init__(reason)
 
 
+async def _extract_local(settings, payload: ExtractionRequest, target: dict) -> ExtractionResponse:
+    """Run extraction on the local DSH memory curator instead of Knodo HTTP."""
+
+    from app.integrations.knodo.types import TargetSpec
+    from app.integrations.local_agent.client import LocalAgentClient
+
+    spec = TargetSpec(
+        provider="LOCAL",
+        agent_key=target.get("agent_key"),
+        asset_revision=target.get("asset_revision"),
+        configuration_revision=target.get("configuration_revision"),
+        signature=target.get("signature"),
+    )
+    client = LocalAgentClient(
+        base_url=settings.local_agent_base_url,
+        token=settings.local_agent_token or "",
+        timeout_seconds=settings.memory_extract_timeout_seconds,
+        max_output_bytes=settings.gateway_max_output_bytes,
+    )
+    try:
+        outcome = await client.invoke(
+            "MEMORY_EXTRACT",
+            payload.model_dump(mode="json"),
+            target=spec,
+            timeout_seconds=settings.memory_extract_timeout_seconds,
+            invocation_id=f"{payload.request_id}:memory"[:64],
+        )
+    finally:
+        await client.aclose()
+    if outcome.error is not None:
+        raise ExtractionFailure(
+            outcome.error.reason_code,
+            retryable=outcome.error.category.value in {"RATE", "TIMEOUT"},
+        )
+    if outcome.payload is None:
+        raise ExtractionFailure("MEMORY_RESPONSE_INVALID")
+    try:
+        parsed = ExtractionResponse.model_validate(outcome.payload)
+    except (ValueError, TypeError) as exc:
+        raise ExtractionFailure("MEMORY_RESPONSE_INVALID") from exc
+    if parsed.request_id != payload.request_id:
+        raise ExtractionFailure("MEMORY_RESPONSE_INVALID")
+    return parsed
+
+
 async def extract(settings, payload: ExtractionRequest, target: dict | None) -> ExtractionResponse:
     if settings.gateway_mode == "fixture":
         # Honest deterministic synthetic extractor for offline tests/demo only.
@@ -72,7 +117,13 @@ async def extract(settings, payload: ExtractionRequest, target: dict | None) -> 
                     )
                 )
         return ExtractionResponse(request_id=payload.request_id, facts=facts[:40])
-    if settings.gateway_mode != "knodo" or not target or not target.get("remote_memory_disabled"):
+    if not target:
+        raise ExtractionFailure("MEMORY_AGENT_NOT_CONFIGURED")
+    if target.get("provider") == "LOCAL":
+        if not settings.local_agent_configured or not settings.agent_local_enabled:
+            raise ExtractionFailure("MEMORY_AGENT_NOT_CONFIGURED")
+        return await _extract_local(settings, payload, target)
+    if settings.gateway_mode != "knodo" or not target.get("remote_memory_disabled"):
         raise ExtractionFailure("MEMORY_AGENT_NOT_CONFIGURED")
     if settings.knodo_max_requests:
         from app.integrations.knodo.budget import FileRequestBudget

@@ -19,7 +19,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -598,6 +598,24 @@ async def update_run_draft(
     run.draft_markdown = markdown
     await db.commit()
     return True
+
+
+async def record_invocation_id(
+    db: AsyncSession,
+    *,
+    run_id: uuid.UUID,
+    lease_token: uuid.UUID,
+    invocation_id: str,
+) -> bool:
+    """Persist the dispatch id before the call, guarded by the current lease."""
+
+    result = await db.execute(
+        update(AgentRun)
+        .where(AgentRun.id == run_id, AgentRun.lease_token == lease_token)
+        .values(gateway_invocation_id=invocation_id)
+    )
+    await db.commit()
+    return bool(result.rowcount)
 
 
 async def record_binding(

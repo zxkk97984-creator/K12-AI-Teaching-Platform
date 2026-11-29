@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useAccount } from "../../features/identity/AccountContext";
 import { PageHeading } from "../../app/layout/pageChrome";
 import { navigate } from "../../features/identity/session";
+import { SearchField } from "../../shared/SearchField";
 import { HISTORY_SEARCH_MAX_LENGTH, historySearchTerm } from "./navigation";
 import { PracticeContentCard, PracticeStatus } from "./PracticeContentCard";
 import { usePracticeData } from "./usePracticeData";
@@ -42,8 +43,15 @@ export function PracticeHub() {
     <PageHeading title="趣味练习" />
     <div className="practice-entry-toolbar page-toolbar">
       <form className="practice-search" role="search" aria-label="趣味练习查询" onSubmit={event => { event.preventDefault(); const value = historySearchTerm(searchText); setSearchText(value); change({ q: value }); }}>
-        <input type="search" aria-label="搜索趣味练习" placeholder={primary ? "搜索游戏名称或知识点" : "搜索挑战名称或知识点"} maxLength={HISTORY_SEARCH_MAX_LENGTH} value={searchText} onChange={event => { setSearchText(event.target.value); if (!event.target.value) change({ q: "" }); }} />
-        <button type="submit" className="secondary" aria-label="查询趣味练习" title="查询"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg></button>
+        <SearchField
+          label="搜索趣味练习"
+          placeholder={primary ? "搜索游戏名称或知识点" : "搜索挑战名称或知识点"}
+          maxLength={HISTORY_SEARCH_MAX_LENGTH}
+          value={searchText}
+          submit
+          submitLabel="查询趣味练习"
+          onChange={value => { setSearchText(value); if (!value) change({ q: "" }); }}
+        />
       </form>
       <select aria-label="挑战完成状态" value={status} onChange={event => change({ status: event.target.value })}><option value="all">全部状态</option><option value="not-started">未开始</option><option value="active">进行中</option><option value="completed">已完成</option><option value="stopped">已停止</option></select>
       <a href="/history?type=questions">我的题组与记录 →</a>

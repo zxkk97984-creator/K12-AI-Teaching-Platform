@@ -13,8 +13,13 @@ class AgentDefinition(StrictModel):
     description: str = Field(default="", max_length=1000)
     role: Literal["teacher", "designer", "memory"] = "teacher"
     enabled: bool = False
+    provider: Literal["KNODO", "LOCAL"] = "KNODO"
     bot_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
     workspace_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+    # Local DSH targets carry a role key and the asset revision the runtime
+    # must load; they intentionally accept no bot/workspace pair.
+    agent_key: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9-]{0,63}$")
+    asset_revision: str | None = Field(default=None, min_length=1, max_length=64)
     prompt_version: str = Field(default="v1", max_length=80)
     remote_memory_disabled: bool = False
     capabilities: list[str] = Field(default_factory=list, max_length=40)
@@ -71,14 +76,18 @@ class RegistryData(StrictModel):
             agent = agents[route.agent_id]
             if route.operation not in roles or agent.role != roles[route.operation]:
                 raise ValueError("操作与助手职责不匹配")
-            if not agent.bot_id or not agent.workspace_id:
-                raise ValueError("启用路由前请填写 Bot 与工作空间 ID")
-            if (
-                agent.id != "legacy-tutor"
-                and agent.role in ("teacher", "memory")
-                and not agent.remote_memory_disabled
-            ):
-                raise ValueError("请先核对并关闭共享空间的远端自动记忆，再启用新路由")
+            if agent.provider == "LOCAL":
+                if not agent.agent_key or not agent.asset_revision:
+                    raise ValueError("启用本地路由前请填写角色键与资产修订")
+            else:
+                if not agent.bot_id or not agent.workspace_id:
+                    raise ValueError("启用路由前请填写 Bot 与工作空间 ID")
+                if (
+                    agent.id != "legacy-tutor"
+                    and agent.role in ("teacher", "memory")
+                    and not agent.remote_memory_disabled
+                ):
+                    raise ValueError("请先核对并关闭共享空间的远端自动记忆，再启用新路由")
         for agent in self.agents:
             if any(cap not in caps for cap in agent.capabilities):
                 raise ValueError("助手关联了未登记的能力")

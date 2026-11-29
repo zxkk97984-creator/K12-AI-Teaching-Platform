@@ -1,0 +1,46 @@
+{
+  "schema_version": "k12.context.retrieval-cases.v1",
+  "notice": "权重与阈值是启发式；这些用例用于回归，不证明当前系数最优。",
+  "cases": [
+    {
+      "name": "alias_bridge_without_shared_bigram",
+      "query": "之前你讲过的函数增减性判断方法是什么？",
+      "history": "判断函数单调性可以用定义法，也可以用导数法。",
+      "trigger": true,
+      "alias_concepts": ["单调性", "函数"],
+      "overlap": "alias"
+    },
+    {
+      "name": "direct_overlap",
+      "query": "上次说的单调性判断方法",
+      "history": "判断函数单调性的两种方法：定义法和导数法。",
+      "trigger": true,
+      "alias_concepts": ["单调性"],
+      "overlap": "base"
+    },
+    {
+      "name": "unrelated_history",
+      "query": "之前你讲过的函数增减性判断方法是什么？",
+      "history": "今天天气不错，我们去操场跑步吧。",
+      "trigger": true,
+      "alias_concepts": ["单调性", "函数"],
+      "overlap": "none"
+    },
+    {
+      "name": "not_referential",
+      "query": "请解释导数的定义",
+      "history": "判断函数单调性可以用定义法。",
+      "trigger": false,
+      "alias_concepts": ["导数"],
+      "overlap": "none"
+    },
+    {
+      "name": "stopwords_only",
+      "query": "之前刚才那个方法是什么",
+      "history": "方法有很多种，具体看题目。",
+      "trigger": true,
+      "alias_concepts": [],
+      "overlap": "none"
+    }
+  ]
+}

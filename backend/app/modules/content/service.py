@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -260,6 +262,73 @@ async def visible_chapters(
     )
     summaries.sort(key=lambda item: (item.course_slug, item.order_index, item.chapter_slug))
     return summaries
+
+
+@dataclass(frozen=True)
+class ChapterRef:
+    chapter_id: uuid.UUID
+    course_id: uuid.UUID
+    course_title: str
+    chapter_title: str
+    revision: int
+    revision_id: uuid.UUID
+    visible_revision_ids: frozenset[uuid.UUID]
+
+
+async def visible_chapter_refs(
+    db: AsyncSession,
+    *,
+    chapter_ids: Iterable[uuid.UUID],
+    viewer: ViewerScope,
+) -> dict[uuid.UUID, ChapterRef]:
+    """Resolve visible course metadata and all readable historical revisions."""
+    ids = set(chapter_ids)
+    condition = visibility_conditions(viewer)
+    if condition is None or not ids:
+        return {}
+    statement = (
+        select(
+            ChapterRevision.chapter_id,
+            Chapter.course_id,
+            Course.title,
+            Chapter.title,
+            ChapterRevision.revision,
+            ChapterRevision.id,
+        )
+        .join(Chapter, Chapter.id == ChapterRevision.chapter_id)
+        .join(Course, Course.id == Chapter.course_id)
+        .join(Release, Release.id == ChapterRevision.release_id)
+        .join(ChapterReviewState, ChapterReviewState.revision_id == ChapterRevision.id)
+        .where(condition, ChapterRevision.chapter_id.in_(ids))
+        .order_by(ChapterRevision.chapter_id, ChapterRevision.revision.desc())
+    )
+    rows = (await db.execute(statement)).all()
+    revisions: dict[uuid.UUID, set[uuid.UUID]] = {}
+    current: dict[uuid.UUID, tuple[uuid.UUID, str, str, int, uuid.UUID]] = {}
+    for chapter_id, course_id, course_title, chapter_title, revision, revision_id in rows:
+        revisions.setdefault(chapter_id, set()).add(revision_id)
+        current.setdefault(
+            chapter_id,
+            (course_id, course_title, chapter_title, revision, revision_id),
+        )
+    return {
+        chapter_id: ChapterRef(
+            chapter_id=chapter_id,
+            course_id=course_id,
+            course_title=course_title,
+            chapter_title=chapter_title,
+            revision=revision,
+            revision_id=revision_id,
+            visible_revision_ids=frozenset(revisions[chapter_id]),
+        )
+        for chapter_id, (
+            course_id,
+            course_title,
+            chapter_title,
+            revision,
+            revision_id,
+        ) in current.items()
+    }
 
 
 async def visible_courses(db: AsyncSession, viewer: ViewerScope) -> list[CourseSummaryDTO]:

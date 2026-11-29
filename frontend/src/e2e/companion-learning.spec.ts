@@ -113,6 +113,72 @@ for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"]) {
   });
 }
 
+test("JUNIOR companion size changes from settings and stays with the student", async ({ page }) => {
+  const state = await fixture(page, { stage: "JUNIOR", codeRunnerAvailable: true });
+  await page.setViewportSize({ width: 1632, height: 759 });
+  await page.goto("/workbench");
+  await expect(page.getByTestId("workbench-shell")).toBeVisible();
+  const dock = page.getByTestId("companion-dock");
+  const sprite = dock.locator(".companion-sprite");
+  await expect(sprite).toHaveCSS("width", "42px");
+
+  await page.getByRole("link", { name: "学习设置", exact: true }).click();
+  const size = page.getByRole("combobox", { name: "桌宠大小", exact: true });
+  await expect(size).toHaveValue("auto");
+  await size.selectOption("small");
+  await expect(sprite).toHaveCSS("width", "30px");
+  await size.selectOption("medium");
+  await expect(sprite).toHaveCSS("width", "42px");
+  await size.selectOption("large");
+  await expect(sprite).toHaveCSS("width", "50px");
+
+  await page.reload();
+  await expect(size).toHaveValue("large");
+  await page.getByRole("link", { name: "学习首页", exact: true }).click();
+  await expect(page.getByTestId("workbench-shell")).toBeVisible();
+  await expect(sprite).toHaveCSS("width", "112px");
+
+  await page.goto("/code?task=double&revision=1");
+  await expect(sprite).toHaveCSS("width", "46px");
+  await page.getByRole("button", { name: "专注模式", exact: true }).click();
+  const focusSlot = page.locator(".codelab-focus-pet-slot");
+  await expect(focusSlot).toHaveCSS("width", "56px");
+  await expect.poll(async () => {
+    const [pet, slot] = await Promise.all([dock.boundingBox(), focusSlot.boundingBox()]);
+    return pet && slot ? Math.max(Math.abs(pet.x - slot.x), Math.abs(pet.y - slot.y)) : Infinity;
+  }).toBeLessThan(2);
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect(focusSlot).toBeInViewport();
+  await expect(sprite).toBeInViewport();
+  await page.goto("/conversations?session=session-ui");
+  await expect(page.locator(".conv-composer textarea")).toBeVisible();
+  await expect(sprite).toHaveCSS("width", "50px");
+  await expect.poll(() => dock.evaluate(element => {
+    const pet = element.getBoundingClientRect();
+    const header = document.querySelector(".app-topbar")!;
+    return pet.top >= 0 && pet.left >= 0 && pet.bottom <= header.getBoundingClientRect().bottom && pet.right <= innerWidth
+      && [...header.querySelectorAll("h1, button")].every(control => {
+        const rect = control.getBoundingClientRect();
+        return pet.right <= rect.left || pet.left >= rect.right || pet.bottom <= rect.top || pet.top >= rect.bottom;
+      });
+  })).toBe(true);
+  await dock.getByRole("button", { name: "打开霜铃学习助手" }).click();
+  const panel = page.getByRole("dialog", { name: "霜铃对话面板" });
+  await panel.getByRole("button", { name: "更多选项", exact: true }).click();
+  await panel.getByLabel("桌宠显示方式").selectOption("compact");
+  await expect(dock.getByRole("img", { name: "霜铃头像" })).toHaveCSS("width", "46px");
+
+  await page.goto("/settings");
+  await expect(size).toHaveValue("large");
+  await size.selectOption("auto");
+  await expect(dock.getByRole("img", { name: "霜铃头像" })).toHaveCSS("width", "38px");
+  await size.selectOption("large");
+  state.account.user.id = "another-student";
+  await page.reload();
+  await expect(size).toHaveValue("auto");
+});
+
 test("full-body mode reuses every selected companion and preserves a dragged position",async({page})=>{
   const state=await fixture(page,{stage:"JUNIOR"});
   await page.setViewportSize({width:1440,height:900});

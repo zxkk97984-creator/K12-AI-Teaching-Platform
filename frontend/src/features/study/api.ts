@@ -117,8 +117,8 @@ export const recordOpen = (
 export type PicturebookProgress = { story_id: string; page_index: number; updated_at: string | null };
 export type StudentPicturebook = {
   id: string; title: string; subtitle: string; image: string; topic: string; question: string;
-  version: string; is_test_fixture: boolean;
-  pages: Array<{ title: string; text: string }>;
+  version: string; is_test_fixture?: boolean; credit?: string; credit_url?: string;
+  pages: Array<{ title: string; text: string; image?: string; caption?: string }>;
 };
 export type GuidedStudentAnimation = {
   id: string; title: string; subject: string; topic: string; stage: string;

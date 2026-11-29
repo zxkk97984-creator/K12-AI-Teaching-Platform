@@ -37,7 +37,7 @@ describe("reused companion assets and bounds", () => {
     filters.getBoundingClientRect = () => new DOMRect(200, 130, 1200, 50);
     document.body.append(slot);
     try {
-      const { result } = renderHook(() => useCompanionPosition("late-code-controls", ".codelab-pet-slot"));
+      const { result } = renderHook(() => useCompanionPosition("late-code-controls", { target: ".codelab-pet-slot", size: 44 }));
       expect(result.current.position).toEqual({ x: 1100, y: 150 });
       act(() => document.body.append(filters));
       await waitFor(() => expect(result.current.position).toEqual({ x: 1478, y: 6 }));

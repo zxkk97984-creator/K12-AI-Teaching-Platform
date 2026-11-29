@@ -10,11 +10,11 @@
 .picturebook-card h2 { margin:10px 0 6px; }
 .picturebook-card p { margin:0 0 20px; line-height:1.6; }
 .picturebook-card a { color:var(--sl-primary,#25272a); font-weight:650; }
-.picturebook-reader { display:grid; grid-template-columns:minmax(220px,0.85fr) minmax(0,1.15fr); gap:clamp(24px,5vw,72px); align-items:start; }
+.picturebook-reader { display:grid; grid-template-columns:minmax(220px,0.85fr) minmax(0,1.15fr); gap:clamp(16px,3vw,40px); align-items:start; }
 .picturebook-reader figure { margin:0; }
-.picturebook-reader img { display:block; width:100%; max-height:560px; object-fit:contain; background:#f8f5eb; border-radius:12px; }
+.picturebook-reader img { display:block; width:100%; max-height:560px; object-fit:contain; background:var(--visual-paper, var(--sl-neutral-soft)); border-radius:var(--sl-radius-md); }
 .picturebook-reader figcaption,.picturebook-source { margin-top:10px; color:var(--student-muted,#575b60); font-size:13px; line-height:1.6; }
-.picturebook-reader article { padding:clamp(20px,4vw,48px); min-height:340px; display:flex; flex-direction:column; border:1px solid var(--student-line,#e2e2df); border-radius:12px; background:var(--visual-surface, #fff); }
+.picturebook-reader article { padding:clamp(16px,3vw,36px); min-height:340px; display:flex; flex-direction:column; border:1px solid var(--student-line,#e2e2df); border-radius:12px; background:var(--visual-surface, #fff); }
 .picturebook-counter { color:var(--student-muted,#575b60); font-size:14px; }
 .picturebook-reader h2 { margin:20px 0 10px; font-size:clamp(24px,2.5vw,32px); }
 .picturebook-reader article p { font-size:clamp(17px,1.6vw,20px); line-height:1.9; }
@@ -24,20 +24,15 @@
 @media(max-width:720px){ .picturebook-page{padding:16px 0 90px}.picturebook-grid,.picturebook-reader{grid-template-columns:1fr}.picturebook-reader img{max-height:320px}.picturebook-reader article{min-height:300px}.picturebook-actions{flex-wrap:wrap} }
 @media(max-width:420px){ .picturebook-card{grid-template-columns:100px minmax(0,1fr);gap:12px;padding:12px}.picturebook-card img{width:100px;height:140px}.picturebook-card h2{font-size:20px} }
 
-/* Reading aids stay close to the story on both desktop and mobile. */
-.picturebook-reader { gap:clamp(20px,3vw,40px); }
-.picturebook-reader article { min-width:0; padding:clamp(20px,3vw,36px); box-shadow:0 6px 24px rgb(30 65 95 / 4%); }
-.picturebook-reader-topline { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
-.picturebook-reading-label { color:var(--student-muted,#575b60); font-size:13px; }
-.picturebook-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:20px; padding-bottom:20px; border-bottom:1px solid var(--student-line,#e2e2df); }
-.picturebook-tools button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; }
-.picturebook-pinyin-toggle[aria-pressed="true"] { border-color:var(--sl-primary,#2468ae); color:var(--sl-primary,#2468ae); background:var(--student-bg,#eef6ff); }
-.picturebook-pinyin-toggle > span { font-size:14px; border:1px solid currentColor; border-radius:4px; padding:0 3px; }
-.picturebook-voice-notice { color:var(--student-muted,#575b60); font-size:14px; line-height:1.6; }
-.picturebook-voice-notice:not(:empty) { margin-top:12px; }
-.picturebook-reader .picturebook-story-text { margin:16px 0 24px; font-size:clamp(20px,1.8vw,23px); line-height:2; overflow-wrap:anywhere; }
-.picturebook-pinyin { line-height:2.8; }
-.picturebook-pinyin ruby { ruby-align:center; margin-inline:0.1em; }
-.picturebook-pinyin rt { font-family:Arial,"PingFang SC",sans-serif; font-size:0.52em; font-weight:400; color:var(--student-muted,#575b60); letter-spacing:0.02em; }
-.picturebook-reader h2 .picturebook-pinyin { line-height:2.2; }
-.picturebook-tools button:focus-visible { outline:3px solid var(--sl-primary,#2468ae); outline-offset:3px; }
+.picturebook-card a { display:inline-flex; align-items:center; min-height:38px; }
+.picturebook-reader figure figcaption { overflow-wrap:anywhere; }
+.picturebook-actions { flex-wrap:wrap; }
+@media (min-width: 1024px) {
+  .picturebook-page { padding-top:16px; }
+  .picturebook-heading { margin-bottom:20px; padding-bottom:16px; }
+  .picturebook-reader { grid-template-columns:minmax(230px, .85fr) minmax(0, 1.15fr); gap:24px; }
+  .picturebook-reader img { max-height:min(520px, calc(100vh - 344px)); object-fit:contain; }
+  .picturebook-reader article { padding:24px 28px; min-height:0; }
+  .picturebook-reader h2 { margin-top:12px; }
+  .picturebook-actions { border-top:1px solid var(--visual-line); padding-block:14px 0; }
+}

@@ -1,0 +1,179 @@
+{
+  "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+  "course": "ai-literacy-k12",
+  "courses": 1,
+  "chapter_versions": 16,
+  "stages": {
+    "PRIMARY_LOWER": 4,
+    "PRIMARY_UPPER": 4,
+    "JUNIOR": 4,
+    "SENIOR": 4
+  },
+  "body_han_chars": 60746,
+  "chapters": [
+    {
+      "stable_slug": "ch-01-lower",
+      "title": "身边的 AI：它会做什么，不会做什么",
+      "stage": "PRIMARY_LOWER",
+      "order_index": 1,
+      "han_chars": 2546,
+      "markdown_path": "source/chapters/primary-lower/01-what-is-ai.md",
+      "sha256": "79dd9cc4174d7614ab3d2b9242e60fa369c9a482c5e78e6b111edb209aa1c52c"
+    },
+    {
+      "stable_slug": "ch-02-lower",
+      "title": "机器怎样“看见”和“听见”",
+      "stage": "PRIMARY_LOWER",
+      "order_index": 2,
+      "han_chars": 2427,
+      "markdown_path": "source/chapters/primary-lower/02-how-machines-sense.md",
+      "sha256": "a2319d5a75ba48a14cc42ac37f7ae76c267fe98b49bdfb4de1416d7ebde9cfc5"
+    },
+    {
+      "stable_slug": "ch-03-lower",
+      "title": "机器怎样学会认东西",
+      "stage": "PRIMARY_LOWER",
+      "order_index": 3,
+      "han_chars": 2432,
+      "markdown_path": "source/chapters/primary-lower/03-learning-to-recognize.md",
+      "sha256": "d621a8db5e8dcb25b3d6453f79c1f84c3e5393da7a41704586b127d7108ba204"
+    },
+    {
+      "stable_slug": "ch-04-lower",
+      "title": "AI 也会出错：怎样保护自己",
+      "stage": "PRIMARY_LOWER",
+      "order_index": 4,
+      "han_chars": 2398,
+      "markdown_path": "source/chapters/primary-lower/04-ai-mistakes-and-safety.md",
+      "sha256": "691aea5398fdfd6b753f2354eee61fe839e5b43416603485d5d935baafa94c42"
+    },
+    {
+      "stable_slug": "ch-01-upper",
+      "title": "AI 的三件宝：数据、算法、算力",
+      "stage": "PRIMARY_UPPER",
+      "order_index": 5,
+      "han_chars": 3637,
+      "markdown_path": "source/chapters/primary-upper/01-three-treasures.md",
+      "sha256": "18cd35d9bfae9d81179a526b0549a8dfaddec8afbdd86bae8c62e0c4ab3885b8"
+    },
+    {
+      "stable_slug": "ch-02-upper",
+      "title": "数据会说话：采集、编码与数据集",
+      "stage": "PRIMARY_UPPER",
+      "order_index": 6,
+      "han_chars": 3487,
+      "markdown_path": "source/chapters/primary-upper/02-data-and-datasets.md",
+      "sha256": "16fd210ef0a1aaa3b1ce4b665d649e0b4cd572953ded4e8b5620b925705bd15c"
+    },
+    {
+      "stable_slug": "ch-03-upper",
+      "title": "从分类到生成：机器怎样学习",
+      "stage": "PRIMARY_UPPER",
+      "order_index": 7,
+      "han_chars": 3422,
+      "markdown_path": "source/chapters/primary-upper/03-classify-to-generate.md",
+      "sha256": "ba0f7b125be4b216a6019bd0be9b41c35847dc27495711fb0dba8ee8d604711e"
+    },
+    {
+      "stable_slug": "ch-04-upper",
+      "title": "AI+学科：用 AI 做一次小研究",
+      "stage": "PRIMARY_UPPER",
+      "order_index": 8,
+      "han_chars": 3461,
+      "markdown_path": "source/chapters/primary-upper/04-ai-plus-subjects.md",
+      "sha256": "af3cdd12bdb91fefa4692ef9a74f810d234a24a295e296ee325db462e1fe6517"
+    },
+    {
+      "stable_slug": "ch-01-junior",
+      "title": "机器学习三兄弟：监督、无监督、强化",
+      "stage": "JUNIOR",
+      "order_index": 9,
+      "han_chars": 4336,
+      "markdown_path": "source/chapters/junior/01-three-kinds-of-learning.md",
+      "sha256": "dff39f28df146073a37f51900866edcc3c9a0e240cf9ad467a52a96b692a4864"
+    },
+    {
+      "stable_slug": "ch-02-junior",
+      "title": "数据与偏见：训练集决定天花板",
+      "stage": "JUNIOR",
+      "order_index": 10,
+      "han_chars": 4291,
+      "markdown_path": "source/chapters/junior/02-bias-in-data.md",
+      "sha256": "b0b1b39bf8305f99a2110b912ea455b91615321b7c5c9566fa0381ae45f9739f"
+    },
+    {
+      "stable_slug": "ch-03-junior",
+      "title": "神经网络与算力：机器怎样“看懂”图片",
+      "stage": "JUNIOR",
+      "order_index": 11,
+      "han_chars": 4573,
+      "markdown_path": "source/chapters/junior/03-neural-networks-and-chips.md",
+      "sha256": "35be0e5930db4e3ba613e341f9ca2cd1e214ac944f8445da56de77ae59f256be"
+    },
+    {
+      "stable_slug": "ch-04-junior",
+      "title": "AI+产业：智能工厂、医疗与农业",
+      "stage": "JUNIOR",
+      "order_index": 12,
+      "han_chars": 4148,
+      "markdown_path": "source/chapters/junior/04-ai-in-industry.md",
+      "sha256": "56888e075e1fe89069f961d46bebed8cfefc1be64fc4823a991efc31bc1e3232"
+    },
+    {
+      "stable_slug": "ch-01-senior",
+      "title": "大模型是怎么炼成的：数据、架构与训练",
+      "stage": "SENIOR",
+      "order_index": 13,
+      "han_chars": 4999,
+      "markdown_path": "source/chapters/senior/01-how-llms-are-built.md",
+      "sha256": "f905290968428dcc0caf1c823fe42af52881618c8d6319c38abdea04b0d4f972"
+    },
+    {
+      "stable_slug": "ch-02-senior",
+      "title": "让 AI 用上你的资料：RAG 与知识库",
+      "stage": "SENIOR",
+      "order_index": 14,
+      "han_chars": 4869,
+      "markdown_path": "source/chapters/senior/02-rag-and-knowledge.md",
+      "sha256": "54498f13082fdfc21ab55f183d2f5d59884e8f831d1fc5868fbfa5bc3a6b34e8"
+    },
+    {
+      "stable_slug": "ch-03-senior",
+      "title": "提示词、微调与智能体",
+      "stage": "SENIOR",
+      "order_index": 15,
+      "han_chars": 4852,
+      "markdown_path": "source/chapters/senior/03-prompts-finetune-agents.md",
+      "sha256": "57071a435be46839716840d47b7c971bbc3c1b5b2271dbfb652128f35cf4df33"
+    },
+    {
+      "stable_slug": "ch-04-senior",
+      "title": "AI 安全、伦理与生涯",
+      "stage": "SENIOR",
+      "order_index": 16,
+      "han_chars": 4868,
+      "markdown_path": "source/chapters/senior/04-ai-safety-ethics-career.md",
+      "sha256": "b847731b59500d90b79c91e290be0ae7dc863e3c34f0999974f69434e4efb71c"
+    }
+  ],
+  "upstream": [
+    {
+      "id": "datawhale-k12",
+      "repo": "datawhalechina/ai-edu-for-kids",
+      "ref": "92b9af361f58910e44e65e6981f7690dbd0bf530",
+      "url": "https://github.com/datawhalechina/ai-edu-for-kids",
+      "license": "CC BY-NC-SA 4.0",
+      "retrieved_at": "2026-11-27",
+      "usage": "四学段、五模块与学业要求；正文原创改写"
+    },
+    {
+      "id": "datawhale-open",
+      "repo": "datawhalechina/open-ai-general-course",
+      "ref": "9e9cbeb54329173303586c7db68b1b4d15002989",
+      "url": "https://github.com/datawhalechina/open-ai-general-course",
+      "license": "未声明；仅参考课程结构",
+      "retrieved_at": "2026-11-27",
+      "usage": "高中四章的模块顺序；正文原创"
+    }
+  ]
+}

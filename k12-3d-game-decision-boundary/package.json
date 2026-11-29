@@ -1,0 +1,20 @@
+{
+  "name": "k12-decision-boundary-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "边界实验室 · Boundary Lab：基于 three.js 的 K12 机器学习分类与决策边界 3D 互动教育游戏",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5192",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5195"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "vite": "^7.1.0",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}

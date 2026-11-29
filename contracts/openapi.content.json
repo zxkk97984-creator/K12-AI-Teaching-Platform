@@ -3838,7 +3838,7 @@
         "properties": {
           "page_index": {
             "type": "integer",
-            "maximum": 2.0,
+            "maximum": 19.0,
             "minimum": 0.0,
             "title": "Page Index"
           }

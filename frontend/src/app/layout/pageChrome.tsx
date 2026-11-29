@@ -37,6 +37,8 @@ export function routeChrome(path: string, search: string, stage?: Stage | null):
   if (path === "/animations") return { title: "动画讲解", layout: "catalog" };
   if (path.startsWith("/animations/")) return { title: "动画讲解", layout: "detail" };
   if (path === "/activities") return { title: "动画与实验", layout: "catalog" };
+  if (path === "/experiences-3d") return { title: "3D 体验", layout: "catalog" };
+  if (path.startsWith("/experiences-3d/")) return { title: "3D 体验", layout: "detail" };
   if (path.startsWith("/interactive/")) return { title: "互动内容", layout: "workspace" };
   if (path === "/code") return { title: stage === "JUNIOR" ? "编程入门" : "编程实践", layout: query.get("view") === "record" && query.has("run") ? "detail" : query.has("task") ? "workspace" : "catalog" };
   if (path === "/growth") return { title: "个人记忆", layout: "catalog" };

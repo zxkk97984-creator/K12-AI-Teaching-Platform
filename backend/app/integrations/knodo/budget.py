@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import fcntl
 import json
 import os
 import stat
@@ -11,7 +10,55 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+if os.name == "nt":  # pragma: no cover - selected on Windows hosts
+    import msvcrt
+else:  # pragma: no cover - selected on POSIX hosts
+    import fcntl
+
 SCHEMA_VERSION = "k12.knodo.request-budget.v1"
+
+
+def _lock_exclusive(descriptor: int) -> None:
+    """Take an exclusive advisory lock released by the OS when the process exits.
+
+    POSIX uses ``flock``. Windows has no ``flock``; ``msvcrt.locking`` locks a
+    byte range from the current offset and releases it when the handle closes,
+    which keeps the same cross-process guarantee without a busy-wait lock file.
+    """
+
+    if os.name == "nt":
+        if os.fstat(descriptor).st_size == 0:
+            os.write(descriptor, b"\0")
+            os.fsync(descriptor)
+        os.lseek(descriptor, 0, os.SEEK_SET)
+        msvcrt.locking(descriptor, msvcrt.LK_LOCK, 1)
+    else:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+
+
+def _unlock(descriptor: int) -> None:
+    if os.name == "nt":
+        os.lseek(descriptor, 0, os.SEEK_SET)
+        msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+    else:
+        fcntl.flock(descriptor, fcntl.LOCK_UN)
+
+
+def _owner_only(target: int | str | os.PathLike[str]) -> None:
+    """Best-effort owner-only permissions.
+
+    POSIX honours mode 0600. Windows has no POSIX mode bits and no ``os.fchmod``;
+    there the account profile ACL is the boundary, so this stays a no-op rather
+    than failing the reservation.
+    """
+
+    try:
+        if isinstance(target, int):
+            os.fchmod(target, 0o600)
+        else:
+            os.chmod(target, 0o600)
+    except (AttributeError, NotImplementedError, OSError):
+        pass
 
 
 class UnlimitedRequestBudget:
@@ -46,8 +93,8 @@ class FileRequestBudget:
             flags |= getattr(os, "O_NOFOLLOW", 0)
             lock_fd = os.open(lock_path, flags, 0o600)
             try:
-                os.fchmod(lock_fd, 0o600)
-                fcntl.flock(lock_fd, fcntl.LOCK_EX)
+                _owner_only(lock_fd)
+                _lock_exclusive(lock_fd)
                 state = self._read_state()
                 if state is None:
                     if self.path.exists():
@@ -66,7 +113,7 @@ class FileRequestBudget:
                 self._write_state(authorised=authorised, reserved=reserved + 1)
                 return True
             finally:
-                fcntl.flock(lock_fd, fcntl.LOCK_UN)
+                _unlock(lock_fd)
                 os.close(lock_fd)
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             return False
@@ -113,13 +160,13 @@ class FileRequestBudget:
         }
         fd, temp_name = tempfile.mkstemp(prefix=f".{self.path.name}.", dir=self.path.parent)
         try:
-            os.fchmod(fd, 0o600)
+            _owner_only(fd)
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(temp_name, self.path)
-            os.chmod(self.path, 0o600)
+            _owner_only(self.path)
         except Exception:
             try:
                 os.unlink(temp_name)

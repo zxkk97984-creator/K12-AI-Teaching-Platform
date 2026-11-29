@@ -19,6 +19,7 @@ from app.modules.interactive.service import activate_version, clone_draft, updat
 from app.modules.resources.models import Resource
 from app.scripts.upgrade_interactive_sessions import upgrade_sessions
 from tests.identity_helpers import create_synthetic_user, login
+from tests.platform_capabilities import posix_mode_bits_supported
 from tests.teaching_helpers import csrf_headers
 
 COURSES = Path(__file__).resolve().parents[2] / "curriculum/source/imported/computing-ai-md-v1"
@@ -110,7 +111,8 @@ async def test_upgrade_preserves_progress_events_history_and_owner_scope(
     backup = tmp_path / "private" / "before.json"
     result = await upgrade_sessions(db, settings=settings, apply=True, backup=backup)
     assert result["upgraded"] == 1 and result["skipped"] == []
-    assert stat.S_IMODE(backup.stat().st_mode) == 0o600
+    if posix_mode_bits_supported():
+        assert stat.S_IMODE(backup.stat().st_mode) == 0o600
     snapshot = json.loads(backup.read_text())
     assert snapshot["activities"][0]["original"]["game_state"] == {"n": 8, "step": 3}
     old = await db.get(InteractiveSession, old_id)

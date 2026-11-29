@@ -76,6 +76,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai/context-traces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Context Traces */
+        get: operations["read_context_traces_api_v1_admin_ai_context_traces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/revisions": {
         parameters: {
             query?: never;
@@ -585,10 +602,20 @@ export interface components {
              * @default false
              */
             enabled: boolean;
+            /**
+             * Provider
+             * @default KNODO
+             * @enum {string}
+             */
+            provider: "KNODO" | "LOCAL";
             /** Bot Id */
             bot_id?: string | null;
             /** Workspace Id */
             workspace_id?: string | null;
+            /** Agent Key */
+            agent_key?: string | null;
+            /** Asset Revision */
+            asset_revision?: string | null;
             /**
              * Prompt Version
              * @default v1
@@ -1247,6 +1274,43 @@ export interface operations {
             cookie?: {
                 sl_session?: string | null;
                 sl_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_context_traces_api_v1_admin_ai_context_traces_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                days?: number;
+                operation?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                sl_session?: string | null;
             };
         };
         requestBody?: never;

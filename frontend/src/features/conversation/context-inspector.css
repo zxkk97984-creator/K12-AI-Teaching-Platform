@@ -1,0 +1,12 @@
+/* Context inspector: statistics only, collapsed by default. */
+.conv-context { margin: 4px 0 6px; padding: 6px 10px; border: 1px solid var(--visual-line, #e7e7e5); border-radius: 10px; font-size: 12px; color: var(--sl-text-muted); background: var(--sl-surface, #fbfbf9); }
+.conv-context > summary { min-height: 44px; display: flex; align-items: center; gap: 2px; cursor: pointer; font-weight: 600; color: var(--sl-text, #25272a); list-style: none; }
+.conv-context > summary::-webkit-details-marker { display: none; }
+.conv-context > summary::before { content: "▸ "; color: var(--sl-text-muted); }
+.conv-context[open] > summary::before { content: "▾ "; }
+.conv-context-note { margin: 4px 0; }
+.conv-context-decision { margin: 2px 0; }
+.conv-context-sections { display: grid; gap: 2px; margin: 6px 0; padding: 0; list-style: none; }
+.conv-context-sections li { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.conv-context-sections li span:first-child { color: var(--sl-text, #25272a); }
+@media (max-width: 480px) { .conv-context { padding: 4px 8px; } }

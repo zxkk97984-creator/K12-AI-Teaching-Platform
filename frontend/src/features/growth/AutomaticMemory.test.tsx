@@ -36,6 +36,9 @@ beforeEach(() => {
         valid_until: null,
         updated_at: "2026-09-29T00:00:00Z",
         sources: [],
+        credibility: "STATED",
+        statement_basis: "EXPLICIT",
+        provenance: "VERIFIED",
       },
     ],
   };
@@ -60,6 +63,8 @@ beforeEach(() => {
             statement: body.statement,
             manual: true,
             revision: 2,
+            credibility: "CONFIRMED",
+            statement_basis: "UNKNOWN",
           };
         if (body.action === "FORGET")
           data.items[0] = { ...data.items[0], status: "REMOVED", revision: 3 };
@@ -74,6 +79,35 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+it("separates lifecycle, credibility and provenance for an inferred item", async () => {
+  data.items[0] = {
+    ...data.items[0],
+    status: "CANDIDATE",
+    credibility: "INFERRED",
+    statement_basis: "INFERRED",
+    provenance: "SOURCE_DELETED",
+  };
+  render(<AutomaticMemory />);
+  expect(await screen.findByText("系统推断")).toBeTruthy();
+  expect(screen.getByText("待确认")).toBeTruthy();
+  expect(screen.getByText(/待确认的内容不会用于辅导/)).toBeTruthy();
+  expect(screen.getByText(/系统根据对话推测/)).toBeTruthy();
+  expect(screen.getByText(/来源会话已删除/)).toBeTruthy();
+});
+it("keeps the source explanation on a forgotten item", async () => {
+  data.items[0] = {
+    ...data.items[0],
+    status: "REMOVED",
+    credibility: "UNKNOWN",
+    statement_basis: "UNKNOWN",
+    provenance: "UNKNOWN",
+  };
+  render(<AutomaticMemory />);
+  fireEvent.click(await screen.findByLabelText("显示已遗忘的条目"));
+  expect(await screen.findByText("已遗忘")).toBeTruthy();
+  expect(screen.getByText("来源未确认")).toBeTruthy();
+  expect(screen.getByText(/原始来源无法复核/)).toBeTruthy();
 });
 it("edits and forgets an automatic item while keeping a visible control", async () => {
   render(<AutomaticMemory />);
@@ -91,7 +125,8 @@ it("edits and forgets an automatic item while keeping a visible control", async 
       statement: "现在更喜欢生物",
     }),
   );
-  await screen.findByText("由你维护");
+  await screen.findByText("已确认");
+  expect(screen.getByText("使用中")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "遗忘" }));
   await waitFor(() =>
     expect(writes[1].body).toMatchObject({

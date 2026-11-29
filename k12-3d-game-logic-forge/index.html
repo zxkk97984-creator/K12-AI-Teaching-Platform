@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="逻辑工坊 · Logic Forge：基于 three.js 的 K12 计算机逻辑门与二进制 3D 互动教育游戏" />
+    <title>逻辑工坊 · Logic Forge</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- three.js 画布 -->
+      <div id="scene-container" aria-hidden="true"></div>
+      <div class="screen-vignette" aria-hidden="true"></div>
+
+      <!-- ================= HUD ================= -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top">
+          <section class="panel mission-panel">
+            <header class="mission-header">
+              <span class="mission-tag" id="mission-index">关卡 01 / 08</span>
+              <span class="mission-state" id="mission-state">芯片电路修复</span>
+            </header>
+            <h2 class="mission-title" id="mission-title">0 和 1</h2>
+            <p class="mission-clue" id="mission-goal">正在读取电路任务…</p>
+            <div class="truth-table" id="truth-table"></div>
+          </section>
+
+          <nav class="hud-actions" aria-label="功能按钮">
+            <button type="button" class="hud-btn" id="btn-codex" title="查看已修复的电路档案（Tab）">
+              <span class="hud-btn-label">档案</span><kbd>Tab</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-help" title="查看操作说明（H）">
+              <span class="hud-btn-label">操作</span><kbd>H</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-sound" title="开启 / 关闭音效" aria-pressed="true">
+              <span class="hud-btn-label" id="sound-label">音效开</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="hud-bottom">
+          <section class="panel status-panel workshop-panel">
+            <div class="workshop-row">
+              <span class="status-label">输入</span>
+              <div class="switch-chips" id="switch-chips"></div>
+            </div>
+            <div class="status-meta">
+              <span id="wire-status">已连接 0 条数据线</span>
+              <span id="bulb-status">灯泡：—</span>
+            </div>
+          </section>
+
+          <div class="connection-hint hidden" id="connection-hint"></div>
+
+          <div class="control-bar">
+            <button type="button" class="accent-btn" id="btn-test">通电测试</button>
+            <button type="button" class="ghost-btn" id="btn-reset">重置连线</button>
+            <button type="button" class="ghost-btn" id="btn-tip">提示</button>
+          </div>
+        </div>
+
+        <div class="planet-tooltip hidden" id="planet-tooltip"></div>
+
+        <div class="scan-overlay hidden" id="test-overlay">
+          <div class="scan-box">
+            <p class="scan-kicker">CIRCUIT TEST</p>
+            <h3 class="scan-title" id="test-title">正在为电路通电…</h3>
+            <div class="scan-bar"><div class="scan-bar-fill" id="test-bar-fill"></div></div>
+            <p class="scan-sub" id="test-sub">逐组检查真值表</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 开场 ================= -->
+      <div class="start-screen" id="start-screen">
+        <div class="start-inner">
+          <p class="start-kicker">K12 · 3D 互动科普游戏</p>
+          <h1 class="start-title" id="game-title">逻辑工坊</h1>
+          <p class="start-subtitle" id="game-subtitle">LOGIC FORGE · 芯片电路实验室</p>
+          <p class="start-intro" id="game-intro"></p>
+          <div class="start-goals">
+            <div class="goal"><b>认识</b><span>计算机里的 0 和 1</span></div>
+            <div class="goal"><b>连接</b><span>用数据线搭出逻辑电路</span></div>
+            <div class="goal"><b>理解</b><span>逻辑门如何做计算</span></div>
+          </div>
+          <button type="button" class="primary-btn" id="start-button">接入工坊</button>
+          <p class="start-controls">
+            鼠标拖拽旋转视角 · 滚轮缩放 · 点击端口连线 · 点击开关切换 0/1 · 空格通电测试
+          </p>
+        </div>
+      </div>
+
+      <!-- ================= 加载 ================= -->
+      <div class="loading-screen" id="loading-screen">
+        <div class="loading-ring" aria-hidden="true"></div>
+        <p class="loading-text">正在初始化芯片工坊…</p>
+      </div>
+
+      <!-- ================= 弹窗层 / 提示层 ================= -->
+      <div class="modal-layer hidden" id="modal-layer" role="dialog" aria-modal="true"></div>
+      <div class="toast-layer" id="toast-layer" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

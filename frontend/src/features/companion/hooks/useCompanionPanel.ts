@@ -15,9 +15,15 @@ export function useCompanionPanel(open: boolean, dock: RefObject<HTMLButtonEleme
       if (dock.current) setRect((current) => manual.current && current ? clampPanel(current) : placePanel(dock.current!.getBoundingClientRect()));
     };
     update();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    if (dock.current) observer?.observe(dock.current);
     window.addEventListener("resize", update);
     window.visualViewport?.addEventListener("resize", update);
-    return () => { window.removeEventListener("resize", update); window.visualViewport?.removeEventListener("resize", update); };
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
+    };
   }, [open, dock, position.x, position.y]);
 
   const pointerDown = (event: PointerEvent<HTMLElement>, kind: PanelGesture) => {

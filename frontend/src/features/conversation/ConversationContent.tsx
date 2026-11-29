@@ -5,9 +5,11 @@ import { useConversation } from "./ConversationProvider";
 import { isTerminal, runStatusText } from "./controller";
 import { MessageView, StreamingMessageView } from "./MessageView";
 import { PracticeRequestCard, PracticeJobCard } from "./PracticeRequestCard";
+import { ContextInspector, selectInspectorRunId } from "./ContextInspector";
 import { QuizGenerationCard } from "./QuizGenerationCard";
 
 import "./conversation.css";
+import "./context-inspector.css";
 import { navigate } from "../identity/session";
 import { useAccount } from "../identity/AccountContext";
 import { useStudentVisualTheme } from "../../app/layout/studentVisualTheme";
@@ -247,6 +249,10 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
   const failedQuestion = (run?.status === "FAILED" || run?.status === "STALE") && run.session_id === detail.id &&
     lastMessage?.role === "USER" && lastMessage.run_id === run.id ? lastMessage.content_markdown : null;
   const questionInDraft = Boolean(failedQuestion && draft.trim() === failedQuestion.trim());
+  // The inspector needs a run whose context trace already exists, i.e. a terminal
+  // run in this session. While a new run is queued/running, keep showing the last
+  // completed turn instead of fetching a trace that has not been written yet.
+  const inspectorRunId = selectInspectorRunId(run, detail.id, detail.messages, isTerminal);
   useEffect(() => {
     const messages = messagesRef.current;
     const signature = `${detail.messages.length}:${run?.status ?? ""}:${run?.draft_markdown ?? ""}`;
@@ -304,6 +310,7 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
       }}>放回输入框</button> : null}
       {failedQuestion && draft.trim() && !questionInDraft ? <span className="conv-run-connection">输入框中有草稿，清空后可恢复刚才的问题。</span> : null}
       {!isTerminal(run) ? <button className="secondary" data-testid="cancel-run" onClick={onCancel}>取消</button> : null}</div> : null}
+    {!compact && inspectorRunId ? <ContextInspector key={inspectorRunId} runId={inspectorRunId} /> : null}
     <ConversationComposer compact={compact} inputId={inputId} inputRef={inputRef} draft={draft} busy={busy} sending={sending} contextLabel={detail.chapter_id ? `当前参考：${detail.chapter_title}` : undefined} onDraft={onDraft} onVoice={onVoice} onSend={onSend} />
   </div>;
 }

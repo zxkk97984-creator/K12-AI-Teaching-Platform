@@ -26,7 +26,7 @@ from app.modules.content.models import ChapterRevision, KnowledgePoint, ReadingE
 from app.modules.content.schemas import ViewerScope
 from app.modules.content.service import (
     viewer_scope_from_profile,
-    visible_chapter_detail,
+    visible_chapter_refs,
     visible_course,
     visible_courses,
 )
@@ -45,7 +45,11 @@ from app.modules.learning.library import (
     resource_alias_ids,
 )
 from app.modules.learning.models import LearningBookmark, LearningOpenEvent, PicturebookProgress
-from app.modules.learning.study_content import visible_guided_animation, visible_picturebooks
+from app.modules.learning.study_content import (
+    catalog,
+    visible_guided_animation,
+    visible_picturebooks,
+)
 from app.modules.resources.animation_service import (
     AnimationError,
     load_visible_animation,
@@ -66,7 +70,6 @@ router = APIRouter(tags=["learning"])
 TargetKind = Literal["COURSE", "RESOURCE", "ANIMATION"]
 HistoryKind = Literal["READING", "OPEN"]
 TargetId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
-PICTUREBOOK_IDS = frozenset(("crow", "tortoise"))
 
 
 @router.get("/learning/student-content")
@@ -94,7 +97,11 @@ async def read_student_content(
         return {
             "stage": profile.stage if profile else None,
             "picturebooks": [
-                {**book, "version": content["version"], "is_test_fixture": True}
+                {
+                    **book,
+                    "version": content["version"],
+                    "is_test_fixture": book.get("is_test_fixture", True),
+                }
                 for book in content["picturebooks"]
             ],
             "guided_animation": {
@@ -245,7 +252,7 @@ class ContinueDTO(BaseModel):
 class PicturebookProgressUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    page_index: StrictInt = Field(ge=0, le=2)
+    page_index: StrictInt = Field(ge=0, le=19)
 
 
 class PicturebookProgressDTO(BaseModel):
@@ -260,10 +267,15 @@ def _settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def _picturebook_story_id(story_id: str) -> str:
-    if story_id not in PICTUREBOOK_IDS:
+def _picturebook_story_id(story_id: str) -> dict[str, Any]:
+    """Resolve the packaged picturebook, or 404 when it does not exist."""
+    book = next(
+        (book for book in catalog()["picturebooks"] if book["id"] == story_id),
+        None,
+    )
+    if book is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="绘本不存在")
-    return story_id
+    return book
 
 
 @router.get("/learning/picturebooks/{story_id}/progress", response_model=PicturebookProgressDTO)
@@ -272,16 +284,19 @@ async def read_picturebook_progress(
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> PicturebookProgressDTO:
-    story_id = _picturebook_story_id(story_id)
+    book = _picturebook_story_id(story_id)
     row = await db.scalar(
         select(PicturebookProgress).where(
             PicturebookProgress.owner_user_id == context.user.id,
             PicturebookProgress.story_id == story_id,
         )
     )
+    # Older stored positions may exceed a shortened book after a content
+    # release; the reader must still open on a real page.
+    stored = row.page_index if row else 0
     return PicturebookProgressDTO(
         story_id=story_id,
-        page_index=row.page_index if row else 0,
+        page_index=max(0, min(stored, len(book["pages"]) - 1)),
         updated_at=row.updated_at if row else None,
     )
 
@@ -297,7 +312,12 @@ async def save_picturebook_progress(
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> PicturebookProgressDTO:
-    story_id = _picturebook_story_id(story_id)
+    book = _picturebook_story_id(story_id)
+    if body.page_index >= len(book["pages"]):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="页码超出绘本范围",
+        )
     statement = (
         pg_insert(PicturebookProgress)
         .values(
@@ -1032,24 +1052,27 @@ async def _reading_history_rows(
         ):
             chosen[event.chapter_id] = event
 
+    refs = await visible_chapter_refs(db, chapter_ids=chosen.keys(), viewer=viewer)
+    revision_numbers = {
+        row[0]: row[1]
+        for row in (
+            await db.execute(
+                select(ChapterRevision.id, ChapterRevision.revision).where(
+                    ChapterRevision.id.in_({event.revision_id for event in chosen.values()})
+                )
+            )
+        ).all()
+    }
     output: list[HistoryItemDTO] = []
     for event in chosen.values():
-        detail = await visible_chapter_detail(db, chapter_id=event.chapter_id, viewer=viewer)
-        if detail is None:
+        ref = refs.get(event.chapter_id)
+        if ref is None:
             continue
-        event_revision = await db.scalar(
-            select(ChapterRevision.revision).where(ChapterRevision.id == event.revision_id)
-        )
+        event_revision = revision_numbers.get(event.revision_id)
         if event_revision is None:
             continue
-        historical_detail = (
-            detail
-            if event.revision_id == detail.revision_id
-            else await visible_chapter_detail(
-                db, chapter_id=event.chapter_id, viewer=viewer, revision=event_revision
-            )
-        )
-        route_revision = event_revision if historical_detail is not None else detail.revision
+        historical_visible = event.revision_id in ref.visible_revision_ids
+        route_revision = event_revision if historical_visible else ref.revision
         route = f"/chapters/{event.chapter_id}?revision={route_revision}"
         if viewer.access_scope == "library":
             route += "&scope=library"
@@ -1059,18 +1082,18 @@ async def _reading_history_rows(
             HistoryItemDTO(
                 kind="READING",
                 target_kind="COURSE",
-                target_id=str(detail.course_id),
-                title=detail.title,
-                description=f"{detail.course_title} · {detail.title}",
-                chapter_id=detail.chapter_id,
-                course_id=detail.course_id,
+                target_id=str(ref.course_id),
+                title=ref.chapter_title,
+                description=f"{ref.course_title} · {ref.chapter_title}",
+                chapter_id=ref.chapter_id,
+                course_id=ref.course_id,
                 revision=event_revision,
                 revision_id=event.revision_id,
                 event_kind=event.event_kind,
                 section_key=event.section_key,
                 block_id=event.block_id,
                 created_at=event.created_at,
-                is_current_revision=event.revision_id == detail.revision_id,
+                is_current_revision=event.revision_id == ref.revision_id,
                 route=route,
             )
         )
@@ -1089,13 +1112,11 @@ async def _open_history_rows(
         )
     )
     output: list[HistoryItemDTO] = []
-    # Repeated visits share visibility only within this owner's current request.
-    # Keep every history event, while resolving each target once.
-    targets: dict[tuple[str, str], dict[str, Any] | None] = {}
+    resolved: dict[tuple[str, str], dict[str, Any] | None] = {}
     for event in events:
         key = (event.target_kind, event.target_id)
-        if key not in targets:
-            targets[key] = await _resolve_visible_target(
+        if key not in resolved:
+            resolved[key] = await _resolve_visible_target(
                 db,
                 viewer=viewer,
                 kind=event.target_kind,  # type: ignore[arg-type]
@@ -1103,9 +1124,10 @@ async def _open_history_rows(
                 settings=settings,
                 require_file=False,
             )
-        target = dict(targets[key]) if targets[key] else None
-        if target and viewer.access_scope == "library":
-            target["route"] += "?scope=library"
+        target = resolved[key]
+        route = target.get("route") if target else _route(event.target_kind, event.target_id)  # type: ignore[arg-type]
+        if route and viewer.access_scope == "library":
+            route += "?scope=library"
         output.append(
             HistoryItemDTO(
                 kind="OPEN",
@@ -1121,7 +1143,7 @@ async def _open_history_rows(
                 else "RESOURCE_FILE_MISSING"
                 if target
                 else "CONTENT_NOT_VISIBLE",
-                route=target.get("route") if target else _route(event.target_kind, event.target_id),  # type: ignore[arg-type]
+                route=route,
             )
         )
     return output
@@ -1175,22 +1197,28 @@ async def continue_learning(
             .limit(100)
         )
     )
+    refs = await visible_chapter_refs(
+        db, chapter_ids=[event.chapter_id for event in events], viewer=viewer
+    )
+    revision_numbers = {
+        row[0]: row[1]
+        for row in (
+            await db.execute(
+                select(ChapterRevision.id, ChapterRevision.revision).where(
+                    ChapterRevision.id.in_({event.revision_id for event in events})
+                )
+            )
+        ).all()
+    }
     for event in events:
-        detail = await visible_chapter_detail(db, chapter_id=event.chapter_id, viewer=viewer)
-        if detail is None:
+        ref = refs.get(event.chapter_id)
+        if ref is None:
             continue
-        revision = await db.scalar(
-            select(ChapterRevision.revision).where(ChapterRevision.id == event.revision_id)
-        )
+        revision = revision_numbers.get(event.revision_id)
         if revision is None:
             continue
-        historical_detail = await visible_chapter_detail(
-            db,
-            chapter_id=event.chapter_id,
-            viewer=viewer,
-            revision=revision,
-        )
-        route_revision = revision if historical_detail is not None else detail.revision
+        historical_visible = event.revision_id in ref.visible_revision_ids
+        route_revision = revision if historical_visible else ref.revision
         route = f"/chapters/{event.chapter_id}?revision={route_revision}"
         if viewer.access_scope == "library":
             route += "&scope=library"
@@ -1198,17 +1226,17 @@ async def continue_learning(
             route += f"#{event.block_id}"
         return ContinueDTO(
             item=ContinueItemDTO(
-                chapter_id=event.chapter_id,
-                course_id=detail.course_id,
-                course_title=detail.course_title,
-                chapter_title=detail.title,
+                chapter_id=ref.chapter_id,
+                course_id=ref.course_id,
+                course_title=ref.course_title,
+                chapter_title=ref.chapter_title,
                 revision=revision,
                 revision_id=event.revision_id,
                 event_kind=event.event_kind,
                 section_key=event.section_key,
                 block_id=event.block_id,
                 created_at=event.created_at,
-                is_current_revision=event.revision_id == detail.revision_id,
+                is_current_revision=event.revision_id == ref.revision_id,
                 route=route,
             )
         )

@@ -28,12 +28,19 @@ export type CodeRun = Omit<GeneratedRun, "purpose" | "result" | "feedback"> & {
   } | null;
   feedback: {
     status: string;
-    source?: "KNODO" | "FIXTURE";
+    source?: "KNODO" | "FIXTURE" | "LOCAL";
     facts_version?: string;
     summary: string;
     references: Array<Record<string, unknown>>;
   } | null;
 };
+
+export function feedbackSourceLabel(source?: string): string {
+  if (source === "KNODO") return "Knodo";
+  if (source === "LOCAL") return "本地 DSH";
+  if (source === "FIXTURE") return "本地 fixture 合成反馈";
+  return source ?? "";
+}
 
 export type CodeTaskPage = components["schemas"]["CodeTaskPage"];
 export type CodeRunSummary = components["schemas"]["CodeRunSummaryView"];

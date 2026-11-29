@@ -1,0 +1,91 @@
+{
+  "name": "quiz-draft.broken-answers",
+  "contract": "quiz-draft",
+  "payload": {
+    "schema_version": "k12.quiz.draft.v1",
+    "request_id": "req-q2",
+    "chapter_id": "ch-01",
+    "curriculum_revision": "cur-2026.11",
+    "stage": "JUNIOR",
+    "difficulty": "MEDIUM",
+    "questions": [
+      {
+        "question_key": "q1",
+        "objective_id": "obj-1",
+        "stem": "下面哪一项是训练数据不足带来的问题？",
+        "explanation": "数据不足会让模型把没见过的样子认错。",
+        "hints": [
+          "想想见过的例子。",
+          "想想没见过的样子。",
+          "想想“以偏概全”。"
+        ],
+        "source_refs": [
+          {
+            "source_id": "src-ch01",
+            "revision": "r2",
+            "locator": "12-18"
+          }
+        ],
+        "type": "SINGLE_CHOICE",
+        "options": [
+          {
+            "key": "A",
+            "text": "识别到没见过的样子会出错"
+          },
+          {
+            "key": "B",
+            "text": "键盘打不了字"
+          }
+        ],
+        "correct_answer": "D"
+      },
+      {
+        "question_key": "q1",
+        "objective_id": "obj-1",
+        "stem": "下面哪一项是训练数据不足带来的问题？",
+        "explanation": "重复的题。",
+        "hints": [
+          "一",
+          "二",
+          "三"
+        ],
+        "source_refs": [
+          {
+            "source_id": "src-ch01",
+            "revision": "r2",
+            "locator": "1-2"
+          }
+        ],
+        "type": "ORDERING",
+        "items": [
+          {
+            "key": "s1",
+            "text": "收集例子"
+          },
+          {
+            "key": "s2",
+            "text": "训练模型"
+          }
+        ],
+        "correct_order": [
+          "s2"
+        ]
+      }
+    ],
+    "warnings": []
+  },
+  "context": {
+    "objectiveIds": [
+      "obj-1"
+    ]
+  },
+  "expect": {
+    "valid": false,
+    "errorCodes": [
+      "ANSWER_NOT_IN_OPTIONS",
+      "DUPLICATE_KEY",
+      "DUPLICATE_STEM",
+      "ORDER_LENGTH"
+    ]
+  }
+}

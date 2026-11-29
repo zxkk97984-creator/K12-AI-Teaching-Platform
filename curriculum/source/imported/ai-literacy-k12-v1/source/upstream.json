@@ -1,0 +1,32 @@
+{
+  "retrieved_at": "2026-11-27",
+  "sources": [
+    {
+      "id": "datawhale-k12",
+      "repo": "datawhalechina/ai-edu-for-kids",
+      "url": "https://github.com/datawhalechina/ai-edu-for-kids",
+      "ref": "92b9af361f58910e44e65e6981f7690dbd0bf530",
+      "license": "CC BY-NC-SA 4.0",
+      "license_note": "README 末尾声明；仓库没有 LICENSE 文件。允许非商业改编，需署名并以相同方式共享。",
+      "usage": "四学段、五模块、学业内容与学业要求；本书课程框架据此改编，正文为原创改写。"
+    },
+    {
+      "id": "datawhale-open",
+      "repo": "datawhalechina/open-ai-general-course",
+      "url": "https://github.com/datawhalechina/open-ai-general-course",
+      "ref": "9e9cbeb54329173303586c7db68b1b4d15002989",
+      "license": "未声明",
+      "license_note": "仓库没有 LICENSE 文件，也没有许可声明；只参考课程结构，不复用其正文。",
+      "usage": "高中四章的模块顺序（大模型、工具、智能体、安全伦理），正文原创。"
+    },
+    {
+      "id": "gooduru-books",
+      "repo": "gooduru-vineeth/books",
+      "url": "https://github.com/gooduru-vineeth/books",
+      "ref": "f6814b2d2c418ffc2b20e059acd81ab45c83aa78",
+      "license": "未声明；样张标注 All rights reserved",
+      "license_note": "三本 PDF 每一页都有 Sample Copy 水印，版权页声明未经书面许可不得复制。本项目不复制其文字或插图，只参考“分龄三册、一本书一个主题、插画叙事”的产品结构；配套绘本为原创中文故事与原创插图。",
+      "usage": "仅登记为绘本结构与分龄参考，未进入本书课程包。"
+    }
+  ]
+}

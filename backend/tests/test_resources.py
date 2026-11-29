@@ -52,6 +52,7 @@ from tests.identity_helpers import (
     csrf,
     login,
 )
+from tests.platform_capabilities import symlinks_supported
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures/t20"
 DOCX = FIXTURE_DIR / "synthetic-lesson.docx"
@@ -438,10 +439,11 @@ async def test_r2_upload_limits_and_ownership(rctx, content_session) -> None:
     outside = root.parent / "outside-target"
     outside.mkdir(parents=True, exist_ok=True)
     link = root / "linked-dir"
-    if not link.exists():
-        link.symlink_to(outside, target_is_directory=True)
-    with pytest.raises(StorageError):
-        LocalFileStore(root).resolve("linked-dir/payload.docx")
+    if symlinks_supported():
+        if not link.exists():
+            link.symlink_to(outside, target_is_directory=True)
+        with pytest.raises(StorageError):
+            LocalFileStore(root).resolve("linked-dir/payload.docx")
 
 
 # --------------------------------------------------------------------------- R3

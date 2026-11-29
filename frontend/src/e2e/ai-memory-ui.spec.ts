@@ -1,6 +1,21 @@
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { fixture } from "./ui-reuse-fixtures";
 import { expectCompactChoices } from "./choice-input-assertions";
+
+const memoryMap = () => ({
+  layers: [
+    { id: "WORKING", name: "工作记忆", count: 1, unit: "个进行中的会话", summary: "当前章节与阶段。", items: [] },
+    { id: "EPISODIC", name: "情景记忆", count: 2, unit: "条对话记录", summary: "原始对话。", items: [] },
+    { id: "SEMANTIC", name: "语义记忆", count: 1, unit: "条个人记忆", summary: "长期信息。", items: [] },
+    { id: "LEARNING", name: "学习记忆", count: 0, unit: "条学习证据", summary: "真实答题。", items: [] },
+    { id: "KNOWLEDGE", name: "知识记忆", count: 0, unit: "条本轮知识来源", summary: "教材来源。", items: [] },
+  ],
+  links: [],
+  totals: { semantic: { confirmed: 0, stated: 1, inferred: 0, unknown: 0, documents: 0 } },
+  generated_at: "2026-11-24T00:00:00Z",
+  notice: "五层记忆只是逻辑分层：数据仍分别存放在会话、个人记忆、学习证据和课程内容中。",
+});
 
 const memory = () => ({
   settings: { auto_enabled: true, use_enabled: true, revision: 1 },
@@ -19,6 +34,9 @@ const memory = () => ({
       revision: 1,
       valid_until: null as string | null,
       updated_at: "2026-09-29T07:00:00Z",
+      credibility: "STATED",
+      statement_basis: "EXPLICIT",
+      provenance: "VERIFIED",
       sources: [
         {
           session_id: "session-ui",
@@ -48,6 +66,10 @@ test("memory sources, versions, expiry and interrupted retry remain usable at 39
       return;
     }
     if (path.includes("/tasks/") && route.request().method() === "POST") task = { ...task, status: "QUEUED", reason: "" };
+    if (path.endsWith("/map")) {
+      await route.fulfill({ json: memoryMap() });
+      return;
+    }
     if (path.endsWith("/settings")) data.settings = { ...route.request().postDataJSON(), revision: 2 };
     await route.fulfill({ json: { ...data, tasks: [task] } });
   });
@@ -84,6 +106,10 @@ test("personal memory can be corrected, forgotten and disabled on desktop and na
   const data = memory();
   await page.route("**/api/v1/growth/personal-memory**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/map")) {
+      await route.fulfill({ json: memoryMap() });
+      return;
+    }
     const body = route.request().postDataJSON();
     if (path.endsWith("/settings"))
       data.settings = {
@@ -96,6 +122,8 @@ test("personal memory can be corrected, forgotten and disabled on desktop and na
         statement: body.statement,
         manual: true,
         revision: 2,
+        credibility: "CONFIRMED",
+        statement_basis: "UNKNOWN",
       });
     if (path.endsWith("/events") && body?.action === "FORGET")
       Object.assign(data.items[0], { status: "REMOVED", revision: 3 });
@@ -105,16 +133,21 @@ test("personal memory can be corrected, forgotten and disabled on desktop and na
   await expect(
     page.getByRole("tab", { name: "自动记忆" }),
   ).toBeVisible();
+  const layers = page.getByTestId("memory-layers");
+  await expect(layers).toBeVisible();
+  await expect(layers).toContainText("语义记忆");
+  await expect(layers).toContainText("学生明说 1");
+  await expect(layers).not.toContainText("%");
   await page.screenshot({
-    path: new URL("../../test-results/ai-memory-desktop.png", import.meta.url)
-      .pathname,
+    path: fileURLToPath(new URL("../../test-results/ai-memory-desktop.png", import.meta.url)),
     fullPage: true,
     animations: "disabled",
   });
   await page.getByRole("button", { name: "更正", exact: true }).click();
   await page.getByLabel("更正记忆").fill("现在更喜欢生物，希望多看图解。");
   await page.getByRole("button", { name: "保存更正" }).click();
-  await expect(page.getByText("由你维护")).toBeVisible();
+  await expect(page.getByText("已确认")).toBeVisible();
+  await expect(page.getByText("使用中")).toBeVisible();
   page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "遗忘", exact: true }).click();
   await expect(page.getByText("暂时没有正在使用的记忆")).toBeVisible();
@@ -142,8 +175,7 @@ test("personal memory can be corrected, forgotten and disabled on desktop and na
     ).toBe(true);
   }
   await page.screenshot({
-    path: new URL("../../test-results/ai-memory-mobile.png", import.meta.url)
-      .pathname,
+    path: fileURLToPath(new URL("../../test-results/ai-memory-mobile.png", import.meta.url)),
     fullPage: true,
     animations: "disabled",
   });
@@ -204,8 +236,7 @@ test("administrators configure agents and routes without claiming remote skill a
   await page.getByRole("button", { name: "保存全部配置" }).click();
   await expect(page.getByText("配置版本 2")).toBeVisible();
   await page.screenshot({
-    path: new URL("../../test-results/ai-teachers-desktop.png", import.meta.url)
-      .pathname,
+    path: fileURLToPath(new URL("../../test-results/ai-teachers-desktop.png", import.meta.url)),
     fullPage: true,
     animations: "disabled",
   });
@@ -233,8 +264,7 @@ test("administrators configure agents and routes without claiming remote skill a
     ).toBe(true);
   }
   await page.screenshot({
-    path: new URL("../../test-results/ai-teachers-mobile.png", import.meta.url)
-      .pathname,
+    path: fileURLToPath(new URL("../../test-results/ai-teachers-mobile.png", import.meta.url)),
     fullPage: true,
     animations: "disabled",
   });

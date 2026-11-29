@@ -8,6 +8,8 @@ vi.mock("./MemoryDocuments", () => ({
 
 vi.mock("./AutomaticMemory", () => ({ AutomaticMemory: () => <section>自动记忆测试入口</section> }));
 
+vi.mock("./MemoryLayers", () => ({ MemoryLayers: () => null }));
+
 afterEach(cleanup);
 
 it("keeps handwritten memory beside automatic memory", () => {

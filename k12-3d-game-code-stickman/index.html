@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#030303" />
+    <meta
+      name="description"
+      content="代码火柴人 · Python 大冒险：跟着《火柴人 vs 编程》学 Python 的 3D 互动教学游戏，写代码、看火柴人执行、读懂报错。"
+    />
+    <title>代码火柴人 · Python 大冒险</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- three.js 画布 -->
+      <div id="scene-container" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+      <div class="red-flash" id="red-flash" aria-hidden="true"></div>
+
+      <!-- ================= 顶栏 ================= -->
+      <header class="topbar" id="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <span class="brand-name">代码火柴人</span>
+            <span class="brand-sub">PYTHON 大冒险</span>
+          </div>
+        </div>
+
+        <div class="level-pill" id="level-pill">
+          <span class="level-label" id="level-label">第 1 关</span>
+          <span class="level-dots" id="level-dots" aria-hidden="true"></span>
+        </div>
+
+        <nav class="top-actions" aria-label="功能按钮">
+          <button type="button" class="ghost-btn mobile-only" id="btn-mission" aria-label="打开任务面板">任务</button>
+          <button type="button" class="ghost-btn mobile-only" id="btn-console" aria-label="打开输出面板">输出</button>
+          <button type="button" class="ghost-btn" id="btn-codex" title="打开视频知识点手册（K）">知识手册<kbd>K</kbd></button>
+          <button type="button" class="ghost-btn" id="btn-help" title="查看玩法（H）">玩法<kbd>H</kbd></button>
+          <button type="button" class="ghost-btn" id="btn-sound" aria-pressed="true" title="开关音效">音效<kbd>S</kbd></button>
+        </nav>
+      </header>
+
+      <!-- ================= 任务面板 ================= -->
+      <section class="mission panel" id="mission" aria-label="本关任务">
+        <div class="mission-top">
+          <p class="mission-chapter" id="mission-chapter">第一章 · 开口说话</p>
+          <button type="button" class="icon-btn close-drawer" id="mission-close" aria-label="收起任务面板">×</button>
+        </div>
+        <h1 class="mission-title" id="mission-title">Hello，代码世界</h1>
+        <p class="mission-concept" id="mission-concept">print() 与字符串</p>
+
+        <p class="mission-task-label">任务</p>
+        <p class="mission-task" id="mission-task">让火柴人的电脑输出一行 hi。</p>
+
+        <div class="mission-target">
+          <span class="target-label">目标输出</span>
+          <pre id="mission-target">hi</pre>
+        </div>
+
+        <div class="mission-video">
+          <span class="video-tag" id="mission-video-tag">原片 00:19–00:45</span>
+          <p id="mission-video-text">火柴人直接打出 hello，红色 NameError 弹出……</p>
+        </div>
+
+        <div class="mission-actions">
+          <button type="button" class="chip-btn" id="btn-hint">提示</button>
+          <button type="button" class="chip-btn" id="btn-knowledge">本关知识点</button>
+        </div>
+      </section>
+
+      <!-- ================= 代码编辑器 ================= -->
+      <section class="dock panel" id="dock" aria-label="代码编辑器">
+        <header class="dock-head">
+          <div class="dock-title">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+            <span class="dock-file">main.py</span>
+            <span class="dock-level" id="dock-level">第 1 关 · Hello，代码世界</span>
+          </div>
+          <div class="dock-actions">
+            <button type="button" class="run-btn" id="btn-run">
+              <span class="run-icon" aria-hidden="true"></span>运行 <kbd>Ctrl↵</kbd>
+            </button>
+            <button type="button" class="ghost-btn small" id="btn-reset">重置</button>
+            <button type="button" class="ghost-btn small" id="btn-clear">清空</button>
+          </div>
+        </header>
+
+        <div class="editor" id="editor">
+          <div class="gutter" id="gutter" aria-hidden="true"></div>
+          <div class="editor-main">
+            <pre class="highlight" id="highlight" aria-hidden="true"><code id="highlight-code"></code></pre>
+            <textarea
+              id="code-input"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              wrap="off"
+              aria-label="Python 代码编辑器"
+            ></textarea>
+          </div>
+        </div>
+
+        <footer class="dock-foot">
+          <div class="tokens" id="tokens" aria-label="代码块快捷插入"></div>
+          <p class="dock-status" id="dock-status">Ctrl + Enter 运行 · Tab 插入 4 个空格</p>
+        </footer>
+      </section>
+
+      <!-- ================= 输出 / 变量 ================= -->
+      <aside class="console panel" id="console" aria-label="程序输出">
+        <header class="console-head">
+          <div class="console-title">
+            <span class="console-caption">TERMINAL · 输出</span>
+            <button type="button" class="icon-btn close-drawer" id="console-close" aria-label="收起输出面板">×</button>
+          </div>
+          <span class="console-badge" id="console-badge">等待运行</span>
+        </header>
+        <div class="console-output" id="console-output">
+          <p class="console-placeholder">点击“运行”执行代码</p>
+        </div>
+        <div class="vars">
+          <span class="vars-label">变量口袋</span>
+          <div class="vars-list" id="vars-list"><span class="vars-empty">还没有变量</span></div>
+        </div>
+      </aside>
+
+      <!-- ================= 开始界面 ================= -->
+      <div class="start-screen" id="start-screen">
+        <div class="start-inner">
+          <p class="start-kicker">K12 · 3D 编程互动课</p>
+          <h1 class="start-title">代码火柴人<span class="cursor-block" aria-hidden="true"></span></h1>
+          <p class="start-subtitle">CODE STICKMAN · PYTHON 大冒险</p>
+          <p class="start-intro">
+            你写代码，火柴人执行。他从黑色编程世界里醒来，从 <code>print("hi")</code> 开始，
+            一路经历 NameError、变量、字符串、循环和 TypeError，最后用 turtle 画出一整个图形世界。
+          </p>
+          <div class="start-cards">
+            <div class="start-card">
+              <b>① 写</b>
+              <span>在编辑器里敲 Python，代码会浮在火柴人身边</span>
+            </div>
+            <div class="start-card">
+              <b>② 跑</b>
+              <span>火柴人逐行执行：输出飞出屏幕、变量跳进口袋</span>
+            </div>
+            <div class="start-card">
+              <b>③ 懂</b>
+              <span>红色错误框还原原片，读得懂报错才算真的会</span>
+            </div>
+          </div>
+          <div class="start-actions">
+            <button type="button" class="primary-btn" id="start-button">开始敲代码</button>
+            <button type="button" class="ghost-btn" id="start-codex">先看知识点地图</button>
+          </div>
+          <p class="start-footnote">
+            9 个关卡 · 16 条视频知识点 · 原片《火柴人 vs 编程》（火柴人AlanBecker） · 无需联网
+          </p>
+          <p class="start-tip">建议使用键盘输入；也可以点击编辑器下方的代码块快速插入。</p>
+        </div>
+      </div>
+
+      <!-- ================= 转场 ================= -->
+      <div class="transition" id="transition" aria-hidden="true">
+        <span id="transition-text">第 1 关</span>
+      </div>
+
+      <!-- ================= 弹窗 / 提示 ================= -->
+      <div class="modal-layer hidden" id="modal-layer" role="dialog" aria-modal="true"></div>
+      <div class="toast-layer" id="toast-layer" aria-live="polite"></div>
+
+      <!-- ================= 加载 ================= -->
+      <div class="loading" id="loading">
+        <div class="loading-inner">
+          <div class="loading-cursor" aria-hidden="true">▍</div>
+          <p class="loading-text">正在启动 Python 世界…</p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

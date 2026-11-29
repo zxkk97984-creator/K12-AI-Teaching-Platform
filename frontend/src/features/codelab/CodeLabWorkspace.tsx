@@ -16,6 +16,7 @@ import { CodeLabBackButton } from "./CodeLabBackButton";
 import { CodeTaskProblem } from "./CodeTaskProblem";
 import { WorkspaceSplitter } from "./WorkspaceSplitter";
 import type { CodeDraft, CodeRun, CodeTask } from "./types";
+import { feedbackSourceLabel } from "./types";
 
 type Props = {
   task: CodeTask;
@@ -587,7 +588,7 @@ export function CodeLabWorkspace({
                     {grade?.groups?.length ? <ul className="codelab-grade-groups">{grade.groups.map((group, index) => <li key={`${String(group.id)}-${index}`}>{String(group.name ?? group.id)}：{String(group.score ?? "—")} / {String(group.max_score ?? "—")} · 通过 {String(group.passed ?? 0)} · 失败 {String(group.failed ?? 0)}</li>)}</ul> : null}
                     <div className="codelab-feedback">
                       <h3>AI 代码建议</h3>
-                      {gradeRun?.feedback?.source ? <p>来源：{gradeRun.feedback.source === "KNODO" ? "Knodo" : "本地 fixture 合成反馈"} · 不改变可信成绩</p> : null}
+                      {gradeRun?.feedback?.source ? <p>来源：{feedbackSourceLabel(gradeRun.feedback.source)} · 不改变可信成绩</p> : null}
                       {gradeRun?.feedback?.summary ? <ReactMarkdown>{gradeRun.feedback.summary}</ReactMarkdown> : <p>{gradeRun?.feedback_eligible ? "尚未请求 AI 建议。" : gradeRun?.feedback_unavailable_reason === "AI_DISABLED" ? "当前未启用 AI 反馈。" : "需要有效的正式判分结果才能请求 AI 建议。"}</p>}
                       {feedbackError ? <p className="codelab-error" role="alert">{feedbackError}</p> : null}
                       {gradeRun?.feedback_eligible ? <button type="button" className="secondary" onClick={() => void requestFeedback()} disabled={feedbackBusy || gradeRun.feedback_status === "READY"}>{feedbackBusy ? "正在请求建议…" : gradeRun.feedback_status === "FAILED" || gradeRun.feedback_status === "STALE" ? "重试 AI 建议" : gradeRun.feedback_status === "READY" ? "建议已返回" : "请求 AI 建议"}</button> : null}

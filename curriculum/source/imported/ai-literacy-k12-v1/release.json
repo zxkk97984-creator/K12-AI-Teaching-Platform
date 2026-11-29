@@ -1,0 +1,13 @@
+{
+  "schema_version": "k12.content.release.v1",
+  "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+  "source_kind": "NEW_SOURCE",
+  "is_test_fixture": false,
+  "local_demo_visible": true,
+  "description": "面向小学低段到高中的 AI 通识课程，四学段共 16 章；框架改编自 Datawhale 中小学人工智能通识课程，正文原创改写，仅本地比赛演示。",
+  "license_code": "UNKNOWN",
+  "license_notes": "框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0）；正文原创改写，仅非商业比赛演示，平台许可码未收录 NC 协议，登记为 UNKNOWN。",
+  "course_files": [
+    "courses/ai-literacy-k12/course.json"
+  ]
+}

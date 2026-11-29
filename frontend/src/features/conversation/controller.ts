@@ -5,6 +5,7 @@ import * as api from "./api";
 import { generateCompanionQuiz, listConversationQuizJobs, retryQuizGeneration, type StudentGenerationJob } from "../quiz/api";
 import { practiceIntent } from "./practiceIntent";
 import type { RunDTO, SceneSnapshot, SessionDetail, SessionSummary } from "./types";
+import { randomUUID } from "../../shared/ids";
 
 export const isTerminal = (run: RunDTO) =>
   ["SUCCEEDED", "FAILED", "CANCELLED", "STALE"].includes(run.status);
@@ -135,7 +136,7 @@ export class ConversationController {
     const reading = this.pageReader?.();
     if (/(?:本章|这章|当前章节)/.test(message) && reading?.chapter_id) Object.assign(scene, reading, {quiz_session_id:undefined,question_id:undefined});
     this.patch({ quizRequest: { message, scene, count: intent?.count ?? null,
-      topic: topic ?? intent?.topic, key: `quiz-${crypto.randomUUID()}` }, error: null });
+      topic: topic ?? intent?.topic, key: `quiz-${randomUUID()}` }, error: null });
   };
   setPracticeCount = (count: number) => { if (this.state.quizRequest) this.patch({quizRequest:{...this.state.quizRequest,count}}); };
   dismissPractice = () => this.patch({ quizRequest: null });
@@ -146,7 +147,7 @@ export class ConversationController {
       this.patch({ error: "请选择 1–20 的整数题数", quizRequest: { ...request, count } });
       return;
     }
-    if (request.submitted && (request.submitted.count !== count || request.submitted.difficulty !== difficulty)) request = { ...request, key:`quiz-${crypto.randomUUID()}` };
+    if (request.submitted && (request.submitted.count !== count || request.submitted.difficulty !== difficulty)) request = { ...request, key:`quiz-${randomUUID()}` };
     request = { ...request,submitted:{ count,difficulty } };
     let id = this.state.detail?.id;
     if (!id || (this.state.detail?.conversation_type ?? this.state.detail?.type) !== "FREE") id = await this.start();
@@ -407,7 +408,7 @@ export class ConversationController {
     if (!detail) {
       const message = draft.trim();
       const epoch = this.epoch;
-      const creationKey = `k12-session-${crypto.randomUUID()}`;
+      const creationKey = `k12-session-${randomUUID()}`;
       const id = await this.start(undefined, creationKey);
       if (!id || epoch !== this.epoch) return;
       this.setDraft(message);
@@ -421,7 +422,7 @@ export class ConversationController {
       this.pending.session !== detail.id ||
       this.pending.message !== message
     )
-      this.pending = { session: detail.id, message, key: crypto.randomUUID() };
+      this.pending = { session: detail.id, message, key: randomUUID() };
     this.patch({ sending: true, error: null });
     try {
       const result = await api.createTurn(

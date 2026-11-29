@@ -78,3 +78,38 @@ python3 evals/run_offline.py
 实现时先给 DSH 阅读本目录的 [总体架构](03-dsh-architecture.md)、[运行配置与调用契约](04-runtime-and-api.md) 和 [数据边界](05-data-tools-and-safety.md)，再加载 K12 的 [教学契约](../../contracts/teaching-request.schema.json)、[小学教师 Prompt](../../platform/knodo/tutor/v1/stages/primary.md) 和 [教学 Skill](../../platform/knodo/skills/k12-teaching-core/SKILL.md)。第一次交付以阶段 0 和 1 为范围，使用合成素材验证专用 Profile、角色组装与本地接口。阶段 2 开始才接入 K12 业务调用。
 
 具体 DSH 发行版、配置语法、模型路由性能，以及试验资产的实际行为在实施时记录。DeepSeek API key 作为本机运行配置提供即可。本次文档验证的范围以 [研究首页](README.md) 为准。
+
+## 实施修订：阶段门禁与测试分层（2026-11-24）
+
+### 阶段门禁（G0–G6）
+
+| 门禁 | 通过条件（本机实测） |
+|---|---|
+| G0 运行基线 | SDK `0.2.2rc2` 与自带 runtime 启动成功；受限 profile 组合审计零工具；`opencode-go/deepseek-v4.1-flash` 真实返回单个 JSON；`MISSING_CREDENTIAL` 与 env 层 401 两个负例；进程树取消后无残留 |
+| G1 小学切片 | 低段/高段两套规则文本产出不同表达；结构负例全部由 Mock Runtime 覆盖；真实模型只验证教学行为 |
+| G2 K12 闭环 | **仅** `tutor-primary` 与 `TEACH_TURN`（含 PLAN/FINAL）走 LOCAL；CodeLab/Designer/Memory 不开放；登录、SSE、查询、取消、恢复、回退路径通过 |
+| G3 四学段与编程反馈 | 初/高中角色 + `CODE_FEEDBACK` 通过，可信运行快照与哈希校验不被绕过 |
+| G4 题稿 | 单批 ≤5、组 1–20、批次恢复、重复题与答案隔离通过；`LESSON_PACKAGE_DRAFT` 仍为 fixture |
+| G5 记忆 | 来源逐字核验、两账号隔离、失败不阻断教学、遗忘与版本控制通过 |
+| G6 切换回退 | 默认路由切到 LOCAL 后 Knodo 不可达仍可用；回退上一注册表修订可用；异常不自动换模型重试 |
+
+### 测试分层（禁止 Mock 冒充真模型）
+
+| 层 | 内容 | 是否计费 |
+|---|---|---|
+| 结构/负例 | 非法 JSON、错 Schema、角色/学段不匹配、来源越权、超时、取消、幂等、崩溃恢复 | 否，Mock Runtime |
+| K12 网关 | 路由优先级矩阵、错误映射、GET 恢复、不回落 | 否，Fake local-agent HTTP |
+| 真实模型 | 真实推理、教学表达、引用是否成立；不注入坏输出 | 是，合成账号与合成教材 |
+| 全项目 | contracts、pytest、Ruff、vitest、tsc、build、E2E、runner | 否，隔离测试库 |
+
+### 阶段 2 的严格范围
+
+阶段 2 只把 `tutor-primary`（PRIMARY_LOWER/UPPER）的 `TEACH_TURN` 路由切到 LOCAL；原有教学查询仍由 K12
+在 PLAN/FINAL 协议内执行。CodeLab、Designer、Memory Curator、LESSON_PACKAGE_DRAFT 继续走既有路径，
+注册表与 `LOCAL_AGENT_ALLOWED_OPERATIONS` 双重门禁拒绝提前开放。
+
+### 资产迁移安全
+
+八个已有 Preset 的源目录在迁移前整体备份到仓库外并记录 SHA-256 清单与恢复脚本；仓库 `platform/dsh/`
+成为版本源，desktop profile 的既有 link 与 Preset 在本轮不被修改。切换 desktop link 需要用户单独确认，
+并提供一键回滚。

@@ -5,7 +5,16 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from tests.platform_capabilities import posix_shell_runtime_supported
+
 ROOT = Path(__file__).resolve().parents[2]
+
+pytestmark = pytest.mark.skipif(
+    not posix_shell_runtime_supported(),
+    reason="bash runtime helpers are POSIX-only; Windows uses k12.ps1 and scripts/windows",
+)
 
 
 def test_selected_config_overrides_shell_and_drives_all_qa_paths(tmp_path):

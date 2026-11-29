@@ -1,0 +1,48 @@
+[project]
+name = "k12-local-agent"
+version = "0.1.0"
+description = "Private local agent service that executes K12 teaching operations on a restricted DeepSeek Harness runtime"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.34,<1",
+  "pydantic>=2.12,<3",
+  "pydantic-settings>=2.8,<3",
+  "httpx>=0.28,<1",
+  "jsonschema>=4.23,<5",
+  "deepseek-harness-sdk==0.2.2rc2",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3,<9",
+  "pytest-asyncio>=0.25,<2",
+  "ruff>=0.9,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra -m 'not live'"
+markers = [
+  "live: requires a real OpenCode Go model call and local credentials",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Operator scripts embed long PowerShell command strings and Chinese prompts.
+"scripts/*" = ["E501"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]

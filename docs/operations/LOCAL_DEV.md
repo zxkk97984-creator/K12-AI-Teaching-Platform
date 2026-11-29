@@ -35,6 +35,9 @@
 
 ## 日常运行与日志
 
+> 本地 DSH Agent 服务（`local-agent`）本轮只在 Windows 宿主机入口中启动和验证；Linux `./k12` 入口未接入，
+> 相关 agent 路由应保持 Knodo 或 fixture。见 [Windows 运行说明](LOCAL_DEV_WINDOWS.md)。
+
 ```bash
 ./k12 dev                      # 宿主机 API/Vite，前台；Ctrl-C 退出
 ./k12 start                    # Compose，复用已有镜像
@@ -47,8 +50,6 @@
 常规 `start` 运行 API、教学 worker、记忆 worker 和 Nginx 容器，`--build` 才更新镜像。
 `dev` 和 `start --with-runner` 使用宿主机 API/Vite，后者为后台进程；教学 worker 是否另起进程取决于 autorun 配置，
 记忆 worker 独立启动。后台日志默认在 `~/.local/state/k12/host.log`，前台日志在当前终端；`k12 logs` 只读取 Compose 日志。
-开发 API 只监听 `backend/app` 的代码变化，修改测试不会重启服务。代码热重载的关闭等待最多 5 秒；
-本进程正在生成的回复会标记为中断，页面可将问题放回输入框后手动重发。
 切换到 `dev` 时脚本只管理带 `k12r1` 项目标记的应用容器，未知端口占用会报错。
 
 运行文件默认在 `~/.local/share/k12/runtime-storage`，包含资源上传、编排产物和预算账本。

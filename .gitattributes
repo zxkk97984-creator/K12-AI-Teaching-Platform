@@ -1,0 +1,2 @@
+# Preserve the original bytes of the checksummed Creator bundle.
+/platform/dsh/bundle/** -text whitespace=cr-at-eol

@@ -330,8 +330,8 @@ class PicturebookProgress(Base):
     )
 
     __table_args__ = (
-        CheckConstraint("story_id IN ('crow', 'tortoise')", name="ck_picturebook_story_id"),
-        CheckConstraint("page_index BETWEEN 0 AND 2", name="ck_picturebook_page_index"),
+        CheckConstraint("story_id ~ '^[a-z0-9-]{2,24}$'", name="ck_picturebook_story_id"),
+        CheckConstraint("page_index BETWEEN 0 AND 19", name="ck_picturebook_page_index"),
     )
 
 

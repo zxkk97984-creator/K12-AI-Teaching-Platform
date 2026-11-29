@@ -11,6 +11,9 @@ from app.modules.memory.automatic_models import ConversationMemorySummary, Perso
 from app.modules.memory.provenance import verified_references
 
 FORMAT = "k12.local-summary.v1"
+# Session summaries exist to help the model locate past turns; they are not
+# verified facts, so every injection carries this fixed data marker.
+NAVIGATION_PREFIX = "（历史对话摘要，仅用于定位过去内容，不是学生已确认的事实）\n"
 
 
 def decode(content):
@@ -136,5 +139,7 @@ async def recall_summary(db, owner, session_id, state, now):
     return {
         "id": f"session-summary:{row.id}:v{row.revision}",
         "source": "SESSION_SUMMARY",
-        "summary": "\n".join(texts)[-2400:],
+        # Navigation only: the prefix travels with the data so a model cannot
+        # restate a generated summary as something the student confirmed.
+        "summary": NAVIGATION_PREFIX + "\n".join(texts)[-2400:],
     }

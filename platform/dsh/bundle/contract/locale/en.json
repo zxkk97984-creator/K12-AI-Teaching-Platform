@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "K12 contract validation",
+    "description": "Teaching-contract schema validation, citation verification, an append-only memory ledger and a golden-case evaluation suite: contract_validate, citation_verify, memory_ledger, eval_run.",
+    "detail": "docs/DETAIL.md"
+  }
+}

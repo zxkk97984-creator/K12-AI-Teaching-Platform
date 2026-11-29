@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="边界实验室 · Boundary Lab：基于 three.js 的 K12 机器学习分类、特征、决策边界、偏置、噪声与线性不可分 3D 互动教育游戏"
+    />
+    <title>边界实验室 · Boundary Lab</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- three.js 画布 -->
+      <div id="scene-container" aria-hidden="true"></div>
+      <div class="screen-vignette" aria-hidden="true"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+
+      <!-- ================= HUD ================= -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top">
+          <section class="panel level-panel">
+            <header class="level-header">
+              <span class="level-tag" id="level-index">实验 01 / 06</span>
+              <span class="level-name" id="level-name">初识分类</span>
+              <span class="level-state" id="level-state">调整决策边界</span>
+            </header>
+            <p class="level-goal" id="level-goal">目标：准确率 ≥ 100%</p>
+            <p class="level-brief" id="level-brief">正在载入样本数据…</p>
+            <div class="level-progress" id="level-progress" aria-label="关卡进度"></div>
+            <div class="class-legend">
+              <span class="legend-item"><i class="dot blue"></i>蓝类样本</span>
+              <span class="legend-item"><i class="dot red"></i>红类样本</span>
+              <span class="legend-item muted" id="legend-sample-count">共 0 个样本</span>
+            </div>
+          </section>
+
+          <nav class="hud-actions" aria-label="功能按钮">
+            <button type="button" class="hud-btn" id="btn-archive" title="查看知识档案（Tab）">
+              <span class="hud-btn-label">档案</span><kbd>Tab</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-help" title="查看操作说明（H）">
+              <span class="hud-btn-label">操作</span><kbd>H</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-sound" title="开启 / 关闭音效" aria-pressed="true">
+              <span class="hud-btn-label" id="sound-label">音效开</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- 决策平面控制台 -->
+        <section class="panel plane-panel">
+          <p class="panel-kicker">DECISION PLANE · 决策平面</p>
+          <div class="control-row">
+            <label for="slider-angle">角度</label>
+            <input
+              type="range"
+              id="slider-angle"
+              class="slider"
+              min="-180"
+              max="180"
+              step="0.5"
+              value="0"
+              aria-label="决策平面角度"
+            />
+            <output class="control-value" id="angle-value">0.0°</output>
+          </div>
+          <div class="control-row">
+            <label for="slider-offset">偏移</label>
+            <input
+              type="range"
+              id="slider-offset"
+              class="slider"
+              min="-9"
+              max="9"
+              step="0.1"
+              value="0"
+              aria-label="决策平面偏移（偏置）"
+            />
+            <output class="control-value" id="offset-value">0.0</output>
+          </div>
+          <div class="plane-actions">
+            <button type="button" class="accent-btn" id="btn-evaluate">
+              执行分类 <kbd>Enter</kbd>
+            </button>
+            <button type="button" class="ghost-btn hidden" id="btn-inseparable" title="如果任何平面都无法分开两类样本……">
+              判断：线性不可分
+            </button>
+          </div>
+          <p class="plane-hint">拖拽平面：左右 ⇄ 旋转 · 上下 ⇅ 平移</p>
+        </section>
+
+        <!-- 分类结果 -->
+        <section class="panel result-panel" id="result-panel">
+          <p class="panel-kicker">ACCURACY · 分类结果</p>
+          <div class="accuracy-line">
+            <span class="accuracy-value" id="accuracy-value">—</span>
+            <div class="accuracy-meta">
+              <span id="result-target">本关目标 ≥ 100%</span>
+              <span id="result-counts">正确 0 · 错误 0</span>
+            </div>
+          </div>
+          <div class="accuracy-track"><div class="accuracy-fill" id="accuracy-fill"></div></div>
+          <p class="result-note" id="result-note">调整决策平面后执行分类，看看准确率。</p>
+        </section>
+
+        <div class="hud-bottom">
+          <p class="mini-tip" id="mini-tip">
+            拖拽空白处旋转视角 · 滚轮缩放 · 拖拽平面调整边界 · Enter 执行分类
+          </p>
+        </div>
+
+        <div class="sample-tooltip hidden" id="sample-tooltip"></div>
+        <div class="hint-bubble hidden" id="hint-bubble"></div>
+      </div>
+
+      <!-- ================= 开场 ================= -->
+      <div class="start-screen" id="start-screen">
+        <div class="start-inner">
+          <p class="start-kicker">K12 · 3D 人工智能启蒙实验</p>
+          <h1 class="start-title" id="game-title">边界实验室</h1>
+          <p class="start-subtitle" id="game-subtitle">BOUNDARY LAB · 机器学习启蒙计划</p>
+          <p class="start-intro" id="game-intro"></p>
+          <div class="start-goals">
+            <div class="goal"><b>观察</b><span>红蓝样本的分布规律</span></div>
+            <div class="goal"><b>操作</b><span>旋转、平移全息决策平面</span></div>
+            <div class="goal"><b>检验</b><span>用准确率验证你的边界</span></div>
+          </div>
+          <button type="button" class="primary-btn" id="start-button">启动边界实验室</button>
+          <p class="start-controls">
+            鼠标拖拽旋转视角 · 滚轮缩放 · 拖拽平面调整边界 · Enter 执行分类 · Tab 知识档案
+          </p>
+        </div>
+      </div>
+
+      <!-- ================= 加载 ================= -->
+      <div class="loading-screen" id="loading-screen">
+        <div class="loading-ring" aria-hidden="true"></div>
+        <p class="loading-text">正在初始化数据空间…</p>
+      </div>
+
+      <!-- ================= 弹窗层 / 提示层 ================= -->
+      <div class="modal-layer hidden" id="modal-layer" role="dialog" aria-modal="true"></div>
+      <div class="toast-layer" id="toast-layer" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

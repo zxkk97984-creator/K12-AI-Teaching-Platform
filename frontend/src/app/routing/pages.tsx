@@ -3,7 +3,6 @@ import { useLocation } from "react-router-dom";
 import { useAccount } from "../../features/identity/AccountContext";
 import type { Stage } from "../../features/identity/types";
 import { createLazyPage, scheduleIdlePreloads } from "./lazyPage";
-import { LoginPage } from "../../pages/login/LoginPage";
 
 const preparedStages = new Set<Stage>();
 function IdleStagePreload() {
@@ -28,6 +27,7 @@ function IdleStagePreload() {
 }
 
 const home = createLazyPage(() => import("../../pages/Home").then(m => ({ default: m.Home })), "服务状态");
+const login = createLazyPage(() => import("../../pages/login/LoginPage").then(m => ({ default: m.LoginPage })), "登录");
 const welcome = createLazyPage(() => import("../../pages/welcome/WelcomePage").then(m => ({ default: m.WelcomePage })), "产品介绍");
 const onboarding = createLazyPage(() => import("../../pages/onboarding/OnboardingPage").then(m => ({ default: m.OnboardingPage })), "学习档案");
 const settings = createLazyPage(() => import("../../pages/settings/SettingsPage").then(m => ({ default: m.SettingsPage })), "学习设置", IdleStagePreload);
@@ -55,9 +55,27 @@ const adminInteractive = createLazyPage(() => import("../../pages/admin/AdminInt
 const more = createLazyPage(() => import("../../pages/more/MorePage").then(m => ({ default: m.MorePage })), "更多入口", IdleStagePreload);
 const code = createLazyPage(() => import("../../pages/code/CodeLabPage").then(m => ({ default: m.CodeLabPage })), "CodeLab", IdleStagePreload);
 const book = createLazyPage(() => import("../../features/books/BookReaderPage").then(m => ({ default: m.BookReaderPage })), "教材", IdleStagePreload);
+const sceneCatalog = createLazyPage(() => import("../../features/experiences3d/ScenePages").then(m => ({ default: m.SceneCatalogPage })), "3D 体验", IdleStagePreload);
+const scenePlayer = createLazyPage(() => import("../../features/experiences3d/ScenePages").then(m => ({ default: m.ScenePlayerPage })), "3D 场景", IdleStagePreload);
+
+const preloadByPath: Array<[string, () => Promise<unknown>]> = [
+  ["/workbench", workbench.preload], ["/resources", resourceLibrary.preload],
+  ["/practice", practice.preload], ["/history", history.preload],
+  ["/growth", growth.preload], ["/code", code.preload],
+  ["/settings", settings.preload], ["/more", more.preload],
+  ["/conversations", conversation.preload], ["/animations", interactiveCatalog.preload],
+  ["/activities", interactiveCatalog.preload], ["/courses", courses.preload],
+  ["/experiences-3d", sceneCatalog.preload],
+];
+
+/** Warm the next page module on hover/focus; navigation owns visible errors. */
+export function preloadPage(path: string): void {
+  const entry = preloadByPath.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`));
+  if (entry) void entry[1]().catch(() => {});
+}
 
 export const pages = {
-  Home: home.Page, WelcomePage: welcome.Page, LoginPage, OnboardingPage: onboarding.Page, SettingsPage: settings.Page,
+  Home: home.Page, WelcomePage: welcome.Page, LoginPage: login.Page, OnboardingPage: onboarding.Page, SettingsPage: settings.Page,
   WorkbenchPage: workbench.Page, CourseListPage: courses.Page, CourseDetailPage: courseDetail.Page,
   ChapterReaderPage: chapter.Page, ConversationRoutePage: conversation.Page, LessonPage: lesson.Page,
   StagePracticePage: practice.Page, HistoryPage: history.Page, GrowthPage: growth.Page, NextStepPage: next.Page,
@@ -66,4 +84,5 @@ export const pages = {
   StudyPage: study.Page, PicturebookPage: picturebook.Page, ResourceLibraryPage: resourceLibrary.Page,
   InteractiveCatalogPage: interactiveCatalog.Page, InteractivePlayerPage: interactivePlayer.Page,
   AdminInteractivePage: adminInteractive.Page, MorePage: more.Page, CodeLabPage: code.Page, BookReaderPage: book.Page,
+  SceneCatalogPage: sceneCatalog.Page, ScenePlayerPage: scenePlayer.Page,
 };

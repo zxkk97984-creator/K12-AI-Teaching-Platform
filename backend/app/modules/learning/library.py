@@ -316,8 +316,8 @@ async def library_items(
                     recommended_stages=ordered_stages(book["stage"]),
                     source_ids=[book["id"]],
                     cover=book["image"],
-                    is_test_fixture=True,
-                    content_notice="原创示例故事",
+                    is_test_fixture=book.get("is_test_fixture", True),
+                    content_notice=book.get("content_notice") or "原创示例故事",
                 )
             )
         for guide in content["guided_animations"]:
@@ -348,12 +348,16 @@ async def library_items(
                 )
             )
         }
+        # Alias resolution costs a few queries per resource. An account with no
+        # resource bookmark cannot have a merged alias state, so skip it.
+        has_resource_bookmarks = any(kind == "RESOURCE" for kind, _ in bookmarks)
         for item in items:
-            identifiers = (
-                await resource_alias_ids(db, item.id)
-                if item.kind == "RESOURCE"
-                else item.source_ids
-            )
+            if item.kind == "RESOURCE":
+                if not has_resource_bookmarks:
+                    continue
+                identifiers = await resource_alias_ids(db, item.id)
+            else:
+                identifiers = item.source_ids
             item.is_bookmarked = any(
                 (item.kind, identifier) in bookmarks for identifier in identifiers
             )

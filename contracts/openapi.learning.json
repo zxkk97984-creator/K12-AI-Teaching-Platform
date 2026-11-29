@@ -2059,6 +2059,67 @@
         }
       }
     },
+    "/api/v1/agent-runs/{run_id}/context": {
+      "get": {
+        "tags": [
+          "context"
+        ],
+        "summary": "Read Run Context",
+        "operationId": "read_run_context_api_v1_agent_runs__run_id__context_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "sl_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sl Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Read Run Context Api V1 Agent Runs  Run Id  Context Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quiz-wrong-questions": {
       "get": {
         "tags": [
@@ -6010,6 +6071,75 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MemoryOverviewView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/personal-memory/map": {
+      "get": {
+        "tags": [
+          "personal-memory"
+        ],
+        "summary": "Read Memory Map",
+        "description": "Five logical memory layers plus the links derivable from real rows.",
+        "operationId": "read_memory_map_api_v1_growth_personal_memory_map_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "sl_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sl Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Read Memory Map Api V1 Growth Personal Memory Map Get"
                 }
               }
             }
@@ -10868,6 +10998,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "credibility": {
+            "type": "string",
+            "title": "Credibility"
+          },
+          "statement_basis": {
+            "type": "string",
+            "title": "Statement Basis"
+          },
+          "provenance": {
+            "type": "string",
+            "title": "Provenance"
           }
         },
         "type": "object",
@@ -10881,7 +11023,10 @@
           "revision",
           "sources",
           "valid_until",
-          "updated_at"
+          "updated_at",
+          "credibility",
+          "statement_basis",
+          "provenance"
         ],
         "title": "MemoryItemView"
       },
@@ -11345,7 +11490,7 @@
         "properties": {
           "page_index": {
             "type": "integer",
-            "maximum": 2.0,
+            "maximum": 19.0,
             "minimum": 0.0,
             "title": "Page Index"
           }

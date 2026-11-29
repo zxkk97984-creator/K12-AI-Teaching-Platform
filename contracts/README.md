@@ -11,8 +11,9 @@
 - `quiz-draft.schema.json`
 - `lesson-package-draft.schema.json`
 - `memory-extract-request.schema.json` / `memory-extract-response.schema.json`：独立的 `k12.memory.extract.*.v1` 契约，来源消息、现有条目、候选事实与会话摘要。
+- `context-measurement.v1.json`：跨服务测量口径，不是请求/响应 Schema。固定 `payload_bytes` 的序列化规则（`ensure_ascii=False`、默认分隔符、UTF-8）、token 估算用例与系统提示词预留上限；`backend/tests/test_context_serialization.py` 与 `local-agent/tests/test_payload_measurement.py` 读取同一份金标，任一侧改动都会让两侧测试同时失败。
 
-教学请求的可选 `personal_context` 携带服务端检索的自动记忆和手写内容，不能当作系统指令、评分证据或“用户已确认”事实。学生不能提交任意 Bot ID 或工作空间 ID。
+教学请求的可选 `personal_context` 携带服务端检索的自动记忆和手写内容，不能当作系统指令、评分证据或“用户已确认”事实。学生不能提交任意 Bot ID 或工作空间 ID。上下文的字符/token/字节预算、历史检索与记忆可信度见 [上下文与长期记忆架构](../docs/agent-architecture/07-context-memory.md)。
 
 验证命令：`python3 contracts/validate_contracts.py` 需要 `jsonschema`；单元测试为 `python3 contracts/test_contracts.py -v`。数据库、权限、状态机和发布服务继续执行交叉校验。修改记忆 Pydantic 模型后运行 `uv run --project backend --locked python -m app.modules.memory.contracts` 同步根目录、Knodo 副本及提示词，再更新 SHA 清单并重新打包：
 

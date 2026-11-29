@@ -1,0 +1,41 @@
+# Verification overlay for the throwaway `knodo-verify` profile.
+#
+# 1. Mounts the bundle's two Host plugins globally so a real headless run can call
+#    the tools with a real model.
+# 2. Adds the preset registry so the bundle's eight preset declarations are
+#    actually validated by a real Host instead of staying "pending".
+#
+# It does not touch the desktop profile.
+
+- insert:
+    - id: verify-kb
+      name: 'dsh-knodo-agents/kb'
+      config:
+        bases:
+          - id: knodo
+            name: 霜铃 Knodo 教学资产
+            description: 教师/教研/记忆提示词、教学契约、阶段策略与教学技能。
+            dirs:
+              - 'E:\K12\platform\knodo'
+          - id: curriculum
+            name: K12 课程与题库
+            description: 课程版本、课时、题目草稿、代码任务与动画定义。
+            dirs:
+              - 'E:\K12\curriculum'
+    - id: verify-contract
+      name: 'dsh-knodo-agents/contract'
+      config:
+        schemasDir: 'E:\Deepseek-harness project\knodo-agents\skills\contract\knodo-contract-mode\references'
+        ledgerPath: 'E:\Deepseek-harness project\knodo-agents\data\verify-ledger.jsonl'
+        casesDir: 'E:\Deepseek-harness project\knodo-agents\evals\cases'
+        bases:
+          - id: knodo
+            dirs:
+              - 'E:\K12\platform\knodo'
+          - id: curriculum
+            dirs:
+              - 'E:\K12\curriculum'
+    - id: verify-agent-preset-registry
+      name: '@deepseek-ai/dsh-agent-preset-registry'
+      config:
+        default: knodo-primary

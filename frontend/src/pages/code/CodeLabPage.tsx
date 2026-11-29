@@ -541,7 +541,6 @@ export function CodeLabPage() {
       onToggleFavorite={(task) => void toggleFavorite(task)}
       onOpenTask={openTask}
       onTab={setTab}
-      onPrevious={returnToPreviousPage}
     />
   );
 }

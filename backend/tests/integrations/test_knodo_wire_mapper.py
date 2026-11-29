@@ -22,6 +22,7 @@ from app.integrations.knodo.wire import (
     KnodoTarget,
     KnodoWireMapper,
 )
+from tests.platform_capabilities import posix_mode_bits_supported, symlinks_supported
 
 EXAMPLES = Path(__file__).resolve().parents[3] / "contracts" / "examples"
 SYNTHETIC_PAT = "jvs_synthetic_test_value_not_a_real_credential"
@@ -545,7 +546,8 @@ async def test_file_budget_is_shared_across_instances_and_cannot_auto_expand(
         "authorized_max_requests": 2,
         "reserved_requests": 2,
     }
-    assert ledger.stat().st_mode & 0o077 == 0
+    if posix_mode_bits_supported():
+        assert ledger.stat().st_mode & 0o077 == 0
 
     # Raising an environment/configured cap must not silently expand a ledger
     # that was already authorised at a lower value.
@@ -576,6 +578,7 @@ async def test_corrupt_file_budget_fails_closed_without_replacing_evidence(tmp_p
 
 
 @pytest.mark.asyncio
+@pytest.mark.skipif(not symlinks_supported(), reason="host cannot create symlinks")
 async def test_symlink_budget_path_fails_closed(tmp_path: Path) -> None:
     target = tmp_path / "outside.json"
     ledger = tmp_path / "budget.json"

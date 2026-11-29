@@ -258,3 +258,141 @@ Skill 清单记录 ID、版本、适用操作、许可的学段、资源引用�
 2. 扩展 [AI 注册表](../../backend/app/modules/ai/service.py#L124) 的目标类型。旧条目继续按 Bot 与 workspace 解析，本地条目存 `agent_key` 与资产版本。路由生效时检查操作、学段和目标实际可接收能力。避免把 DSH Session ID 填进现有只接受 `KNODO/FIXTURE` 的远端绑定列。
 3. 教学与出题沿用任务生命周期，CodeLab 的 AI 反馈分支和独立记忆提取入口按各自阶段接入。所有调用路径保留已有投影，学段与角色由后台确认。记忆提取迁移为同一执行入口时仍复用该路径的专用来源验证。
 4. 让切换记录保存在 K12 的现有任务与配置版本中。按教师绑定和操作进行迁移，详细步骤与回退见 [迁移路线](06-migration-and-validation.md)。
+
+## 实施修订（2026-11-24，本机实测后）
+
+以下内容取代上文对应的计划性描述，实施以本节为准。
+
+### 模型供应
+
+- 唯一推理端：DSH 的 `llm-pi-ai` 路由 **`opencode-go`**，模型 **`deepseek-v4.1-flash`**（OpenCode Go 中实际可用的
+  DeepSeek V4.1 Flash）。不使用 DeepSeek 官方 API，不把 Flash 与任何 "Flash Max" 档位视为同一模型。
+- 凭据只经受支持层提供：`apiKeyEnv: OPENCODE_GO_API_KEY` 的凭据引用，或启动环境变量；不复制明文密钥，
+  不把桌面 `.credentials.yaml` 当默认来源。缺凭据时记为 `MISSING_CREDENTIAL` 阻塞，不换模型。
+- `reasoning_effort` 仅在该 route/模型声明支持时传入；未验证前省略，由模型默认策略决定。
+
+### 角色装配
+
+SDK 不支持逐调用 Preset。服务从 `platform/dsh/manifest.json` 读取 `agent_key + operation + stage`，按
+「教学共性 + 学段规则 + 角色人设 + 操作输出契约 + Skill 正文（哈希登记）」拼出受信系统提示，写入
+`system-prompt.personaPrefix` 的角色补丁，与受限 profile 一起作为 `patches=(...)` 传入。Skill 以版本化文本内联，
+运行时不挂 skill/tool 插件。学生运行时零模型可调用工具。
+
+### 运行隔离
+
+- 独立 `DSH_HOME`（默认 `%LOCALAPPDATA%\k12\dsh-home`），独立 `k12-student` profile，不读写桌面 profile。
+- 每次调用一个独立 Worker 子进程 + 独立 session id + 独立临时 cwd；终态后删除该 session 目录与 scratch。
+- 取消 = 终止该 Worker 进程树；不影响其它调用。上下文的唯一事实源仍是 K12，DSH 不接触 PostgreSQL。
+
+### 私有 HTTP v1 修订
+
+在原有四个路由之上增加只读查询，用于解决「模型已完成但结果未返回」：
+
+| 方法与路径 | 语义 |
+|---|---|
+| `GET /v1/invocations/{invocation_id}` | 返回该调用的终态或进行中状态；不存在 404。使用同一 `k12.agent.result.v1` 信封 |
+
+状态集合与会话语义：
+
+- 状态：`ADMITTED`、`RUNNING`、`SUCCEEDED`、`FAILED`、`CANCELLED`、`UPSTREAM_UNCERTAIN`。
+- local-agent 使用持久化账本（SQLite WAL）先登记后执行、先落盘结果再回 HTTP；同 `invocation_id` 同请求摘要 →
+  重放原终态；不同摘要 → `409 INVOCATION_CONFLICT`；服务重启后未完成条目转为 `UPSTREAM_UNCERTAIN`，不自动重跑。
+- 请求摘要 = `sha256(canonical(operation, agent_key, asset_revision, payload, history))`。
+- `invocation_id` 由 K12 在派发前生成并随租约持久化（既有 `gateway_invocation_id` 列），规则见下：
+
+| 操作 | ID 规则（≤64 字符） |
+|---|---|
+| `TEACH_TURN` 初轮 | `"{run_id}:{attempt}:turn"` |
+| `TEACH_TURN` 查询后 FINAL | `"{run_id}:{attempt}:final"` |
+| `QUIZ_DRAFT` | `"{job_id}:batch:{index}"` |
+| `CODE_FEEDBACK` | `"{run_id}:code"` |
+| `MEMORY_EXTRACT` | `"{task_id}:{attempt}"` |
+
+### 路由优先级
+
+`gateway_mode` 是全局默认与硬停开关，注册表 `provider` 是按 Agent 的显式迁移开关：
+
+| 场景 | 实际后端 |
+|---|---|
+| `gateway_mode=disabled` | 全部失败（最高优先级） |
+| `gateway_mode=fixture` | fixture（仅非 production） |
+| Agent 声明 `provider=LOCAL` | 本地 local-agent；不可用时 fail-closed，不回落 |
+| Agent 声明 `provider=KNODO` | Knodo |
+| Agent 未声明（旧数据） | 跟随 `gateway_mode` |
+
+迁移只改注册表 agent 与 routes 行；改环境变量不会改变已声明 provider 的 Agent。另有
+`AGENT_LOCAL_ENABLED` 作为本地后端的运维 kill switch，以及服务端 `LOCAL_AGENT_ALLOWED_OPERATIONS` 作为
+未验收操作的硬门禁（阶段 2 仅 `TEACH_TURN`）。
+
+## 实施修订（2026-11-24，本机实测后）
+
+以下内容取代上文对应的计划性描述，实施以本节为准。
+
+### 模型供应
+
+- 唯一推理端：DSH 的 `llm-pi-ai` 路由 **`opencode-go`**，模型 **`deepseek-v4.1-flash`**（OpenCode Go 中实际可用的
+  DeepSeek V4.1 Flash）。不使用 DeepSeek 官方 API，不把 Flash 与任何 "Flash Max" 档位视为同一模型。
+- 凭据只经受支持层提供：`apiKeyEnv: OPENCODE_GO_API_KEY` 的凭据引用，或启动环境变量；不复制明文密钥，
+  不把桌面 `.credentials.yaml` 当默认来源。缺凭据时记为 `MISSING_CREDENTIAL` 阻塞，不换模型。
+- `reasoning_effort` 仅在该 route/模型声明支持时传入；未验证前省略，由模型默认策略决定。
+
+### 角色装配
+
+SDK 不支持逐调用 Preset。服务从 `platform/dsh/manifest.json` 读取 `agent_key + operation + stage`，按
+「教学共性 + 学段规则 + 角色人设 + 操作输出契约 + Skill 正文（哈希登记）」拼出受信系统提示，写入
+`system-prompt.personaPrefix` 的角色补丁，与受限 profile 一起作为 `patches=(...)` 传入。Skill 以版本化文本内联，
+运行时不挂 skill/tool 插件。学生运行时零模型可调用工具。
+
+### 运行隔离
+
+- 独立 `DSH_HOME`（默认 `%LOCALAPPDATA%\k12\dsh-home`），独立 `k12-student` profile，不读写桌面 profile。
+- 每次调用一个独立 Worker 子进程 + 独立 session id + 独立临时 cwd；终态后删除该 session 目录与 scratch。
+- 取消 = 终止该 Worker 进程树；不影响其它调用。上下文的唯一事实源仍是 K12，DSH 不接触 PostgreSQL。
+
+### 私有 HTTP v1 修订
+
+在原有四个路由之上增加只读查询，用于解决「模型已完成但结果未返回」：
+
+| 方法与路径 | 语义 |
+|---|---|
+| `GET /v1/invocations/{invocation_id}` | 返回该调用的终态或进行中状态；不存在 404。使用同一 `k12.agent.result.v1` 信封 |
+
+状态集合与会话语义：
+
+- 状态：`ADMITTED`、`RUNNING`、`SUCCEEDED`、`FAILED`、`CANCELLED`、`UPSTREAM_UNCERTAIN`。
+- local-agent 使用持久化账本（SQLite WAL）先登记后执行、先落盘结果再回 HTTP；同 `invocation_id` 同请求摘要 →
+  重放原终态；不同摘要 → `409 INVOCATION_CONFLICT`；服务重启后未完成条目转为 `UPSTREAM_UNCERTAIN`，不自动重跑。
+- 请求摘要 = `sha256(canonical(operation, agent_key, asset_revision, payload, history))`。
+- `invocation_id` 由 K12 在派发前生成并随租约持久化（既有 `gateway_invocation_id` 列），规则见下：
+
+| 操作 | ID 规则（≤64 字符） |
+|---|---|
+| `TEACH_TURN` 初轮 | `"{run_id}:{attempt}:turn"` |
+| `TEACH_TURN` 查询后 FINAL | `"{run_id}:{attempt}:final"` |
+| `QUIZ_DRAFT` | `"{job_id}:batch:{index}"` |
+| `CODE_FEEDBACK` | `"{run_id}:code"` |
+| `MEMORY_EXTRACT` | `"{task_id}:{attempt}"` |
+
+### 普通对话正文进度
+
+教学 Worker 对可实时展示的回合在私有 POST 和 GET 请求上附加 `X-K12-Reply-Progress`（值为 `1`）。
+本地 Agent 观察当前 Harness 会话的正文增量，GET 在运行期间按需返回
+`progress`，包含 `attempt_id`、`revision` 和累计模型输出 `text`，废弃的尝试以 `text: null` 清空。
+临时快照随调用清理。教学后端只把安全的 `message_markdown` 前缀放入学生端 SSE。
+课程、练习和学习记录的正文以校验通过的终态为准，由学生端逐段呈现。
+
+### 路由优先级
+
+`gateway_mode` 是全局默认与硬停开关，注册表 `provider` 是按 Agent 的显式迁移开关：
+
+| 场景 | 实际后端 |
+|---|---|
+| `gateway_mode=disabled` | 全部失败（最高优先级） |
+| `gateway_mode=fixture` | fixture（仅非 production） |
+| Agent 声明 `provider=LOCAL` | 本地 local-agent；不可用时 fail-closed，不回落 |
+| Agent 声明 `provider=KNODO` | Knodo |
+| Agent 未声明（旧数据） | 跟随 `gateway_mode` |
+
+迁移只改注册表 agent 与 routes 行；改环境变量不会改变已声明 provider 的 Agent。另有
+`AGENT_LOCAL_ENABLED` 作为本地后端的运维 kill switch，以及服务端 `LOCAL_AGENT_ALLOWED_OPERATIONS` 作为
+未验收操作的硬门禁（阶段 2 仅 `TEACH_TURN`）。

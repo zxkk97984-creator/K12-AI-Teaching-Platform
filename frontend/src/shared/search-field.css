@@ -1,0 +1,66 @@
+body div.k12-search-field {
+  --search-blue: #195eb4;
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 11px 4px;
+  border: 1px solid color-mix(in srgb, var(--visual-link, #1d63ac) 22%, var(--visual-line, #dbe7ec));
+  border-radius: 14px;
+  background: var(--visual-surface, #fff);
+}
+body div.k12-search-field[data-submit="true"] { padding-inline-end: 0; }
+body div.k12-search-field:focus-within {
+  border-color: var(--visual-link, #1d63ac);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--visual-link, #1d63ac) 15%, transparent);
+}
+.k12-search-icon { flex: none; color: var(--visual-link, #1d63ac); }
+body div.k12-search-field > input[type="search"] {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--visual-ink, #203449);
+  font-size: 16px;
+}
+body div.k12-search-field > input[type="search"]:focus-visible { outline: none; }
+.k12-search-field input::placeholder { color: var(--visual-muted, #4d6376); opacity: .75; }
+.k12-search-field input::-webkit-search-cancel-button { appearance: none; }
+body div.k12-search-field > button.k12-search-clear {
+  display: grid;
+  flex: none;
+  width: 34px;
+  min-width: 0;
+  min-height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--visual-muted, #4d6376);
+}
+body div.k12-search-field > button.k12-search-clear:hover { background: var(--visual-soft, #f1f8fb); }
+body div.k12-search-field > button.k12-search-submit {
+  flex: none;
+  align-self: stretch;
+  width: auto;
+  min-height: 44px;
+  padding: 0 19px;
+  border: 0;
+  border-radius: 0 13px 13px 0;
+  background: var(--search-blue);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+body div.k12-search-field > button.k12-search-submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--search-blue) 88%, #000);
+}

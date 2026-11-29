@@ -1,0 +1,85 @@
+{
+  "name": "quiz-draft.accept",
+  "contract": "quiz-draft",
+  "payload": {
+    "schema_version": "k12.quiz.draft.v1",
+    "request_id": "req-q1",
+    "chapter_id": "ch-01",
+    "curriculum_revision": "cur-2026.11",
+    "stage": "PRIMARY_UPPER",
+    "difficulty": "EASY",
+    "questions": [
+      {
+        "question_key": "q1",
+        "objective_id": "obj-1",
+        "stem": "机器认错图片，最可能是因为什么？",
+        "explanation": "因为训练中见过的例子不足，模型会按最相似的样子去猜。",
+        "hints": [
+          "想一想它学习时见过什么。",
+          "和它见过的例子比较。",
+          "想想“相似”这个词。"
+        ],
+        "source_refs": [
+          {
+            "source_id": "src-ch01",
+            "revision": "r2",
+            "locator": "12-18"
+          }
+        ],
+        "type": "SINGLE_CHOICE",
+        "options": [
+          {
+            "key": "A",
+            "text": "它见过的相似例子太少"
+          },
+          {
+            "key": "B",
+            "text": "电脑没电了"
+          },
+          {
+            "key": "C",
+            "text": "屏幕太亮了"
+          }
+        ],
+        "correct_answer": "A"
+      },
+      {
+        "question_key": "q2",
+        "objective_id": "obj-2",
+        "stem": "训练用的例子里只出现白猫，模型就更容易只认白猫。",
+        "explanation": "训练数据的覆盖范围会影响模型的判断范围。",
+        "hints": [
+          "想想例子的种类。",
+          "想想颜色是否都出现过。",
+          "想想没见过的样子会怎样。"
+        ],
+        "source_refs": [
+          {
+            "source_id": "src-ch01",
+            "revision": "r2",
+            "locator": "20-24"
+          }
+        ],
+        "type": "TRUE_FALSE",
+        "correct_answer": true
+      }
+    ],
+    "warnings": []
+  },
+  "context": {
+    "allowedSourceIds": [
+      "src-ch01"
+    ],
+    "objectiveIds": [
+      "obj-1",
+      "obj-2"
+    ],
+    "allowedStages": [
+      "PRIMARY_UPPER",
+      "JUNIOR"
+    ]
+  },
+  "expect": {
+    "valid": true
+  }
+}

@@ -80,12 +80,13 @@ flowchart TD
 | 计算机与 AI 导入讲义 | 20 门课程、250 个学段章节版本 | 保留来源说明和原始文件哈希，支持代码块、表格、公式和阅读 |
 | AI 辅助原创专题教材 | 六本、72 个源章节、96 个学段版本；正文 311,590 个汉字 | 小学两本供低段与高段阅读，初中和高中各两本，每本十二章 |
 | 原创教材固定自测 | 432 道题、72 份答案文件 | 按题展开答案与解析，不产生在线成绩或错题记录 |
-| 内置教材与绘本 | 三本内置教材、两本小学示例绘本 | 预置内容，段落与提问由固定版本提供 |
+| AI 通识课（移植框架） | 1 门、16 章、48 个知识点；正文约 6.1 万汉字 | 四学段各 4 章，框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0），正文原创改写；仅本地演示可见 |
+| 内置教材与绘本 | 三本内置教材、五本示例绘本（两本公版改写 + 三本原创 AI 主题） | 预置内容，段落、插图与提问由固定版本提供 |
 | 合成课堂样例 | 四学段演示课程及测试题稿 | 用于离线演示和隔离测试，明确标记 fixture |
 
-以上数字表示源内容包规模，某个账号实际可见数量由年级和发布状态决定。导入讲义是按主题整理的材料，不等于参考出版物的全文。原创教材标注为 AI 辅助、未经人工教学审校；结构和答案隔离检查通过不等于全部内容已经专家确认。
+以上数字表示源内容包规模，某个账号实际可见数量由年级和发布状态决定。导入讲义是按主题整理的材料，不等于参考出版物的全文。原创教材标注为 AI 辅助、未经人工教学审校；结构和答案隔离检查通过不等于全部内容已经专家确认。AI 通识课的上游只提供课程大纲，正文为原创改写，上游许可与使用范围记录在包内 `source/upstream.json`。
 
-来源清单：[导入讲义 inventory](../../curriculum/source/imported/computing-ai-md-v1/inventory.json)、[原创教材 inventory](../../curriculum/source/original/original-books-v1/inventory.json)、[原创教材 manifest](../../curriculum/source/original/original-books-v1/source/manifest.json)。
+来源清单：[导入讲义 inventory](../../curriculum/source/imported/computing-ai-md-v1/inventory.json)、[原创教材 inventory](../../curriculum/source/original/original-books-v1/inventory.json)、[原创教材 manifest](../../curriculum/source/original/original-books-v1/source/manifest.json)、[AI 通识课 inventory](../../curriculum/source/imported/ai-literacy-k12-v1/inventory.json)。
 
 ### 4.2 章节切分与学段标注
 
@@ -130,7 +131,7 @@ flowchart TD
 
 实现依据：[学段策略](../../backend/app/modules/learning/policy.py)、[策略应用](../../backend/app/modules/teaching/context.py)。
 
-### 5.3 个人记忆
+### 5.3 个人记忆与上下文管理
 
 成功回复与待处理记忆事件在同一事务保存。独立 Worker 合并消息，调用内部助手提取兴趣、目标与讲解偏好，再核验来源、归属和消息哈希，合并到学生本地记忆。整理不阻塞聊天。
 
@@ -138,7 +139,9 @@ flowchart TD
 
 记忆是有来源的教学参考，不替代测验成绩。其兴趣可影响教师举例；课程推荐读取档案兴趣，并复用本地召回的有效个人兴趣作为关键词备选。更正、遗忘、过期、关闭使用和另一账号的边界由推荐回归用例覆盖；兴趣不作为掌握证据。
 
-实现依据：[记忆 Worker](../../backend/app/jobs/memory_worker.py)、[来源](../../backend/app/modules/memory/provenance.py)、[摘要](../../backend/app/modules/memory/summaries.py)、[教学召回](../../backend/app/modules/ai/teaching_context.py)。
+本轮补齐了上下文管理基础设施：每轮请求由统一构建器在字符、token、字节三层预算内组装，当前学生消息先占位且永不被截断；章节课堂现在可以延续本会话的最近对话，学生提到"之前讲过的"时按需检索更早的原文，命中不足时返回空而不是硬凑；每次请求生成不含原文的上下文轨迹，学生页可查看当轮分区与用量，管理端可查看覆盖率与构建耗时。记忆记录区分生命周期、可信度（学生确认 / 学生明说 / 系统推断 / 来源未确认）与来源可复核性，历史数据只有在原始用户消息仍可复核且未被改写时才标记明确来源。默认运行在影子模式（同时构建但发送旧结果），按"自由对话 → 章节课堂 → 检索"逐项放量，可一键回退。详见 [上下文与长期记忆架构](../agent-architecture/07-context-memory.md)。
+
+实现依据：[记忆 Worker](../../backend/app/jobs/memory_worker.py)、[来源](../../backend/app/modules/memory/provenance.py)、[摘要](../../backend/app/modules/memory/summaries.py)、[教学召回](../../backend/app/modules/ai/teaching_context.py)、[上下文构建器](../../backend/app/modules/context/builder.py)、[上下文轨迹](../../backend/app/modules/context/trace.py)、[记忆分层](../../backend/app/modules/memory/layers.py)。
 
 ### 5.4 下一步推荐与学习闭环
 
@@ -164,13 +167,13 @@ flowchart TD
 
 ### 6.2 教材、文档、视频和绘本
 
-教材支持目录、正文、字号、专注阅读和朗读。“问问老师”提交发送时的可验证页面上下文。Word、PPT 和视频经后台登记、上传与授权提供预览或下载，赛题允许上传现有材料。
+教材支持目录、正文、字号、专注阅读和朗读。“问问老师”提交发送时的可验证页面上下文。Word、PPT 和视频经后台登记、上传与授权提供预览或下载，赛题允许上传现有材料。新增的《人工智能通识课》按学段显示 4 章，覆盖基本概念、数据与感知、算法与模型、伦理与安全、跨学科实践五条主线；章节页显示来源、版本和教学目标，可直接用于阅读续学与教师提问。
 
 语音输入使用浏览器 SpeechRecognition，识别结果先进入可编辑草稿，由学生确认发送；输出使用浏览器 speechSynthesis 或课件包内音频。输入、输出及自动朗读分别配置，语音能力取决于浏览器声音和麦克风权限。当前没有独立服务端 ASR/TTS；不可用时保留文本输入和字幕。
 
 源码保存 9 个 MP4，视频清单为小学低段、高段、初中、高中各定义 3 条登记，共 12 条；小学两档共享同一批文件。资源状态由导入与管理流程决定，不从文件数量推断数据库登记、发布或播放结果。新环境需显式执行[视频导入](../../curriculum/videos/ai-literacy-v1/README.md)和[十二课件导入](../../k12-autoplay-examples-v1/README.md)。
 
-绘本为《乌鸦喝水》《龟兔赛跑》两本预置示例，包含来源、续读和提问，没有把 AI 知识点实时编排为绘本的链路。若继续开发，应围绕分类、机器人指令或数据偏差制作故事。
+绘本为五本预置内容：两本公版改写示例（《乌鸦喝水》《龟兔赛跑》）和三本原创 AI 主题绘本（《小满的魔法相册》分类与标签、《会认花的机器人》数据与训练、《算法也会偏心吗》数据偏见与公平）。三本原创绘本每本 5 页，阅读器支持逐页插图、续读和提问；插图与故事为本项目原创，未复制外部绘本图文。来源、续读与提问都已接通，仍没有把 AI 知识点实时编排为绘本的链路。
 
 ### 6.3 题目生成与批改
 

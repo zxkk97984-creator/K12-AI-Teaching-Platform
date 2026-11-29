@@ -33,10 +33,13 @@ export const OPERATION_ROLE: Record<string, Agent["role"]> = {
   MEMORY_EXTRACT: "memory",
 };
 const EXECUTION_KEYS = [
+  "agent_key",
+  "asset_revision",
   "bot_id",
   "capabilities",
   "id",
   "prompt_version",
+  "provider",
   "role",
   "workspace_id",
 ] as const;
@@ -85,12 +88,17 @@ export function routeIssues(
   if (!agent.enabled) issues.push("助手已停用");
   if (agent.role !== OPERATION_ROLE[route.operation])
     issues.push("助手职责与任务不匹配");
-  if (!agent.bot_id || !agent.workspace_id) issues.push("助手尚未填写完整绑定");
-  if (
-    agent.id !== "legacy-tutor" &&
-    agent.role !== "designer" &&
-    !agent.remote_memory_disabled
-  )
-    issues.push("尚未人工确认远端记忆关闭");
+  if ((agent.provider ?? "KNODO") === "LOCAL") {
+    if (!agent.agent_key || !agent.asset_revision)
+      issues.push("本地助手尚未填写角色键或资产修订");
+  } else {
+    if (!agent.bot_id || !agent.workspace_id) issues.push("助手尚未填写完整绑定");
+    if (
+      agent.id !== "legacy-tutor" &&
+      agent.role !== "designer" &&
+      !agent.remote_memory_disabled
+    )
+      issues.push("尚未人工确认远端记忆关闭");
+  }
   return issues;
 }

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from app.integrations.knodo.errors import GatewayError, GatewayErrorCategory
 from app.integrations.knodo.operations import Operation
 
-GatewayMode = Literal["disabled", "fixture", "knodo"]
+GatewayMode = Literal["disabled", "fixture", "knodo", "local"]
 
 
 class GatewayStatus(StrEnum):
@@ -68,7 +68,7 @@ class GatewayResult(BaseModel):
 
 @dataclass(frozen=True)
 class BackendOutcome:
-    """What a backend (fixture / knodo) hands back before the gateway judges it."""
+    """What a backend (fixture / knodo / local) hands back before the gateway judges it."""
 
     payload: dict[str, Any] | None = None
     error: GatewayError | None = None
@@ -76,3 +76,21 @@ class BackendOutcome:
     insufficient_evidence: bool = False
     upstream_calls: int = 0
     remote_metadata: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class TargetSpec:
+    """Provider-neutral execution target resolved from the AI registry.
+
+    ``provider`` decides which backend serves the call. Knodo targets keep the
+    bot/workspace pair; local targets carry the DSH ``agent_key`` and the asset
+    revision the runtime must load.
+    """
+
+    provider: Literal["KNODO", "LOCAL"] = "KNODO"
+    bot_id: str | None = None
+    workspace_id: str | None = None
+    agent_key: str | None = None
+    asset_revision: str | None = None
+    configuration_revision: int | None = None
+    signature: str | None = None

@@ -18,6 +18,7 @@ from app.modules.memory.automatic import (
 )
 from app.modules.memory.automatic_models import MemoryTask, PersonalMemoryEvent, PersonalMemoryItem
 from app.modules.memory.contracts import MemoryItemView, MemoryOverviewView
+from app.modules.memory.layers import memory_map
 
 router = APIRouter(prefix="/growth/personal-memory", tags=["personal-memory"])
 
@@ -56,6 +57,17 @@ async def read_overview(
     db: AsyncSession = Depends(get_session),
 ) -> dict:
     return await overview(db, context.user.id, q, category, offset, limit)
+
+
+@router.get("/map")
+async def read_memory_map(
+    session_id: uuid.UUID | None = None,
+    context: SessionContext = Depends(require_student),
+    db: AsyncSession = Depends(get_session),
+) -> dict:
+    """Five logical memory layers plus the links derivable from real rows."""
+
+    return await memory_map(db, owner_user_id=context.user.id, session_id=session_id)
 
 
 @router.patch(

@@ -805,6 +805,20 @@ export async function fixture(
       return json({ items: [] });
     if (path === "/api/v1/admin/resources" || path === "/api/v1/admin/content/revisions" || path === "/api/v1/admin/authoring/jobs")
       return json({ items: [], total: 0, limit: Number(url.searchParams.get("limit") ?? 20), offset: Number(url.searchParams.get("offset") ?? 0) });
+    if (path === "/api/v1/growth/personal-memory/map")
+      return json({
+        layers: [
+          { id: "WORKING", name: "工作记忆", count: 1, unit: "个进行中的会话", summary: "当前章节与阶段。", items: [] },
+          { id: "EPISODIC", name: "情景记忆", count: state.messages.length, unit: "条对话记录", summary: "原始对话。", items: [] },
+          { id: "SEMANTIC", name: "语义记忆", count: 1, unit: "条个人记忆", summary: "长期信息。", items: [] },
+          { id: "LEARNING", name: "学习记忆", count: 0, unit: "条学习证据", summary: "真实答题。", items: [] },
+          { id: "KNOWLEDGE", name: "知识记忆", count: 0, unit: "条本轮知识来源", summary: "教材来源。", items: [] },
+        ],
+        links: [],
+        totals: { semantic: { confirmed: 0, stated: 1, inferred: 0, unknown: 0, documents: 0 } },
+        generated_at: "2026-11-24T00:00:00Z",
+        notice: "五层记忆只是逻辑分层：数据仍分别存放在会话、个人记忆、学习证据和课程内容中。",
+      });
     // Fail closed: unmatched endpoints never reach the live backend or Knodo.
     return json(
       {

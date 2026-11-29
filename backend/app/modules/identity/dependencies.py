@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Cookie, Depends, Header, HTTPException, Request, status
@@ -27,7 +27,6 @@ async def get_session_context(
 ) -> SessionContext:
     if not session_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录已失效")
-    from datetime import datetime
 
     result = await db.execute(
         select(User, AuthSession)
@@ -43,7 +42,10 @@ async def get_session_context(
     if row is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录已失效")
     user, auth_session = row
-    auth_session.last_seen_at = datetime.now(UTC)
+    # Authentication is a read path. Touching last_seen_at here would make every
+    # request start a write transaction, so concurrent reads of one session can
+    # wait on each other's row lock. Expiry and revocation are authoritative;
+    # last_seen_at stays an audit field written when the session is created.
     return SessionContext(user=user, auth_session=auth_session)
 
 

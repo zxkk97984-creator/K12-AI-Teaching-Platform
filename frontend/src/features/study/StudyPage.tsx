@@ -203,7 +203,7 @@ export function StudyPage({
     ? searchStudyBooks(appliedQuery)
     : [];
   const picturebookMatches = resourcesOnly && !catalogKind && stage.startsWith("PRIMARY") && (kindFilter === "ALL" || kindFilter === "BOOK") &&
-    (!appliedQuery || "绘本故事 乌鸦喝水 龟兔赛跑".includes(appliedQuery));
+    (!appliedQuery || "原创 AI 绘本 绘本故事 乌鸦喝水 龟兔赛跑 小满的魔法相册 会认花的机器人 算法也会偏心吗".includes(appliedQuery));
   const knowledgeMatches = resourcesOnly && !catalogKind && (kindFilter === "ALL" || kindFilter === "RESOURCE") &&
     (!appliedQuery || `${stageView.focus} ${STAGE_EXPLAIN[stage]}`.includes(appliedQuery));
   const kindLabel = (kind: LearningItem["kind"]) => kind === "COURSE" ? "课程" : kind === "ANIMATION" ? "教学动画" : "学习资料";
@@ -310,7 +310,7 @@ export function StudyPage({
         {resourcesOnly ? <div className="k12-catalog-tools od-stack"><form className="study-search od-row" onSubmit={(event) => { event.preventDefault(); void refresh(query, kindFilter); }}><label className="od-field od-fill"><span>搜索学习内容</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="书名、章节、课程或知识点" type="search" /></label><button className="od-fixed" type="submit" disabled={loading}>搜索</button></form>{!catalogKind ? <div className="k12-filters od-cluster" aria-label="内容类型">{([['ALL', '全部'], ['BOOK', stage.startsWith("PRIMARY") ? '绘本' : '本地教材'], ['COURSE', '课程'], ['RESOURCE', '资料'], ['ANIMATION', '动画']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={kindFilter === value} onClick={() => { setKindFilter(value); void refresh(query, value); }}>{label}</button>)}</div> : <a href="/resources">查看全部类型</a>}</div> : null}
         {catalogError ? <div className="study-empty" role="alert"><h3>{home ? "学习内容暂时无法读取" : "课程、资料和动画暂时无法读取"}</h3><p>{home ? "你可以先查看书架或练习记录。" : "本地教材仍可直接阅读。"}</p><button className="secondary" onClick={() => void refresh(query, kindFilter)}>{home ? "重新加载" : "重新加载其他内容"}</button></div> : null}
         {knowledgeMatches ? <article className="study-knowledge-card"><span>示例知识卡片 · {stageView.focus}</span><h3>{stageView.focus}</h3><p>先读懂关键概念，再去看逐步讲解。</p><details><summary>展开学习</summary><p>{STAGE_EXPLAIN[stage]}</p><a href="/animations">看逐步讲解 →</a></details></article> : null}
-        {picturebookMatches ? <a className="study-picturebook-entry" href="/picturebooks"><img src="/picturebooks/crow-pitcher.jpg" alt="《乌鸦喝水》绘本插图" /><span><small>绘本故事 · 示例阅读</small><strong>和故事一起发现答案</strong><span>《乌鸦喝水》《龟兔赛跑》：逐段阅读，也可以随时问老师。</span><em>打开绘本书库 →</em></span></a> : null}
+        {picturebookMatches ? <a className="study-picturebook-entry" href="/picturebooks"><img src="/picturebooks/xiaoman-01.svg" alt="《小满的魔法相册》绘本插图" /><span><small>原创 AI 绘本</small><strong>和故事一起发现答案</strong><span>《小满的魔法相册》《会认花的机器人》《算法也会偏心吗》：逐段阅读，也可以随时问老师。</span><em>打开绘本书库 →</em></span></a> : null}
         {localBooks.length > 0 ? <div className="study-grid od-grid" data-testid="local-book-grid">{localBooks.map((book) => <article className="study-card study-local-book od-tile" key={book.slug}>
           <span className="study-card-icon"><LearningIcon kind="COURSE" /></span>
           <div className="study-card-body od-stack">

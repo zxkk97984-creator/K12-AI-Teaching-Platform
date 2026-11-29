@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { memoryRequest } from "../../features/growth/memory-api";
 import { useEditingRegistration } from "../../app/editing/EditingGuard";
 import { AdminDrawer } from "./AdminDrawer";
+import { AdminContextTraces } from "./AdminContextTraces";
 import { AgentFields, CapabilityFields } from "./AdminAIEditors";
 import {
   executionText,
@@ -17,6 +18,7 @@ import {
 import { STAGE_LABEL, StatusBadge } from "./admin-labels";
 import "./admin-common.css";
 import "./admin-ai.css";
+import { randomUUID } from "../../shared/ids";
 const BASE = "/api/v1/admin/ai";
 type WorkspaceProof = {
   status: string;
@@ -35,7 +37,7 @@ export function AdminAIPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<"save" | "diagnostic" | null>(null);
-  const [tab, setTab] = useState<"agents" | "routes" | "capabilities">(
+  const [tab, setTab] = useState<"agents" | "routes" | "capabilities" | "context">(
     "agents",
   );
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -98,6 +100,13 @@ export function AdminAIPage() {
       config?.data.capabilities.filter((c) => a.capabilities.includes(c.id)),
     ]);
   const proofState = (a: Agent) => {
+    if (a.provider === "LOCAL") {
+      if (!a.enabled) return { text: "已停用", value: "DISABLED" };
+      if (!a.agent_key || !a.asset_revision) {
+        return { text: "本地登记不完整", value: "STALE" };
+      }
+      return { text: "本地执行", value: "PASSED" };
+    }
     const proof = config?.data.verifications?.[a.id];
     if (!proof) return { text: "未校验", value: "NOT_VERIFIED" };
     if (
@@ -180,11 +189,17 @@ export function AdminAIPage() {
         ? "请先将面板修改应用到草稿并保存全部配置"
         : dirty || !config?.persisted
           ? "请先保存全部配置"
-          : !a.workspace_id
-            ? "尚未填写工作空间 ID"
-            : binding && !a.bot_id
-              ? "尚未填写 Bot ID"
-              : "";
+          : (a.provider ?? "KNODO") === "LOCAL"
+            ? !a.agent_key
+              ? "尚未填写本地角色键"
+              : !a.asset_revision
+                ? "尚未填写资产修订"
+                : ""
+            : !a.workspace_id
+              ? "尚未填写工作空间 ID"
+              : binding && !a.bot_id
+                ? "尚未填写 Bot ID"
+                : "";
   async function diagnose(
     a: Agent,
     operation: "verify" | "probe" | "prompt-template",
@@ -232,13 +247,16 @@ export function AdminAIPage() {
   function addAgent() {
     if (!config || busy) return;
     const value: Agent = {
-      id: "teacher-" + crypto.randomUUID(),
+      id: "teacher-" + randomUUID(),
       name: "新教师",
       role: "teacher",
       description: "",
       enabled: false,
+      provider: "KNODO",
       bot_id: null,
       workspace_id: null,
+      agent_key: null,
+      asset_revision: null,
       prompt_version: "v1",
       remote_memory_disabled: false,
       capabilities: [],
@@ -253,7 +271,7 @@ export function AdminAIPage() {
   function addCapability() {
     if (!config || busy) return;
     const value: Capability = {
-      id: "skill-" + crypto.randomUUID(),
+      id: "skill-" + randomUUID(),
       name: "新能力",
       version: "1",
       executor: "KNODO_SKILL",
@@ -306,17 +324,19 @@ export function AdminAIPage() {
             </button>
             {promptReason && <p className="admin-help">{promptReason}</p>}
           </div>
-          <div>
-            <button
-              type="button"
-              className="admin-button-quiet"
-              disabled={Boolean(reason)}
-              onClick={() => void diagnose(a, "verify")}
-            >
-              核对远端空间插件
-            </button>
-            {reason && <p className="admin-help">{reason}</p>}
-          </div>
+          {a.provider !== "LOCAL" && (
+            <div>
+              <button
+                type="button"
+                className="admin-button-quiet"
+                disabled={Boolean(reason)}
+                onClick={() => void diagnose(a, "verify")}
+              >
+                核对远端空间插件
+              </button>
+              {reason && <p className="admin-help">{reason}</p>}
+            </div>
+          )}
           <div>
             <button
               type="button"
@@ -324,7 +344,7 @@ export function AdminAIPage() {
               disabled={Boolean(probeReason)}
               onClick={() => void diagnose(a, "probe")}
             >
-              测试连接与输出协议
+              {a.provider === "LOCAL" ? "测试本地推理" : "测试连接与输出协议"}
             </button>
             <p className="admin-help">
               {probeReason || "发送合成消息，仅手动触发"}
@@ -467,30 +487,26 @@ export function AdminAIPage() {
       ) : (
         <>
           <nav className="admin-ai-tabs" aria-label="AI 配置分类">
-            {(["agents", "routes", "capabilities"] as const).map((key) => (
-              <button
-                key={key}
-                aria-label={
-                  {
-                    agents: "教师与助手",
-                    routes: "学段与任务路由",
-                    capabilities: "Skill 与能力",
-                  }[key]
-                }
-                aria-pressed={tab === key}
-                className={tab === key ? "is-selected" : "admin-button-quiet"}
-                onClick={() => setTab(key)}
-              >
-                {
-                  {
-                    agents: "教师与助手",
-                    routes: "学段与任务路由",
-                    capabilities: "Skill 与能力",
-                  }[key]
-                }
-                <span>{config.data[key].length}</span>
-              </button>
-            ))}
+            {(["agents", "routes", "capabilities", "context"] as const).map((key) => {
+              const label = {
+                agents: "教师与助手",
+                routes: "学段与任务路由",
+                capabilities: "Skill 与能力",
+                context: "上下文观测",
+              }[key];
+              return (
+                <button
+                  key={key}
+                  aria-label={label}
+                  aria-pressed={tab === key}
+                  className={tab === key ? "is-selected" : "admin-button-quiet"}
+                  onClick={() => setTab(key)}
+                >
+                  {label}
+                  {key !== "context" ? <span>{config.data[key].length}</span> : null}
+                </button>
+              );
+            })}
           </nav>
           <section className="admin-panel">
             {tab === "agents" && (
@@ -522,7 +538,7 @@ export function AdminAIPage() {
                           <th>教师 / 助手</th>
                           <th>职责</th>
                           <th>启用状态</th>
-                          <th>Knodo 绑定</th>
+                          <th>执行绑定</th>
                           <th>实际校验</th>
                           <th>操作</th>
                         </tr>
@@ -553,15 +569,34 @@ export function AdminAIPage() {
                                 </StatusBadge>
                               </td>
                               <td>
-                                <small
-                                  className="admin-truncate"
-                                  title={a.bot_id ?? undefined}
-                                >
-                                  Bot：{a.bot_id || "未绑定"}
-                                </small>
-                                <small>
-                                  空间：{a.workspace_id || "未绑定"}
-                                </small>
+                                {a.provider === "LOCAL" ? (
+                                  <>
+                                    <small
+                                      className="admin-truncate"
+                                      title={a.agent_key ?? undefined}
+                                    >
+                                      本地角色：{a.agent_key || "未填写"}
+                                    </small>
+                                    <small
+                                      className="admin-truncate"
+                                      title={a.asset_revision ?? undefined}
+                                    >
+                                      资产修订：{a.asset_revision || "未填写"}
+                                    </small>
+                                  </>
+                                ) : (
+                                  <>
+                                    <small
+                                      className="admin-truncate"
+                                      title={a.bot_id ?? undefined}
+                                    >
+                                      Bot：{a.bot_id || "未绑定"}
+                                    </small>
+                                    <small>
+                                      空间：{a.workspace_id || "未绑定"}
+                                    </small>
+                                  </>
+                                )}
                               </td>
                               <td>
                                 <StatusBadge value={state.value}>
@@ -904,6 +939,7 @@ export function AdminAIPage() {
                 )}
               </>
             )}
+            {tab === "context" && <AdminContextTraces />}
           </section>
         </>
       )}

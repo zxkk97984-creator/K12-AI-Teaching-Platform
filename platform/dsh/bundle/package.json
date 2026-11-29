@@ -1,0 +1,47 @@
+{
+  "name": "dsh-knodo-agents",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local DeepSeek Harness presets for the Shuangling K12 assistants: Knodo-parity tutors/designer/memory roles, plus an upgrade layer with deterministic contract validation, citation verification, an auditable memory ledger and a golden-case evaluation suite.",
+  "exports": {
+    ".": "./index.js",
+    "./kb": "./kb/index.js",
+    "./kb/locale/*.json": "./kb/locale/*.json",
+    "./kb/icon": "./kb/icon.svg",
+    "./contract": "./contract/index.js",
+    "./contract/locale/*.json": "./contract/locale/*.json",
+    "./contract/icon": "./contract/icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "kb",
+    "contract",
+    "skills",
+    "evals",
+    "data",
+    "cordis.patch.yml",
+    "locale",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "agent-preset",
+    "knodo",
+    "k12",
+    "knowledge-base",
+    "contract-validation"
+  ],
+  "license": "MIT"
+}

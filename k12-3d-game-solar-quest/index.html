@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="星图修复者 · Solar Quest：基于 three.js 的太阳系 3D 互动教育游戏" />
+    <title>星图修复者 · Solar Quest</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- three.js 画布 -->
+      <div id="scene-container" aria-hidden="true"></div>
+      <div class="screen-vignette" aria-hidden="true"></div>
+
+      <!-- ================= HUD ================= -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top">
+          <section class="panel mission-panel">
+            <header class="mission-header">
+              <span class="mission-tag" id="mission-index">任务 01 / 08</span>
+              <span class="mission-state" id="mission-state">解析星尘线索</span>
+            </header>
+            <p class="mission-clue" id="mission-clue">正在接收星尘线索…</p>
+            <div class="mission-progress" id="mission-progress" aria-label="档案修复进度"></div>
+          </section>
+
+          <nav class="hud-actions" aria-label="功能按钮">
+            <button type="button" class="hud-btn" id="btn-map" title="打开太阳系星图（M）">
+              <span class="hud-btn-label">星图</span><kbd>M</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-codex" title="查看行星档案（Tab）">
+              <span class="hud-btn-label">档案</span><kbd>Tab</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-help" title="查看操作说明（H）">
+              <span class="hud-btn-label">操作</span><kbd>H</kbd>
+            </button>
+            <button type="button" class="hud-btn" id="btn-sound" title="开启 / 关闭音效" aria-pressed="true">
+              <span class="hud-btn-label" id="sound-label">音效开</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="scan-hint hidden" id="scan-hint">
+          <span class="key">E</span>
+          <span id="scan-hint-text">扫描附近行星</span>
+        </div>
+
+        <div class="hud-bottom">
+          <section class="panel status-panel">
+            <div class="status-line">
+              <span class="status-label">能量</span>
+              <div class="energy-track"><div class="energy-fill" id="energy-fill"></div></div>
+              <span class="status-value" id="energy-value">100</span>
+            </div>
+            <div class="status-meta">
+              <span id="speed-value">航速 0</span>
+              <span id="nearest-value">最近天体：—</span>
+            </div>
+          </section>
+
+          <div class="crosshair" aria-hidden="true"><span></span></div>
+
+          <p class="mini-tip" id="mini-tip">
+            鼠标拖拽环绕视角 · 滚轮缩放 · WASD 飞行 · Shift 加速 · E 扫描
+          </p>
+        </div>
+
+        <div class="planet-tooltip hidden" id="planet-tooltip"></div>
+
+        <!-- 触屏设备虚拟控制（桌面端自动隐藏） -->
+        <div class="touch-controls" id="touch-controls" aria-label="触屏控制">
+          <div class="touch-pad">
+            <button type="button" class="touch-btn touch-up" data-move="forward" aria-label="向前飞行">▲</button>
+            <button type="button" class="touch-btn touch-left" data-move="left" aria-label="向左飞行">◀</button>
+            <button type="button" class="touch-btn touch-right" data-move="right" aria-label="向右飞行">▶</button>
+            <button type="button" class="touch-btn touch-down" data-move="back" aria-label="向后飞行">▼</button>
+          </div>
+          <div class="touch-actions">
+            <button type="button" class="touch-btn action" id="touch-boost" aria-label="脉冲加速">加速</button>
+            <button type="button" class="touch-btn action primary" id="touch-scan" aria-label="扫描行星">扫描</button>
+          </div>
+        </div>
+
+        <div class="scan-overlay hidden" id="scan-overlay">
+          <div class="scan-box">
+            <p class="scan-kicker">SCANNING</p>
+            <h3 class="scan-title" id="scan-title">正在扫描</h3>
+            <div class="scan-bar"><div class="scan-bar-fill" id="scan-bar-fill"></div></div>
+            <p class="scan-sub" id="scan-sub">解码行星档案…</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 开场 ================= -->
+      <div class="start-screen" id="start-screen">
+        <div class="start-inner">
+          <p class="start-kicker">K12 · 3D 互动科普游戏</p>
+          <h1 class="start-title" id="game-title">星图修复者</h1>
+          <p class="start-subtitle" id="game-subtitle">SOLAR QUEST · 太阳系探索计划</p>
+          <p class="start-intro" id="game-intro"></p>
+          <div class="start-goals">
+            <div class="goal"><b>探索</b><span>驾驶探测器穿越太阳系</span></div>
+            <div class="goal"><b>推理</b><span>根据线索匹配八大行星</span></div>
+            <div class="goal"><b>学习</b><span>扫描行星，修复星图档案</span></div>
+          </div>
+          <button type="button" class="primary-btn" id="start-button">启动逐光号</button>
+          <p class="start-controls">
+            WASD 飞行 · 鼠标拖拽环绕视角 · 滚轮缩放 · E 扫描 · M 星图 · Tab 档案
+          </p>
+        </div>
+      </div>
+
+      <!-- ================= 加载 ================= -->
+      <div class="loading-screen" id="loading-screen">
+        <div class="loading-ring" aria-hidden="true"></div>
+        <p class="loading-text">正在生成太阳系…</p>
+      </div>
+
+      <!-- ================= 弹窗层 / 提示层 ================= -->
+      <div class="modal-layer hidden" id="modal-layer" role="dialog" aria-modal="true"></div>
+      <div class="toast-layer" id="toast-layer" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
