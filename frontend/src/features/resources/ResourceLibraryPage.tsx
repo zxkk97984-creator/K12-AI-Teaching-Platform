@@ -38,7 +38,7 @@ export function ResourceLibraryPage() {
   const filter = categories.some(([value]) => value === filterValue) ? filterValue as Filter : "ALL";
   const stageValue = params.get("stage");
   const stage = LIBRARY_STAGES.some(([value]) => value === stageValue) ? stageValue! : "";
-  const showExamples = params.get("include_examples") === "true";
+
   const returnTo = `/resources${params.size ? `?${params}` : ""}`;
   const [query, setQuery] = useState(applied);
   const [items, setItems] = useState<LibraryItem[]>([]);
@@ -50,7 +50,7 @@ export function ResourceLibraryPage() {
   const [bookmarkError, setBookmarkError] = useState("");
   const [busyBookmark, setBusyBookmark] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const contextKey = `${userId}:${applied}:${filter}:${stage}:${showExamples}`;
+  const contextKey = `${userId}:${applied}:${filter}:${stage}`;
   const [catalogContext, setCatalogContext] = useState("");
   const moreController = useRef<AbortController | null>(null);
   const requestGeneration = useRef(0);
@@ -63,13 +63,18 @@ export function ResourceLibraryPage() {
   const displayedItems = catalogContext === contextKey ? items : [];
   const reading = loading || catalogContext !== contextKey;
   useEffect(() => setQuery(applied), [applied]);
+  useEffect(() => {
+    if (!params.has("include_examples")) return;
+    const next = new URLSearchParams(params);
+    next.delete("include_examples");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
 
-  function updateFilters(values: { q?: string; category?: Filter; stage?: string; includeExamples?: boolean }) {
+  function updateFilters(values: { q?: string; category?: Filter; stage?: string }) {
     const next = new URLSearchParams(params);
     if (next.get("type") === "course" && !next.has("category")) next.set("category", "COURSE");
     for (const [key, value] of Object.entries(values)) {
-      const name = key === "includeExamples" ? "include_examples" : key;
-      if (!value || value === "ALL") next.delete(name); else next.set(name, String(value));
+      if (!value || value === "ALL") next.delete(key); else next.set(key, String(value));
     }
     next.delete("type");
     setParams(next);
@@ -82,7 +87,7 @@ export function ResourceLibraryPage() {
     const current = () => active && requestGeneration.current === generation;
     moreController.current?.abort();
     setLoading(true); setLoadingMore(false); setError(""); setBookmarkError(""); setBusyBookmark(""); setItems([]); setTotal(0); setOffset(0);
-    void listLibrary({ q: applied, category: filter === "ALL" ? undefined : filter, stage: stage || undefined, includeExamples: showExamples }, controller.signal)
+    void listLibrary({ q: applied, category: filter === "ALL" ? undefined : filter, stage: stage || undefined, includeExamples: true }, controller.signal)
       .then((catalog) => {
         if (!current()) return;
         setCatalogContext(contextKey); setItems(catalog.items); setTotal(catalog.total); setOffset(catalog.offset + catalog.items.length);
@@ -90,7 +95,7 @@ export function ResourceLibraryPage() {
         if (current() && !controller.signal.aborted) { setCatalogContext(contextKey); setError(caught instanceof Error ? caught.message : "教学资料暂时无法读取"); }
       }).finally(() => { if (current()) setLoading(false); });
     return () => { active = false; controller.abort(); moreController.current?.abort(); };
-  }, [userId, applied, filter, stage, showExamples, refresh]);
+  }, [userId, applied, filter, stage, refresh]);
 
   async function loadMore() {
     if (loadingMore) return;
@@ -98,7 +103,7 @@ export function ResourceLibraryPage() {
     const controller = new AbortController(); moreController.current = controller;
     setLoadingMore(true); setError("");
     try {
-      const catalog = await listLibrary({ q: applied, category: filter === "ALL" ? undefined : filter, stage: stage || undefined, offset, includeExamples: showExamples }, controller.signal);
+      const catalog = await listLibrary({ q: applied, category: filter === "ALL" ? undefined : filter, stage: stage || undefined, offset, includeExamples: true }, controller.signal);
       if (requestGeneration.current !== generation) return;
       setItems((rows) => [...rows, ...catalog.items]); setTotal(catalog.total); setOffset(catalog.offset + catalog.items.length);
     } catch (caught) { if (requestGeneration.current === generation) setError(caught instanceof Error ? caught.message : "更多资料暂时无法读取"); }
@@ -154,7 +159,7 @@ export function ResourceLibraryPage() {
         <label className="library-stage-filter"><span>适用学段</span><select value={stage} onChange={(event) => updateFilters({ stage: event.target.value })}><option value="">全部学段</option>{LIBRARY_STAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       </form></div>
       <div className="library-filter-line"><div className="od-library-filters" role="group" aria-label="内容类型">{categories.map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => updateFilters({ category: value })}>{label}</button>)}</div>
-        <label className="library-example-switch"><input type="checkbox" checked={showExamples} onChange={(event) => updateFilters({ includeExamples: event.target.checked })} />显示演示内容</label><div className="library-results-meta" aria-live="polite">{reading ? "正在读取教学资料…" : `共 ${total} 项${applied ? ` · 搜索“${applied}”` : ""}`}</div>
+        <div className="library-results-meta" aria-live="polite">{reading ? "正在读取教学资料…" : `共 ${total} 项${applied ? ` · 搜索“${applied}”` : ""}`}</div>
       </div>
       {(applied || filter !== "ALL" || stage) ? <button type="button" className="library-clear-filters" onClick={() => { setQuery(""); setParams({}); }}>清除筛选</button> : null}
     </div>

@@ -12,7 +12,7 @@ const me: MeResponse = {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it("opens the voice settings after the account finishes loading", async () => {
+it("opens the shared DeepSeek voice settings after the account finishes loading", async () => {
   vi.spyOn(identityApi, "getMe").mockResolvedValue(me);
   const previousUrl = window.location.href;
   const previousScroll = Element.prototype.scrollIntoView;
@@ -21,7 +21,9 @@ it("opens the voice settings after the account finishes loading", async () => {
   window.history.replaceState(null, "", "/settings#settings-narration-voice");
   try {
     render(<SettingsPage />);
-    await screen.findByLabelText("朗读声音");
+    const select = await screen.findByLabelText("DeepSeek 朗读音色") as HTMLSelectElement;
+    expect(Array.from(select.options, option => option.textContent)).toEqual(["海星（女声）", "暗潮（男声）"]);
+    expect(screen.getByLabelText("桌宠大小")).toBeTruthy();
     await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "center" }));
   } finally {
     Element.prototype.scrollIntoView = previousScroll;

@@ -197,7 +197,7 @@ describe("ChapterReader", () => {
     const range = document.createRange(); range.selectNodeContents(selected);
     window.getSelection()?.removeAllRanges(); window.getSelection()?.addRange(range);
     fireEvent.mouseUp(selected);
-    expect(onAnswerSelect).toHaveBeenCalledWith("b3", "合成可朗读参考答案");
+    expect(onAnswerSelect).toHaveBeenCalledWith("b3", "合成可朗读参考答案", "Q01");
     expect(onSelect).not.toHaveBeenCalled();
     expect(api.postPageContext).not.toHaveBeenCalled();
     expect(container.querySelector('[data-narration-exclude="true"]')).toBeTruthy();

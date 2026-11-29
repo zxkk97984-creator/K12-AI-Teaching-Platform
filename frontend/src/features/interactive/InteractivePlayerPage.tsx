@@ -7,9 +7,10 @@ import { patchPreferences } from "../identity/api";
 import { useLearningPageContext } from "../companion/useLearningPageContext";
 import { useConversation } from "../conversation/ConversationProvider";
 import { useLearningTeacher } from "../companion/LearningTeacherContext";
-import { getInteractive, getInteractiveDocument, getInteractiveSession, interactiveAudioUrl, interactiveCoverUrl, listInteractive, startInteractive, type InteractiveDetail, type InteractivePrompt, type InteractiveSession } from "./api";
+import { getInteractive, getInteractiveDocument, getInteractiveSession, interactiveCoverUrl, listInteractive, startInteractive, type InteractiveDetail, type InteractivePrompt, type InteractiveSession } from "./api";
 import { openInteractiveSession } from "./openSession";
 import { useNarration } from "./useNarration";
+import { loadActivitySpeech } from "../voice/api";
 import { CHANNEL, isObject, validatedMessage, type PlaybackStep, type WorkspaceCommand } from "./bridge";
 import { useLessonPlayback } from "./useLessonPlayback";
 import { ActivitySaveQueue, type ActivityPatch } from "./ActivitySaveQueue";
@@ -74,7 +75,11 @@ export function InteractivePlayerPage() {
   const checkpointBatch = useRef<{ gameState: Record<string, unknown>; messageIds: string[] } | null>(null);
   const checkpointTimer = useRef<number | null>(null);
   const commandRequests = useRef(new Map<string, CommandRequest>());
-  const narrator = useNarration(prompt => interactiveAudioUrl(sessionRef.current?.id ?? "", prompt.id, activeScope()), `k12:interactive:voice:${account?.user.id}:v1`);
+  const narrator = useNarration((prompt, voiceId, signal) => {
+    const session = sessionRef.current;
+    if (!session) return Promise.reject(new Error("活动尚未准备好。"));
+    return loadActivitySpeech(session.id, prompt.id, voiceId, signal, activeScope(), stage ?? undefined);
+  });
   const manifest = detail?.manifest;
   const catalogRoute = returnTo ?? (detail?.resource.purpose === "GAME" ? "/practice" : detail?.resource.purpose === "LESSON" ? "/animations" : "/activities");
   const currentScene = manifest?.scenes.find(item => item.id === sceneId) ?? manifest?.scenes[0];

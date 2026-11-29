@@ -52,7 +52,7 @@ describe("shared teaching library", () => {
   it("restores combined URL filters and keeps their exact return path on detail links", async () => {
     open("/resources?q=数据&category=ANIMATION&stage=PRIMARY_LOWER");
     await screen.findByRole("heading", { name: "视频" });
-    expect(api.listLibrary).toHaveBeenCalledWith({ q: "数据", category: "ANIMATION", stage: "PRIMARY_LOWER", includeExamples: false }, expect.any(AbortSignal));
+    expect(api.listLibrary).toHaveBeenCalledWith({ q: "数据", category: "ANIMATION", stage: "PRIMARY_LOWER", includeExamples: true }, expect.any(AbortSignal));
     const href = screen.getByRole("link", { name: "打开动画讲解：视频" }).getAttribute("href")!;
     const url = new URL(href, "http://localhost");
     expect(url.searchParams.get("scope")).toBe("library");
@@ -65,25 +65,18 @@ describe("shared teaching library", () => {
   it("changes only the library filter when choosing a different school stage", async () => {
     open(); await screen.findByRole("heading", { name: "视频" });
     fireEvent.change(screen.getByRole("combobox", { name: "适用学段" }), { target: { value: "JUNIOR" } });
-    await waitFor(() => expect(api.listLibrary).toHaveBeenLastCalledWith({ q: "", category: undefined, stage: "JUNIOR", includeExamples: false }, expect.any(AbortSignal)));
+    await waitFor(() => expect(api.listLibrary).toHaveBeenLastCalledWith({ q: "", category: undefined, stage: "JUNIOR", includeExamples: true }, expect.any(AbortSignal)));
     expect(identity.profile.stage).toBe("SENIOR");
     expect(screen.getByTestId("location").textContent).toContain("stage=JUNIOR");
   });
 
-  it("updates the examples checkbox, URL and shared request together and removes the filter when cleared", async () => {
-    vi.mocked(api.listLibrary).mockImplementation(async (options) => catalog(options?.includeExamples ? [...items, item("演示课", "COURSE", {is_test_fixture: true})] : items));
-    open(); await screen.findByRole("heading", {name: "视频"});
-    const examples = screen.getByRole("checkbox", {name: "显示演示内容"}) as HTMLInputElement;
-    fireEvent.click(examples);
+  it("always includes demonstration materials without exposing or retaining a switch", async () => {
+    vi.mocked(api.listLibrary).mockImplementation(async () => catalog([...items, item("演示课", "COURSE", {is_test_fixture: true})]));
+    open("/resources?include_examples=true"); await screen.findByRole("heading", {name: "视频"});
     await screen.findByRole("heading", {name: "演示课"});
-    expect(examples.checked).toBe(true);
-    expect(screen.getByTestId("location").textContent).toBe("/resources?include_examples=true");
+    expect(screen.queryByRole("checkbox", {name: "显示演示内容"})).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/resources"));
     expect(api.listLibrary).toHaveBeenLastCalledWith(expect.objectContaining({includeExamples: true}), expect.any(AbortSignal));
-    fireEvent.click(examples);
-    await waitFor(() => expect(screen.queryByRole("heading", {name: "演示课"})).toBeNull());
-    expect(examples.checked).toBe(false);
-    expect(screen.getByTestId("location").textContent).toBe("/resources");
-    expect(api.listLibrary).toHaveBeenLastCalledWith(expect.objectContaining({includeExamples: false}), expect.any(AbortSignal));
   });
 
   it("uses the server total and loads items beyond the first 100", async () => {
@@ -93,7 +86,7 @@ describe("shared teaching library", () => {
     expect(screen.getByText("共 101 项")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "加载更多（已显示 100 / 101 项）" }));
     await screen.findByRole("heading", { name: "最后一项" });
-    expect(api.listLibrary).toHaveBeenLastCalledWith({ q: "", category: undefined, stage: undefined, offset: 100, includeExamples: false }, expect.any(AbortSignal));
+    expect(api.listLibrary).toHaveBeenLastCalledWith({ q: "", category: undefined, stage: undefined, offset: 100, includeExamples: true }, expect.any(AbortSignal));
     expect(screen.queryByRole("button", { name: /加载更多/ })).toBeNull();
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(101);
   });

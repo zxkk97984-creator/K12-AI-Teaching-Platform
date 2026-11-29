@@ -24,7 +24,7 @@ function setup(overrides: Partial<ReturnType<typeof useNarration>> = {}, audio?:
 describe('compact narration controls', () => {
   it('starts folded without repeating voice warnings and keeps playback available', () => {
     const g=setup();expect(g.settings.open).toBe(false);
-    expect(document.querySelector('.interactive-audio-status')!.textContent).toBe('没有可用的普通话声音，可阅读讲解');
+    expect(document.querySelector('.interactive-audio-status')!.textContent).toBe('语音合成暂时不可用，可继续阅读讲解。');
     fireEvent.click(screen.getByRole('button',{name:'播放讲解'}));expect(g.play).toHaveBeenCalledWith(prompt);
     expect(g.narrator.pause).not.toHaveBeenCalled();
   });
@@ -42,12 +42,12 @@ describe('compact narration controls', () => {
     fireEvent.focusIn(screen.getByRole('button',{name:'画布外侧'}));expect(more.open).toBe(false);
     fireEvent.click(g.toggle);await waitFor(()=>expect(g.settings.open).toBe(true));fireEvent.pointerDown(screen.getByRole('button',{name:'画布外侧'}));expect(g.settings.open).toBe(false);
   });
-  it('retains recorded-audio restrictions and the selected-voice warning', async () => {
+  it('offers DeepSeek voices even when the prompt has an authored recording', async () => {
     const g=setup({},'audio/intro.wav');fireEvent.click(g.toggle);await waitFor(()=>expect(g.settings.open).toBe(true));
-    expect((screen.getByLabelText('朗读声音') as HTMLSelectElement).disabled).toBe(true);
-    expect((screen.getByLabelText('朗读声音') as HTMLSelectElement).value).toBe('recorded');
-    expect(g.settings.textContent).toContain('本段使用课件音频');
-    cleanup();setup({voiceNotice:'所选声音当前不可用，也没有可用的普通话声音，请选择其他声音或阅读讲解。'});
-    expect(document.querySelector('.interactive-audio-status')!.textContent).toContain('所选声音当前不可用');
+    const select = screen.getByLabelText('朗读音色') as HTMLSelectElement;
+    expect(select.disabled).toBe(false);
+    expect(select.value).toBe('stella');
+    fireEvent.change(select,{target:{value:'tide'}});
+    expect(g.narrator.selectVoice).toHaveBeenCalledWith('tide');
   });
 });

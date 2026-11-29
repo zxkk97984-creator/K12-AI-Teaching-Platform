@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNarration } from "../interactive/useNarration";
-import type { InteractivePrompt } from "../interactive/api";
+import { useNarration, type NarrationPrompt } from "../interactive/useNarration";
+import { loadChapterSpeech, type ChapterSpeechSource } from "../voice/api";
 import type { ReadingSegment } from "./chapterNarration";
 import { narrationVoiceStorageKey } from "../interactive/useNarrationVoice";
 
-type QueuedSegment = ReadingSegment & { prompt: InteractivePrompt };
+type QueuedSegment = ReadingSegment & { prompt: NarrationPrompt };
 
-export function useChapterNarration(chapterKey: string, userId?: string) {
-  const narrator = useNarration(() => "", narrationVoiceStorageKey(userId));
+export function useChapterNarration(chapterKey: string, userId?: string, source?: ChapterSpeechSource) {
+  const narrator = useNarration((prompt, voiceId, signal) => {
+    if (!source) return Promise.reject(new Error("课文还未准备好。"));
+    return loadChapterSpeech(source, prompt, voiceId, signal);
+  }, narrationVoiceStorageKey(userId));
   const [queue, setQueue] = useState<QueuedSegment[]>([]);
   const [position, setPosition] = useState(0);
   const [scope, setScope] = useState<"chapter" | "selection">("chapter");
@@ -24,12 +27,12 @@ export function useChapterNarration(chapterKey: string, userId?: string) {
 
   useEffect(() => () => stop(), [chapterKey, userId, stop]);
 
-  const start = useCallback((segments: ReadingSegment[], nextScope: "chapter" | "selection" = "chapter") => {
+  const start = useCallback((segments: ReadingSegment[], nextScope: "chapter" | "selection" = "chapter", questionId?: string) => {
     stop();
     const request = ++sequence.current;
     const next = segments.filter((segment) => segment.text.trim()).map((segment, index) => ({
       ...segment,
-      prompt: { id: `reader-${request}-${index}`, scene_id: "chapter", text: segment.text, trigger: "MANUAL" as const, audio: null },
+      prompt: { id: `reader-${request}-${index}`, text: segment.text, blockId: segment.blockId, questionId },
     }));
     if (!next.length) {
       setMessage("正文仍在排版或没有可朗读的文字，请稍后重试。");

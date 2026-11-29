@@ -4,30 +4,20 @@ import { ChapterMarkdown } from "./ChapterMarkdown";
 import { chapterNarrationSegments, selectionNarrationSegments, splitNarrationText } from "./chapterNarration";
 import { useChapterNarration } from "./useChapterNarration";
 import { ReaderNarrationPanel } from "./ReaderNarrationPanel";
+import { loadChapterSpeech } from "../voice/api";
+import { ApiError } from "../identity/api";
+import { audioBlob, installAudioFixture } from "../voice/audioTestFixture";
 
-class TestUtterance {
-  text: string;
-  onstart?: () => void;
-  onend?: () => void;
-  onpause?: () => void;
-  onresume?: () => void;
-  onerror?: () => void;
-  constructor(text: string) { this.text = text; }
+vi.mock("../voice/api", () => ({ loadChapterSpeech: vi.fn() }));
+const source = { chapterId: "chapter", revision: 1 };
+
+function useTestNarration(key: string) {
+  return useChapterNarration(key, undefined, source);
 }
 
-function speechEngine() {
-  const utterances: TestUtterance[] = [];
-  const synthesis = {
-    paused: false,
-    getVoices: () => [{ lang: "zh-CN", name: "测试普通话" }],
-    speak: vi.fn((speech: TestUtterance) => { utterances.push(speech); speech.onstart?.(); }),
-    cancel: vi.fn(),
-    pause: vi.fn(() => { synthesis.paused = true; utterances.at(-1)?.onpause?.(); }),
-    resume: vi.fn(() => { synthesis.paused = false; utterances.at(-1)?.onresume?.(); }),
-  };
-  vi.stubGlobal("speechSynthesis", synthesis);
-  vi.stubGlobal("SpeechSynthesisUtterance", TestUtterance);
-  return { synthesis, utterances };
+function speechFixture() {
+  vi.mocked(loadChapterSpeech).mockReset().mockResolvedValue(audioBlob());
+  return installAudioFixture();
 }
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
@@ -78,58 +68,59 @@ const segments = [{ text: "第一段课文", blockId: "b1" }, { text: "第二段
 
 describe("chapter narration playback", () => {
   it("advances only on completion, applies settings to the next segment, and reports finishing", async () => {
-    const { synthesis, utterances } = speechEngine();
-    const { result } = renderHook(() => useChapterNarration("chapter:r1"));
+    const { players } = speechFixture();
+    const { result } = renderHook(() => useTestNarration("chapter:r1"));
     await act(async () => result.current.start(segments));
     expect(result.current.status).toBe("speaking");
     expect(result.current.activeBlockId).toBe("b1");
     act(() => result.current.setRate(1.5));
-    expect(synthesis.speak).toHaveBeenCalledOnce();
-    await act(async () => utterances[0].onend?.());
-    expect(utterances[1]).toMatchObject({ text: "第二段课文", rate: 1.5 });
+    expect(loadChapterSpeech).toHaveBeenCalledOnce();
+    await act(async () => players[0].finish());
+    expect(vi.mocked(loadChapterSpeech).mock.calls[1][1].text).toBe("第二段课文");
+    expect(players[1].playbackRate).toBe(1.5);
     expect(result.current.activeBlockId).toBe("b2");
     expect(result.current.position).toBe(1);
-    await act(async () => utterances[1].onend?.());
+    await act(async () => players[1].finish());
     expect(result.current.status).toBe("ended");
     expect(result.current.activeBlockId).toBeNull();
-    expect(synthesis.speak).toHaveBeenCalledTimes(2);
+    expect(loadChapterSpeech).toHaveBeenCalledTimes(2);
   });
 
   it("pauses, resumes, stops and ignores completion from cancelled speech", async () => {
-    const { synthesis, utterances } = speechEngine();
-    const { result } = renderHook(() => useChapterNarration("chapter:r1"));
+    const { players } = speechFixture();
+    const { result } = renderHook(() => useTestNarration("chapter:r1"));
     await act(async () => result.current.start(segments));
     act(() => result.current.pause());
     expect(result.current.status).toBe("paused");
     await act(async () => result.current.resume());
     expect(result.current.status).toBe("speaking");
     act(() => result.current.stop());
-    await act(async () => utterances[0].onend?.());
+    await act(async () => players[0].finish());
     expect(result.current.status).toBe("idle");
     expect(result.current.total).toBe(0);
-    expect(synthesis.speak).toHaveBeenCalledTimes(2);
+    expect(loadChapterSpeech).toHaveBeenCalledOnce();
   });
 
   it("replaces whole-chapter playback with selected text and does not resume old segments", async () => {
-    const { synthesis, utterances } = speechEngine();
-    const { result } = renderHook(() => useChapterNarration("chapter:r1"));
+    const { players } = speechFixture();
+    const { result } = renderHook(() => useTestNarration("chapter:r1"));
     await act(async () => result.current.start(segments));
     await act(async () => result.current.start([{ text: "只读选中句子", blockId: "b7" }], "selection"));
-    await act(async () => utterances[0].onend?.());
+    await act(async () => players[0].finish());
     expect(result.current.scope).toBe("selection");
     expect(result.current.segment?.text).toBe("只读选中句子");
     expect(result.current.activeBlockId).toBe("b7");
-    expect(synthesis.speak).toHaveBeenCalledTimes(2);
+    expect(loadChapterSpeech).toHaveBeenCalledTimes(2);
   });
 
   it("cancels on chapter changes, page hiding, signing out and unmounting", async () => {
-    const { synthesis, utterances } = speechEngine();
-    const { result, rerender, unmount } = renderHook(({ key }) => useChapterNarration(key), { initialProps: { key: "r1" } });
+    const { players } = speechFixture();
+    const { result, rerender, unmount } = renderHook(({ key }) => useTestNarration(key), { initialProps: { key: "r1" } });
     await act(async () => result.current.start(segments));
     rerender({ key: "r2" });
-    await act(async () => utterances[0].onend?.());
+    await act(async () => players[0].finish());
     expect(result.current.status).toBe("idle");
-    expect(synthesis.speak).toHaveBeenCalledOnce();
+    expect(loadChapterSpeech).toHaveBeenCalledOnce();
     await act(async () => result.current.start(segments));
     act(() => window.dispatchEvent(new Event("pagehide")));
     expect(result.current.status).toBe("idle");
@@ -137,40 +128,40 @@ describe("chapter narration playback", () => {
     act(() => window.dispatchEvent(new Event("identity:signed-out")));
     expect(result.current.status).toBe("idle");
     await act(async () => result.current.start(segments));
-    const cancellations = synthesis.cancel.mock.calls.length;
+    expect(players.at(-1)?.paused).toBe(false);
     unmount();
-    expect(synthesis.cancel.mock.calls.length).toBeGreaterThan(cancellations);
+    expect(players.at(-1)?.paused).toBe(true);
   });
 
   it("reports unavailable speech and blocks automatic progression after errors", async () => {
-    const { synthesis, utterances } = speechEngine();
-    const { result } = renderHook(() => useChapterNarration("r1"));
+    const { players } = speechFixture();
+    const { result } = renderHook(() => useTestNarration("r1"));
     await act(async () => result.current.start(segments));
-    act(() => utterances[0].onerror?.());
+    act(() => players[0].onerror?.());
     expect(result.current.status).toBe("error");
-    expect(synthesis.speak).toHaveBeenCalledOnce();
-    vi.stubGlobal("speechSynthesis", undefined);
+    expect(loadChapterSpeech).toHaveBeenCalledOnce();
+    vi.mocked(loadChapterSpeech).mockRejectedValueOnce(new ApiError(503, "UNAVAILABLE", "语音服务暂不可用。", null));
     await act(async () => result.current.start(segments));
     expect(result.current.status).toBe("unavailable");
     expect(result.current.activeBlockId).toBeNull();
   });
 
-  it("unpauses the engine when restarting after a paused cancellation", async () => {
-    const { synthesis, utterances } = speechEngine();
-    const { result } = renderHook(() => useChapterNarration("r1"));
+  it("starts a new clip when restarting after a paused cancellation", async () => {
+    const { players } = speechFixture();
+    const { result } = renderHook(() => useTestNarration("r1"));
     await act(async () => result.current.start(segments));
     act(() => result.current.pause());
-    synthesis.paused = true;
+    expect(players[0].paused).toBe(true);
     await act(async () => result.current.start(segments));
-    expect(synthesis.paused).toBe(false);
-    expect(utterances).toHaveLength(2);
+    expect(players).toHaveLength(2);
+    expect(players[1].paused).toBe(false);
     expect(result.current.status).toBe("speaking");
   });
 
   it("provides accessible playback controls and a useful empty-text error", async () => {
-    speechEngine();
+    speechFixture();
     function Harness() {
-      const narrator = useChapterNarration("r1");
+      const narrator = useTestNarration("r1");
       return <ReaderNarrationPanel narrator={narrator} onReadChapter={() => narrator.start(segments)} />;
     }
     render(<Harness />);
@@ -181,7 +172,7 @@ describe("chapter narration playback", () => {
     expect(screen.getByRole("button", { name: "继续朗读" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "停止朗读" }));
     expect(screen.getByRole("status").textContent).toContain("点击播放");
-    const { result } = renderHook(() => useChapterNarration("empty"));
+    const { result } = renderHook(() => useTestNarration("empty"));
     act(() => result.current.start([]));
     expect(result.current.message).toContain("正文仍在排版");
   });

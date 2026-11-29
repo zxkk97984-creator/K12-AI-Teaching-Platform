@@ -21,6 +21,7 @@ import {
   type InteractivePurpose,
 } from "../../features/interactive/api";
 import { useNarration } from "../../features/interactive/useNarration";
+import { loadPreviewSpeech } from "../../features/voice/api";
 import { useSearchParams } from "react-router-dom";
 import { useEditingRegistration } from "../../app/editing/EditingGuard";
 import { AdminDrawer } from "./AdminDrawer";
@@ -115,10 +116,10 @@ export function AdminInteractivePage() {
     "desktop",
   );
   const [previewEvents, setPreviewEvents] = useState<string[]>([]);
-  const previewNarration = useNarration(
-    (prompt) =>
-      `/api/v1/admin/resources/${selectedId}/interactive-revisions/${preview?.revisionId}/audio/${encodeURIComponent(prompt.id)}`,
-  );
+  const previewNarration = useNarration((prompt, voiceId, signal) => {
+    if (!selectedId || !preview) return Promise.reject(new Error("课件预览尚未准备好。"));
+    return loadPreviewSpeech(selectedId, preview.revisionId, prompt.id, voiceId, signal);
+  });
   useEffect(() => {
     if (!preview) previewNarration.stop();
   }, [preview, previewNarration.stop]);
@@ -1331,7 +1332,7 @@ export function AdminInteractivePage() {
                     type="button"
                     onClick={() => void previewNarration.play(prompt)}
                   >
-                    试听{prompt.audio ? "上传音频" : "系统声音"}
+                    试听 DeepSeek 朗读
                   </button>
                 </li>
               ))}

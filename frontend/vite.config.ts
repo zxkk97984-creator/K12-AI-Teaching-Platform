@@ -33,9 +33,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["src/setupTests.ts"],
-    // Full parallel runs under CPU contention (k12 check) can push a single
-    // lazy-import-heavy UI case past the default 5s ceiling; 20s keeps only
-    // genuinely broken tests failing instead of load-related flakes.
+    // Keep the full suite below the point where lazy-import-heavy UI cases
+    // contend for CPU and miss their own asynchronous assertions.
+    maxWorkers: 4,
     testTimeout: 20_000,
     exclude: ["src/e2e/**", "**/node_modules/**", "**/dist/**"],
   },

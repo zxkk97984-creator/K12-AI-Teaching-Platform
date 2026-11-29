@@ -1075,6 +1075,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/interactive/sessions/{session_id}/speech/{prompt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Prompt Aloud */
+        post: operations["read_prompt_aloud_api_v1_interactive_sessions__session_id__speech__prompt_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/interactive/sessions/{session_id}/audio/{prompt_id}": {
         parameters: {
             query?: never;
@@ -1137,6 +1154,23 @@ export interface paths {
         put?: never;
         /** Activity Viewed */
         post: operations["activity_viewed_api_v1_interactive_sessions__session_id__viewed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voice/replies/{message_id}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Reply Aloud */
+        post: operations["read_reply_aloud_api_v1_voice_replies__message_id__speech_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5718,6 +5752,62 @@ export interface operations {
             };
         };
     };
+    read_prompt_aloud_api_v1_interactive_sessions__session_id__speech__prompt_id__post: {
+        parameters: {
+            query?: {
+                voice_id?: "stella" | "tide";
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
+            };
+            header?: {
+                Origin?: string | null;
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                session_id: string;
+                prompt_id: string;
+            };
+            cookie?: {
+                sl_csrf?: string | null;
+                sl_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": string;
+                };
+            };
+            /** @description Client disconnected during synthesis */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Speech synthesis is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     activity_audio_api_v1_interactive_sessions__session_id__audio__prompt_id__get: {
         parameters: {
             query?: {
@@ -5884,6 +5974,59 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    read_reply_aloud_api_v1_voice_replies__message_id__speech_post: {
+        parameters: {
+            query?: {
+                voice_id?: "stella" | "tide";
+            };
+            header?: {
+                Origin?: string | null;
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: {
+                sl_csrf?: string | null;
+                sl_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": string;
+                };
+            };
+            /** @description Client disconnected during synthesis */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Speech synthesis is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

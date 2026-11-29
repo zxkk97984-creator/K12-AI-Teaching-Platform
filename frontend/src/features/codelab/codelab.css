@@ -308,7 +308,7 @@ body .app-shell[data-code-surface] .app-breadcrumb { display: none; }
 body .app-shell[data-code-surface] .app-topbar-account { padding-right: 60px; }
 body .app-shell[data-code-surface] .app-content { max-width: none; padding: 12px 20px 20px; }
 body .app-shell[data-code-surface] .app-content > .codelab-page { width: 100%; max-width: none; padding: 0; margin: 0; }
-.codelab-pet-slot { position: absolute; top: 6px; right: 18px; width: 44px; height: 44px; pointer-events: none; }
+.codelab-pet-slot { position: absolute; top: 6px; right: 18px; width: var(--companion-code-slot-size, 44px); height: var(--companion-code-slot-size, 44px); pointer-events: none; }
 body .app-shell[data-code-surface] .companion-dock[data-minimized="true"] { width: 44px; }
 body .app-shell[data-code-surface] .companion-dock[data-minimized="true"] .companion-toggle { width: 44px; height: 44px; min-height: 44px; padding: 2px; margin: 0; }
 

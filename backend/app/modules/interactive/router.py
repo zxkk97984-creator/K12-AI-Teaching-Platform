@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import or_, select
@@ -52,6 +52,8 @@ from app.modules.interactive.service import (
 )
 from app.modules.resources.models import Resource
 from app.modules.resources.service import store_for
+from app.modules.voice.deepseek import DeepSeekVoice
+from app.modules.voice.service import WAV_RESPONSES, require_voice_output, speech_response
 
 router = APIRouter(tags=["interactive"])
 admin_router = APIRouter(tags=["interactive-admin"])
@@ -380,6 +382,40 @@ def private_file_response(file: InteractiveFile, settings: Any) -> FileResponse:
     )
 
 
+def prompt_text(revision: InteractiveRevision, prompt_id: str) -> str:
+    prompt = next(
+        (item for item in revision.manifest.get("prompts", []) if item.get("id") == prompt_id), None
+    )
+    if not prompt or not prompt.get("text"):
+        raise HTTPException(status_code=404, detail="该讲解不存在")
+    return prompt["text"]
+
+
+@admin_router.post(
+    "/admin/resources/{resource_id}/interactive-revisions/{revision_id}/speech/{prompt_id}",
+    dependencies=[Depends(csrf_dependency)],
+    response_class=Response,
+    responses=WAV_RESPONSES,
+)
+async def preview_prompt_speech(
+    resource_id: uuid.UUID,
+    revision_id: uuid.UUID,
+    prompt_id: str,
+    request: Request,
+    voice_id: DeepSeekVoice = "stella",
+    context: SessionContext = Depends(require_admin),
+    db: AsyncSession = Depends(get_session),
+) -> Response:
+    revision = await db.scalar(
+        select(InteractiveRevision).where(
+            InteractiveRevision.id == revision_id, InteractiveRevision.resource_id == resource_id
+        )
+    )
+    if revision is None:
+        raise HTTPException(status_code=404, detail="版本不存在")
+    return await speech_response(request, db, prompt_text(revision, prompt_id), voice_id)
+
+
 @admin_router.get(
     "/admin/resources/{resource_id}/interactive-revisions/{revision_id}/audio/{prompt_id}"
 )
@@ -654,6 +690,38 @@ async def activity_document(
         "document_html": document,
         "manifest": version.manifest,
     }
+
+
+@router.post(
+    "/interactive/sessions/{session_id}/speech/{prompt_id}",
+    dependencies=[Depends(csrf_dependency)],
+    response_class=Response,
+    responses=WAV_RESPONSES,
+)
+async def read_prompt_aloud(
+    session_id: uuid.UUID,
+    prompt_id: str,
+    request: Request,
+    voice_id: DeepSeekVoice = "stella",
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(require_student),
+    db: AsyncSession = Depends(get_session),
+) -> Response:
+    await require_voice_output(db, context)
+    viewer = await viewer_for(request, db, context.user.id, scope=scope, stage=stage)
+    try:
+        _session, _resource, revision = await owned_session(
+            db,
+            session_id=session_id,
+            owner_id=context.user.id,
+            viewer=viewer,
+            settings=request.app.state.settings,
+            active=True,
+        )
+    except InteractiveError as caught:
+        fail(caught)
+    return await speech_response(request, db, prompt_text(revision, prompt_id), voice_id)
 
 
 @router.get("/interactive/sessions/{session_id}/audio/{prompt_id}")

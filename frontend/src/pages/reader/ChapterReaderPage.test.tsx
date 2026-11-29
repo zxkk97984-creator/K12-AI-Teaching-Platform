@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChapterDetailDTO } from "../../features/content/types";
+import { loadChapterSpeech } from "../../features/voice/api";
+import { audioBlob, installAudioFixture } from "../../features/voice/audioTestFixture";
 
 const chapter: ChapterDetailDTO = {
   chapter_id: "ch1", course_id: "course", revision_id: "revision", revision: 1,
@@ -23,22 +25,17 @@ vi.mock("../../features/interactive/InteractiveLearningLinks", () => ({ Interact
 
 import { ChapterReaderPage } from "./ChapterReaderPage";
 
-const utterances: Array<{ text: string; onstart?: () => void; onend?: () => void }> = [];
+vi.mock("../../features/voice/api", () => ({ loadChapterSpeech: vi.fn() }));
+let audio: ReturnType<typeof installAudioFixture>;
 const highlights = new Map<string, { ranges: Range[] }>();
 beforeEach(() => {
-  utterances.length = 0;
+  audio = installAudioFixture();
+  vi.mocked(loadChapterSpeech).mockReset().mockResolvedValue(audioBlob());
   highlights.clear();
   vi.stubGlobal("CSS", { highlights });
   vi.stubGlobal("Highlight", class { ranges: Range[]; constructor(...ranges: Range[]) { this.ranges = ranges; } });
   window.history.replaceState(null, "", "/chapters/ch1");
-  vi.stubGlobal("speechSynthesis", {
-    getVoices: () => [{ lang: "zh-CN", name: "测试普通话" }], cancel: vi.fn(),
-    speak: (speech: typeof utterances[number]) => { utterances.push(speech); speech.onstart?.(); },
-  });
-  vi.stubGlobal("SpeechSynthesisUtterance", class {
-    text: string;
-    constructor(text: string) { this.text = text; }
-  });
+
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
 
@@ -48,16 +45,16 @@ describe("chapter page narration integration", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "朗读本章" })));
     expect(screen.getByRole("region", { name: "课文朗读" })).toBeTruthy();
     expect(screen.queryByLabelText("课文朗读声音")).toBeNull();
-    expect(screen.getByRole("link", { name: "朗读声音设置 →" }).getAttribute("href")).toBe("/settings#settings-narration-voice");
-    expect(utterances[0].text).toBe("测试章节");
-    await act(async () => utterances[0].onend?.());
-    await waitFor(() => expect(utterances[1].text).toBe("这是课文中需要朗读的内容。"));
+    expect(screen.getByRole("link", { name: "DeepSeek 朗读设置 →" }).getAttribute("href")).toBe("/settings#settings-narration-voice");
+    expect(vi.mocked(loadChapterSpeech).mock.calls[0][1].text).toBe("测试章节");
+    await act(async () => audio.players[0].finish());
+    await waitFor(() => expect(vi.mocked(loadChapterSpeech).mock.calls[1][1].text).toBe("这是课文中需要朗读的内容。"));
     expect(highlights.get("reader-narration")?.ranges[0].toString()).toBe("这是课文中需要朗读的内容。");
     expect(container.querySelector('[data-narrating="true"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "暂停朗读" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "继续朗读" })));
-    expect(utterances[2].text).toBe("这是课文中需要朗读的内容。");
-    await act(async () => utterances[2].onend?.());
+    expect(audio.players[1].paused).toBe(false);
+    await act(async () => audio.players[1].finish());
     expect(highlights.get("reader-narration")?.ranges[0].toString()).toBe("下一句独立高亮。");
     fireEvent.click(screen.getByRole("button", { name: "收起朗读" }));
     expect(screen.queryByRole("region", { name: "课文朗读" })).toBeNull();
@@ -67,7 +64,7 @@ describe("chapter page narration integration", () => {
   it("reads the validated selection instead of restarting the whole chapter", async () => {
     render(<ChapterReaderPage />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "朗读这段" })));
-    expect(utterances[0].text).toBe("需要朗读的内容");
+    expect(vi.mocked(loadChapterSpeech).mock.calls[0][1].text).toBe("需要朗读的内容");
     expect(screen.getByRole("status").textContent).toContain("选中文字 · 第 1 / 1 句");
     expect(highlights.get("reader-narration")?.ranges[0].toString()).toBe("需要朗读的内容");
   });

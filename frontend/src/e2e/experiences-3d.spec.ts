@@ -29,7 +29,7 @@ for (const stage of ["PRIMARY_LOWER", "PRIMARY_UPPER", "JUNIOR", "SENIOR"]) {
     expect(await page.locator(".scene-card img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await expect(page.locator("iframe")).toHaveCount(0);
     expect(playerRequests).toEqual(["/scene-players/computing-museum/images/computing-gallery.webp"]);
-    if (stage === "JUNIOR") await page.screenshot({ path: "test-results/3d-catalog-desktop.png" });
+    if (stage === "JUNIOR") await page.screenshot({ path: "test-results/reoptimize-20261129/3d-catalog-desktop.png" });
   });
 }
 
@@ -43,7 +43,7 @@ test("手机从更多打开目录，未知场景可返回", async ({ page }) => 
   await expect(page.getByRole("heading", { name: museum })).toBeVisible();
   await expect(more).toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await page.screenshot({ path: "test-results/3d-catalog-mobile.png" });
+  await page.screenshot({ path: "test-results/reoptimize-20261129/3d-catalog-mobile.png" });
 
   await page.goto(`${catalog}/unknown`);
   await expect(page.getByRole("heading", { name: "这个 3D 场景不存在" })).toBeVisible();
@@ -128,10 +128,15 @@ test.describe("沉浸式场馆", () => {
     const intro = frame.locator("#intro");
     const voiceManifest = await manifestRequest;
     expect(voiceManifest.ok()).toBe(true);
-    expect(Object.keys(await voiceManifest.json()).length).toBeGreaterThan(300);
+    const voiceEntries = Object.values(await voiceManifest.json()) as Array<{ file: string; duration: number }>;
+    expect(voiceEntries).toHaveLength(281);
+    expect(voiceEntries.every(entry => entry.file.endsWith(".mp3") && entry.duration > 0.4)).toBe(true);
+    const firstVoice = await page.request.get(`/scene-players/computing-museum/audio/voice/${voiceEntries[0].file}`);
+    expect(firstVoice.ok()).toBe(true);
+    expect((await firstVoice.body()).byteLength).toBeGreaterThan(10_000);
     await expect(intro).toBeVisible({ timeout: 45_000 });
     await expect(page.locator("vite-error-overlay")).toHaveCount(0);
-    await page.screenshot({ path: "test-results/3d-museum-entry.png" });
+    await page.screenshot({ path: "test-results/reoptimize-20261129/3d-museum-entry.png" });
 
     await intro.getByRole("button", { name: "自由探索" }).click();
     await expect(frame.locator("#hud")).toBeVisible({ timeout: 25_000 });

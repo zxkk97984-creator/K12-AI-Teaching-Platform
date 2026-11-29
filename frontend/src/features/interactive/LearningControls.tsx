@@ -2,26 +2,21 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { InteractivePrompt } from './api';
 import type { useNarration } from './useNarration';
 import type { useLessonPlayback } from './useLessonPlayback';
+import { NarrationVoiceOptions } from './NarrationVoiceOptions';
 
 type Narrator = ReturnType<typeof useNarration>;
-export const NARRATION_LABELS = { idle: '尚未朗读', loading: '准备语音中…', speaking: '正在朗读本段', paused: '朗读已暂停', ended: '本段朗读已结束', unavailable: '当前朗读声音不可用，请选择其他声音或阅读讲解。', error: '音频播放失败，请阅读讲解或重试。' };
+export const NARRATION_LABELS = { idle: '尚未朗读', loading: '准备语音中…', speaking: '正在朗读本段', paused: '朗读已暂停', ended: '本段朗读已结束', unavailable: '语音合成暂时不可用，可继续阅读讲解。', error: '音频播放失败，请阅读讲解或重试。' };
 type Automatic = ReturnType<typeof useLessonPlayback> & { total: number; begin: () => void; manual: () => void };
 
 function ControlText({ full, short }: { full: string; short: string }) {
   return <><span className="interactive-control-label">{full}</span><span className="interactive-control-short" aria-hidden="true">{short}</span></>;
 }
 
-function compactAudioStatus(narrator: Narrator, enabled: boolean, recorded: boolean) {
+function compactAudioStatus(narrator: Narrator, enabled: boolean) {
   if (!enabled) return '朗读已关闭，仍可阅读讲解';
   if (narrator.notice) return narrator.notice;
   if (narrator.muted) return '已静音，仍可阅读讲解';
   if (narrator.status === 'error') return '音频播放失败，可阅读讲解或重试';
-  if (!recorded && narrator.voiceNotice.startsWith('所选声音当前不可用')) {
-    return narrator.status === 'unavailable' ? '所选声音当前不可用，可阅读讲解' : `${NARRATION_LABELS[narrator.status]} · 所选声音当前不可用`;
-  }
-  if (narrator.status === 'unavailable' || (!recorded && narrator.voiceNotice.includes('没有可用的普通话声音'))) {
-    return '没有可用的普通话声音，可阅读讲解';
-  }
   return NARRATION_LABELS[narrator.status];
 }
 
@@ -69,12 +64,10 @@ export function NarrationControls({ narrator, prompt, enabled, started, enable, 
     };
   }, []);
   const busy = narrator.status === 'loading';
-  const recorded = Boolean(prompt?.audio);
-  const missingVoice = narrator.voiceId && !narrator.voiceOptions.some(voice => voice.id === narrator.voiceId);
   const playLabel = busy ? '准备语音…' : narrator.status === 'speaking' ? '暂停讲解' : narrator.status === 'paused' ? '继续讲解' : '播放讲解';
   const automaticLabel = automatic?.running ? '暂停播放' : automatic?.status === 'paused' ? '继续播放' : automatic?.status === 'ended' ? '再看一遍' : '自动播放';
-  const audioStatus = compactAudioStatus(narrator, enabled, recorded);
-  const fullStatus = narrator.notice || (!enabled ? '朗读已关闭，仍可阅读讲解和操作课件。' : narrator.muted ? '已静音，仍可阅读讲解和操作课件。' : recorded ? `${NARRATION_LABELS[narrator.status]} · 本段使用课件音频，音色由音频文件决定。` : narrator.status === 'unavailable' ? narrator.voiceNotice : `${NARRATION_LABELS[narrator.status]} · ${narrator.voiceNotice}`);
+  const audioStatus = compactAudioStatus(narrator, enabled);
+  const fullStatus = narrator.notice || (!enabled ? '朗读已关闭，仍可阅读讲解和操作课件。' : narrator.muted ? '已静音，仍可阅读讲解和操作课件。' : `${NARRATION_LABELS[narrator.status]} · ${narrator.voiceNotice}`);
   const playbackStatus = automatic?.status === 'ended' ? '演示播放完了，可以再看一遍或自己试一试' : automatic?.status === 'paused' ? '画面与讲解已暂停' : automatic?.status === 'error' ? '自动播放暂时中断，请重试' : `自动演示 ${automatic ? automatic.index + 1 : 0}/${automatic?.total ?? 0} · ${automatic?.status === 'reading' ? '按字幕播放' : '讲完本段再前进'}`;
   return <footer ref={root} className="interactive-control-area" data-pet-avoid data-automatic={automatic?.active || undefined}>
     <div className="interactive-voice-controls" aria-label="讲解朗读控制">
@@ -100,14 +93,14 @@ export function NarrationControls({ narrator, prompt, enabled, started, enable, 
         {enabled ? <details className="interactive-voice-settings" open={settingsOpen} onToggle={event => setSettingsOpen(event.currentTarget.open)}>
           <summary aria-label="声音设置" aria-controls={settingsId} aria-expanded={settingsOpen} title="声音、语速和静音设置"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--sl-surface)"/><circle cx="15" cy="17" r="3" fill="var(--sl-surface)"/></svg><span className="interactive-control-label">声音设置</span></summary>
           <div id={settingsId} className="interactive-voice-settings-content">
-            <label className="interactive-voice-choice">声音<select aria-label="朗读声音" title={recorded ? '本段使用课件音频，音色由音频文件决定' : `${narrator.voiceDescription} · 下一次播放时生效，选择会保存在当前浏览器`} disabled={recorded} value={recorded ? 'recorded' : narrator.voiceId} onChange={event => narrator.selectVoice(event.target.value)}>
-              {recorded ? <option value="recorded">课件音频</option> : <><option value="">自动普通话</option>{missingVoice ? <option value={narrator.voiceId}>所选声音暂不可用</option> : null}{['普通话', '粤语', '其他声音'].map(group => <optgroup key={group} label={group}>{narrator.voiceOptions.filter(voice => voice.group === group).map(voice => <option key={voice.id} value={voice.id}>{voice.label}</option>)}</optgroup>)}</>}
+            <label className="interactive-voice-choice">音色<select aria-label="朗读音色" value={narrator.voiceId} onChange={event => narrator.selectVoice(event.target.value)}>
+              <NarrationVoiceOptions />
             </select></label>
             <label>语速<select aria-label="朗读语速" title="下一次播放时生效" value={narrator.rate} onChange={event => narrator.setRate(Number(event.target.value))}><option value="0.8">慢</option><option value="1">正常</option><option value="1.2">快</option><option value="1.5">1.5 倍</option></select></label>
             <label><input type="checkbox" checked={narrator.muted} onChange={event => { narrator.setMuted(event.target.checked); narrator.stop(); }} />静音</label>
             <p className="interactive-voice-description">{fullStatus}</p>
             {automatic?.active && automatic.notice ? <p className="interactive-voice-description">{automatic.notice}</p> : null}
-            <p className="interactive-voice-description">声音与语速调整在下一次播放生效。</p>
+            <p className="interactive-voice-description">音色和语速在下一次播放生效。</p>
           </div>
         </details> : null}
         {children}

@@ -887,12 +887,8 @@ test("library separates textbooks from lectures and only reveals demo data on re
   const book = page.getByRole("article").filter({ hasText: "Python 3：从基础到项目" });
   await expect(book).toContainText("16 个可读章节");
   await page.screenshot({ path: "test-results/library-redesign/library-desktop.png" });
-  const examples = page.getByRole("checkbox", { name: "显示演示内容" });
-  await examples.click();
-  await expect(examples).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "显示演示内容" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "课程讲义", exact: true })).toBeVisible();
-  await examples.click();
-  await expect(examples).not.toBeChecked();
   await page.getByRole("button", { name: "教材", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(3);
   await book.getByRole("link", { name: "开始阅读" }).click();

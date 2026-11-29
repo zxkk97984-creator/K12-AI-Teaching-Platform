@@ -55,7 +55,7 @@ describe('automatic lesson playback', () => {
     vi.mocked(h.narrator.play).mockResolvedValue(false);
     await act(async () => h.result.current.start());
     expect(h.result.current.status).toBe('reading');
-    expect(h.result.current.notice).toContain('声音暂不可用');
+    expect(h.result.current.notice).toContain('语音暂不可用');
     await act(async () => vi.advanceTimersByTimeAsync(4150));
     expect(h.result.current.index).toBe(1);
     act(() => h.result.current.stop());

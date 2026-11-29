@@ -51,12 +51,13 @@ export function ChapterReaderPage() {
       selected_text: (context?.selectedText || selected || visible.map(node => node.textContent).join("\n")).slice(0,4000) };
   });
   const answerScope = `${account?.user.id}:${chapterId}:${state.kind === "ready" ? state.chapter.revision_id : ""}`;
-  const [answerSelection, setAnswerSelection] = useState<{ scope: string; blockId: string | null; text: string } | null>(null);
+  const [answerSelection, setAnswerSelection] = useState<{ scope: string; blockId: string | null; text: string; questionId: string } | null>(null);
   const selectedAnswer = answerSelection?.scope === answerScope ? answerSelection : null;
   useEffect(() => { setAnswerSelection(null); }, [answerScope]);
   const documentRef = useRef<HTMLDivElement>(null);
   const [narrationOpen, setNarrationOpen] = useState(false);
-  const narrator = useChapterNarration(`${chapterId}:${state.kind === "ready" ? state.chapter.revision_id : ""}`, account?.user.id);
+  const speechSource = state.kind === "ready" ? { chapterId, revision: state.chapter.revision, scope, stage } : undefined;
+  const narrator = useChapterNarration(`${chapterId}:${state.kind === "ready" ? state.chapter.revision_id : ""}`, account?.user.id, speechSource);
   useEffect(() => {
     if (!window.CSS?.highlights || typeof Highlight === "undefined") return;
     if (narrator.activeRange) CSS.highlights.set("reader-narration", new Highlight(narrator.activeRange));
@@ -118,7 +119,7 @@ export function ChapterReaderPage() {
     const blockId = selectedAnswer ? selectedAnswer.blockId : context?.blockId ?? null;
     if (!text || !documentRef.current) return;
     setNarrationOpen(true);
-    narrator.start(selectionNarrationSegments(documentRef.current, text, blockId), "selection");
+    narrator.start(selectionNarrationSegments(documentRef.current, text, blockId), "selection", selectedAnswer?.questionId);
   };
 
   return <ContentLayout returnTo={libraryReturn()} title={chapter.course_title} variant="reading" className={focused ? "reader-focus" : ""}
@@ -157,7 +158,7 @@ export function ChapterReaderPage() {
     <div ref={documentRef} className="reader-document" style={{ fontSize }}>
       <ChapterReader scope={scope} chapter={chapter} accountId={account?.user.id} resume={resume} locationHash={window.location.hash} onReadPosition={recordPosition}
         onSelect={(blockId, text) => { setAnswerSelection(null); void selectText(blockId, text); }}
-        onAnswerSelect={(blockId, text) => setAnswerSelection({ scope: answerScope, blockId, text: text.trim().slice(0, 4000) })} />
+        onAnswerSelect={(blockId, text, questionId) => setAnswerSelection({ scope: answerScope, blockId, questionId, text: text.trim().slice(0, 4000) })} />
     </div>
     {selectedAnswer ? <div className="reader-selection-bar" aria-live="polite"><span>已选中参考答案文字，可以手动朗读。</span><button type="button" onClick={readSelection}>朗读这段</button></div> : context ? <div className="reader-selection-bar" data-testid="reader-aside" aria-live="polite"><span>已选中 {context.selectedChars} 字，可以朗读或向老师提问。</span><div className="reader-selection-actions"><button type="button" onClick={readSelection}>朗读这段</button><button type="button" onClick={askTeacher}>解释这段内容</button></div></div> : null}
     {contextError ? <p className="form-error" role="alert">{contextError}</p> : null}

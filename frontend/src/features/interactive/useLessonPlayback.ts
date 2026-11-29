@@ -71,7 +71,7 @@ export function useLessonPlayback(options: Options) {
       if (narrator.muted) { readSilently(prompt, token, '已静音，按字幕阅读时间自动演示。'); return; }
       const accepted = await latest.current.narrator.play(prompt);
       if (isCurrent() && accepted) promptEngaged.current = true;
-      if (isCurrent() && !accepted && phase.current === 'narrating') readSilently(prompt, token, '声音暂不可用，按字幕阅读时间自动演示；可选择声音后重播。');
+      if (isCurrent() && !accepted && phase.current === 'narrating') readSilently(prompt, token, '语音暂不可用，按字幕阅读时间自动演示。');
     } catch (caught) {
       if (!isCurrent()) return;
       running.current = false; setStatus('error');
@@ -109,7 +109,7 @@ export function useLessonPlayback(options: Options) {
         running.current = false; generation.current += 1; clearTimer(); setStatus('error');
         setNotice('声音播放出错，自动播放已暂停；可重试或静音后播放字幕。');
       } else if (narrator.status === 'ended' && promptEngaged.current) advance(generation.current);
-      else if (narrator.status === 'unavailable') readSilently(prompt, generation.current, '声音暂不可用，按字幕阅读时间自动演示；可选择声音后重播。');
+      else if (narrator.status === 'unavailable') readSilently(prompt, generation.current, '语音暂不可用，按字幕阅读时间自动演示。');
     }
   }, [options.narrator.status, options.narrator.prompt_id, options.narrator.muted, advance, clearTimer, readSilently]);
   useEffect(() => {

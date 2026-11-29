@@ -90,9 +90,7 @@ test("library labels real formats, filters interactive lessons and returns to it
     return route.fulfill({ json: {items, total: items.length, limit: 100, offset: 0, profile: "DEVELOPMENT"} });
   });
   await page.goto("/resources");
-  const examples = page.getByLabel("显示演示内容");
-  await examples.click();
-  await expect(examples).toBeChecked();
+  await expect(page.getByLabel("显示演示内容")).toHaveCount(0);
   await expect(page.locator('.library-format-tag').filter({hasText: "HTML"})).toHaveCount(1);
   await expect(page.locator('.library-format-tag').filter({hasText: "MP4"})).toHaveCount(1);
   await page.getByRole("button", { name: "动画讲解", exact: true }).click();
@@ -106,7 +104,7 @@ test("library labels real formats, filters interactive lessons and returns to it
   await page.locator(".interactive-player-header > a").click();
   await expect(page).toHaveURL(/\/resources\?/);
   expect(new URL(page.url()).searchParams.get("category")).toBe("ANIMATION");
-  expect(new URL(page.url()).searchParams.get("include_examples")).toBe("true");
+  expect(new URL(page.url()).searchParams.get("include_examples")).toBeNull();
 });
 
 test("junior students can find animation lessons under animations and experiments", async ({ page }) => {

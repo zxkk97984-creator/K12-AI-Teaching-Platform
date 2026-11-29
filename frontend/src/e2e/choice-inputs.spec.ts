@@ -116,17 +116,8 @@ test("native choices keep compact boxes in every stage and responsive library", 
     for (const width of [1440, 1024, 768, 320]) {
       await page.setViewportSize({ width, height: 820 });
       await page.goto("/resources");
-      const choice = page.getByRole("checkbox", { name: "显示演示内容" });
-      await expect(choice).toBeVisible();
-      await expectCompactChoices(page);
-      // Query filters commit through a router transition; observe the settled
-      // controlled state rather than native check() immediately after click.
-      await choice.click();
-      await expect(choice).toBeChecked();
-      await choice.press("Space");
-      await expect(choice).not.toBeChecked();
-      await expect(choice).toBeFocused();
-      await expectCompactChoices(page);
+      await expect(page.getByRole("checkbox", { name: "显示演示内容" })).toHaveCount(0);
+      expect(await page.getByRole("combobox", { name: "适用学段" }).evaluate((el) => parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(44);
       expect(await page.getByRole("searchbox", { name: "搜索教学资料" }).evaluate((el) => parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(44);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     }

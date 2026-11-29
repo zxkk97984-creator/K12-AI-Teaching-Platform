@@ -50,4 +50,6 @@ async def speech_response(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from None
     if audio is None:
         return Response(status_code=204)
-    return Response(content=audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+    return Response(
+        content=audio, media_type="audio/wav", headers={"Cache-Control": "private, no-store"}
+    )

@@ -1,10 +1,11 @@
 import { PageHeading } from "../../app/layout/pageChrome";
 import { useEffect, useState } from "react";
 import { CompanionPetPicker } from "../../features/companion/CompanionPetPicker";
+import { COMPANION_SIZE_VALUES, useCompanionSize } from "../../features/companion/hooks/useCompanionSize";
 import { getCompanionPet, type CompanionPetId } from "../../features/companion/lib/sprite";
 import { AccountAvatar } from "../../features/identity/AccountAvatar";
 import { GradePicker } from "../../features/identity/GradePicker";
-import { NarrationVoiceSettings } from "./NarrationVoiceSettings";
+import { NarrationSettings } from "./NarrationSettings";
 import {
   ApiError, deleteAvatar, getMe, logout, patchPreferences, patchProfile, uploadAvatar,
 } from "../../features/identity/api";
@@ -20,6 +21,7 @@ const AVATAR_LIMIT = 2 * 1024 * 1024;
 
 export function SettingsPage() {
   const [me, setMe] = useState<MeResponse | null>(null);
+  const [companionSize, setCompanionSize] = useCompanionSize(me?.user.id ?? "pending");
   const [nickname, setNickname] = useState("");
   const [grade, setGrade] = useState<number | null>(null);
   const [style, setStyle] = useState<PreferredStyle>("AUTO");
@@ -197,7 +199,7 @@ export function SettingsPage() {
       <div className="settings-side-column">
         <section className="settings-panel settings-companion" aria-labelledby="settings-companion-title">
           <div className="settings-section-head"><span className="settings-index">03</span><div><h2 id="settings-companion-title">桌宠形象</h2><p>选一个陪你学习的伙伴，也可以在桌宠对话中更换。</p></div></div>
-          <CompanionPetPicker value={companionPetId} onChange={setCompanionPetId} disabled={busy || avatarBusy} />
+          <label className="settings-field settings-pet-size" htmlFor="settings-companion-size"><span>桌宠大小</span><select id="settings-companion-size" aria-label="桌宠大小" aria-describedby="settings-companion-size-help" value={companionSize} onChange={(event) => setCompanionSize(event.currentTarget.value)}>{Object.entries(COMPANION_SIZE_VALUES).map(([value, item]) => <option key={value} value={value}>{item.label}</option>)}</select><small id="settings-companion-size-help">选择后立即生效，保存在当前浏览器；空间不足时会自动缩放。</small></label><CompanionPetPicker value={companionPetId} onChange={setCompanionPetId} disabled={busy || avatarBusy} />
           <p className="settings-pet-status" role="status">{petChanged ? `已选择${selectedPet.displayName}，保存设置后生效。` : `当前陪伴你的是${selectedPet.displayName}。`}</p>
         </section>
         <section className="settings-panel settings-learning" aria-labelledby="settings-learning-title">
@@ -207,7 +209,7 @@ export function SettingsPage() {
             <label className="settings-field"><span>教师风格</span><select value={teacherStyle} onChange={(event) => setTeacherStyle(event.target.value as TeacherStyle)}>{TEACHER_STYLES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label className="settings-field"><span>感兴趣的内容</span><input value={interests} onChange={(event) => setInterests(event.target.value)} placeholder="例如：机器人、绘画" /><small>用逗号分隔，最多十项。</small></label>
             <label className="settings-field"><span>语音偏好</span><select value={voice} onChange={(event) => setVoice(event.target.value as VoicePreference)}>{VOICE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><small>朗读不会自动开启麦克风。</small></label>
-            <NarrationVoiceSettings userId={me.user.id} />
+            <NarrationSettings userId={me.user.id} />
             <label className="settings-toggle"><input type="checkbox" checked={autoRead} onChange={(event) => setAutoRead(event.target.checked)} /><span><strong>自动朗读新回复</strong><small>默认关闭；仅在语音输出开启时朗读当前对话的新回复一次，不打断课文、课件或录音。</small></span></label>
             <label className="settings-toggle"><input type="checkbox" checked={proactive} onChange={(event) => setProactive(event.target.checked)} /><span><strong>主动引导</strong><small>需要时由霜铃提示下一步。</small></span></label>
           </div>

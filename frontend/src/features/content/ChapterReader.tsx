@@ -145,7 +145,7 @@ export function ChapterReader({
   locationHash?: string;
   accountId?: string;
   scope?: AccessScope;
-  onAnswerSelect?: (blockId: string | null, selectedText: string) => void;
+  onAnswerSelect?: (blockId: string | null, selectedText: string, questionId: string) => void;
 }) {
   const readerRef = useRef<HTMLElement | null>(null);
   const restoringRef = useRef(false);
@@ -196,8 +196,10 @@ export function ChapterReader({
     const element =
       anchor instanceof Element ? anchor : (anchor?.parentElement ?? null);
     const host = element?.closest("[data-block-id]") ?? null;
-    if (element?.closest(".self-test-answer__panel")) {
-      onAnswerSelect?.(host?.getAttribute("data-block-id") ?? null, text);
+    const answerPanel = element?.closest(".self-test-answer__panel");
+    if (answerPanel) {
+      const questionId = answerPanel.closest("[data-question-id]")?.getAttribute("data-question-id");
+      if (questionId) onAnswerSelect?.(host?.getAttribute("data-block-id") ?? null, text, questionId);
       return;
     }
     onSelect?.(host?.getAttribute("data-block-id") ?? null, text);

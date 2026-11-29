@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,6 +49,9 @@ from app.modules.identity.dependencies import (
     require_student,
 )
 from app.modules.identity.models import LearnerProfile, Stage, UserRole
+from app.modules.voice.chapter import ChapterSpeechRequest, chapter_speech_matches
+from app.modules.voice.deepseek import DeepSeekVoice
+from app.modules.voice.service import WAV_RESPONSES, require_voice_output, speech_response
 
 router = APIRouter(tags=["content"])
 
@@ -117,6 +120,45 @@ async def get_chapter(
     if chapter is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=CHAPTER_UNAVAILABLE)
     return chapter
+
+
+@router.post(
+    "/chapters/{chapter_id}/speech",
+    dependencies=[Depends(csrf_dependency)],
+    response_class=Response,
+    responses=WAV_RESPONSES,
+)
+async def read_chapter_aloud(
+    chapter_id: uuid.UUID,
+    payload: ChapterSpeechRequest,
+    request: Request,
+    voice_id: DeepSeekVoice = "stella",
+    scope: Literal["learner", "library"] = Query(default="learner"),
+    stage: Stage | None = Query(default=None),
+    context: SessionContext = Depends(get_session_context),
+    db: AsyncSession = Depends(get_session),
+) -> Response:
+    viewer = await _viewer(request, context, db, scope=scope, stage=stage)
+    await require_voice_output(db, context)
+    chapter = await visible_chapter_detail(
+        db, chapter_id=chapter_id, viewer=viewer, revision=payload.revision
+    )
+    if chapter is None:
+        raise HTTPException(status_code=404, detail=CHAPTER_UNAVAILABLE)
+    answer = None
+    if payload.question_id:
+        answer = await visible_self_test_answer(
+            db,
+            chapter_id=chapter_id,
+            revision_id=chapter.revision_id,
+            question_id=payload.question_id,
+            viewer=viewer,
+        )
+        if answer is None:
+            raise HTTPException(status_code=404, detail="参考答案暂不可用")
+    if not chapter_speech_matches(chapter, payload, answer):
+        raise HTTPException(status_code=422, detail="朗读文字与当前章节不一致，请重新选择。")
+    return await speech_response(request, db, payload.text, voice_id)
 
 
 @router.get(

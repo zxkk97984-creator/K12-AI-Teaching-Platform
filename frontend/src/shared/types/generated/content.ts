@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chapters/{chapter_id}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Chapter Aloud */
+        post: operations["read_chapter_aloud_api_v1_chapters__chapter_id__speech_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chapters/{chapter_id}/self-test-answers/{question_id}": {
         parameters: {
             query?: never;
@@ -434,6 +451,17 @@ export interface components {
         ChapterNavigationDTO: {
             prev: components["schemas"]["NeighborRefDTO"] | null;
             next: components["schemas"]["NeighborRefDTO"] | null;
+        };
+        /** ChapterSpeechRequest */
+        ChapterSpeechRequest: {
+            /** Revision */
+            revision: number;
+            /** Text */
+            text: string;
+            /** Block Id */
+            block_id?: string | null;
+            /** Question Id */
+            question_id?: string | null;
         };
         /** ChapterSummaryDTO */
         ChapterSummaryDTO: {
@@ -1294,6 +1322,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    read_chapter_aloud_api_v1_chapters__chapter_id__speech_post: {
+        parameters: {
+            query?: {
+                voice_id?: "stella" | "tide";
+                scope?: "learner" | "library";
+                stage?: components["schemas"]["Stage"] | null;
+            };
+            header?: {
+                Origin?: string | null;
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                chapter_id: string;
+            };
+            cookie?: {
+                sl_csrf?: string | null;
+                sl_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChapterSpeechRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": string;
+                };
+            };
+            /** @description Client disconnected during synthesis */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Speech synthesis is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

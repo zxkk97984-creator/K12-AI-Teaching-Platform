@@ -22,6 +22,7 @@ LEARNING_PREFIXES = (
     "/api/v1/quiz-wrong-questions",
     "/api/v1/growth/documents",
     "/api/v1/interactive/",
+    "/api/v1/voice/",
 )
 
 

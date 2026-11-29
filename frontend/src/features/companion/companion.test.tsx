@@ -47,6 +47,24 @@ describe("reused companion assets and bounds", () => {
       localStorage.removeItem(storageKey);
     }
   });
+  it("clamps a manually placed dock to the measured size and does not home it on a size change", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 844);
+    const element = document.createElement("button");
+    let rect = new DOMRect(200, 700, 64, 80);
+    element.getBoundingClientRect = () => rect;
+    document.body.append(element);
+    let resize: (() => void) | undefined;
+    vi.stubGlobal("ResizeObserver", class { constructor(callback: () => void) { resize = callback; } observe() {} disconnect() {} });
+    localStorage.setItem("k12:companion:measured-size:position:v1", JSON.stringify({ x: 350, y: 800, manual: true }));
+    const { result } = renderHook(() => useCompanionPosition("measured-size", { measureElement: { current: element }, size: 64 }));
+    await waitFor(() => expect(result.current.position).toEqual({ x: 318, y: 756 }));
+    rect = new DOMRect(200, 700, 168, 200);
+    act(() => resize?.());
+    await waitFor(() => expect(result.current.position).toEqual({ x: 214, y: 636 }));
+    element.remove();
+    localStorage.removeItem("k12:companion:measured-size:position:v1");
+  });
   it("keeps every animation inside all six sheets", () => {
     expect(COMPANION_PETS).toHaveLength(6);
     for (const pet of COMPANION_PETS)

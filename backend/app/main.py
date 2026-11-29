@@ -36,6 +36,7 @@ from app.modules.resources.animation_router import router as animation_router
 from app.modules.resources.router import admin_router as resources_admin_router
 from app.modules.resources.router import router as resources_router
 from app.modules.teaching.router import router as teaching_router
+from app.modules.voice.router import router as voice_router
 
 
 def _make_lifespan(settings: Settings):
@@ -102,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(resources_admin_router, prefix="/api/v1")
     application.include_router(interactive_router, prefix="/api/v1")
     application.include_router(interactive_admin_router, prefix="/api/v1")
+    application.include_router(voice_router, prefix="/api/v1")
     return application
 
 

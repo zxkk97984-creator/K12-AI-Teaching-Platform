@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useSpeechInput, type Recognition } from "./useSpeechInput";
 import { useNarration } from "../interactive/useNarration";
+import { audioBlob, installAudioFixture } from "./audioTestFixture";
 const captures: Recognition[] = [];
 class MockRecognition implements Recognition {
   lang = ""; continuous = true; interimResults = true;
@@ -62,15 +63,14 @@ it("reports no result and unsupported browsers while leaving text editing availa
   expect(result.current.notice).toContain("没有识别到");
 });
 it("recording cancels app narration, reserves audio and rejects automatic replies", async () => {
-  install(); vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
-  const synthesis = { getVoices: () => [{lang: "zh-CN"}], cancel: vi.fn(), speak: (s: {onstart: () => void}) => s.onstart() };
-  vi.stubGlobal("speechSynthesis", synthesis);
-  const voice = renderHook(() => useNarration(() => ""));
+  install();
+  const { players } = installAudioFixture();
+  const voice = renderHook(() => useNarration(async () => audioBlob()));
   const mic = renderHook(() => useSpeechInput({ scopeKey: "a", draft: "", onDraft: vi.fn() }));
-  const prompt = { id: "p", scene_id: "s", text: "老师声音", audio: null, trigger: "MANUAL" as const };
+  const prompt = { id: "p", text: "老师声音" };
   await act(async () => voice.result.current.play(prompt));
   act(() => mic.result.current.toggle());
-  expect(synthesis.cancel).toHaveBeenCalledOnce();
+  expect(players[0].paused).toBe(true);
   expect(voice.result.current.status).toBe("idle");
   await act(async () => expect(await voice.result.current.play(prompt, {automatic: true})).toBe(false));
   expect(mic.result.current.status).toBe("listening");

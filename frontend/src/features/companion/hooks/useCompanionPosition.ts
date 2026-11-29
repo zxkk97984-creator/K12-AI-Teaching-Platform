@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent,
@@ -19,9 +20,12 @@ import {
 import type { CompanionAiState } from "../types";
 
 export interface CompanionParkingOptions {
-  target: string;
+  target?: string;
   size?: number | ViewportSize;
   avoidSelectors?: string;
+  avoidKey?: string;
+  /** Measure the rendered dock instead of trusting the configured size only. */
+  measureElement?: { current: HTMLElement | null };
 }
 
 type CompanionParkingInput = string | CompanionParkingOptions;
@@ -50,16 +54,51 @@ export function useCompanionPosition(
     typeof parking === "string" ? parking : parking?.target;
   const avoidSelectors =
     typeof parking === "string" ? positionalAvoidSelectors : parking?.avoidSelectors;
+  const avoidKey = typeof parking === "object" ? parking.avoidKey : undefined;
   const configuredSize = typeof parking === "object" ? parking.size : undefined;
+  const measureElement = typeof parking === "object" ? parking.measureElement : undefined;
   const dockSize: ViewportSize =
     typeof configuredSize === "number"
       ? { width: configuredSize, height: configuredSize }
       : configuredSize ?? { width: DOCK_WIDTH, height: DOCK_HEIGHT };
-  const compactSize = configuredSize === undefined ? (avoidSelectors ? 48 : 44) : dockSize.width;
+  const [measuredSize, setMeasuredSize] = useState<ViewportSize | null>(null);
+  const actualDockSize = measuredSize ?? dockSize;
+  const compactSize = measureElement ? actualDockSize.width : configuredSize === undefined ? (avoidSelectors ? 48 : 44) : dockSize.width;
 
   const key = `k12:companion:${userId}:position:v1`;
   const manuallyPlaced = useRef(false);
   const repark = useRef<() => void>(() => {});
+  const previousConfiguredSize = useRef<ViewportSize>(dockSize);
+  useLayoutEffect(() => {
+    if (
+      previousConfiguredSize.current.width !== dockSize.width ||
+      previousConfiguredSize.current.height !== dockSize.height
+    ) {
+      previousConfiguredSize.current = dockSize;
+      setMeasuredSize(null);
+    }
+
+    const element = measureElement?.current;
+    if (!element) return;
+    const measure = () => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      setMeasuredSize((previous) =>
+        previous?.width === rect.width && previous.height === rect.height
+          ? previous
+          : { width: rect.width, height: rect.height },
+      );
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [measureElement, dockSize.width, dockSize.height]);
+
   const [position, setPosition] = useState<Point>(() => {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     try {
@@ -95,11 +134,11 @@ export function useCompanionPosition(
       ? clampCompact(parkingPosition.x, parkingPosition.y, compactSize, 0)
       : parkingTarget
         ? position
-        : clampDock(position, viewport, dockSize);
+        : clampDock(position, viewport, actualDockSize);
   const clampPosition = (x: number, y: number): Point =>
     parkingTarget
       ? clampCompact(x, y, compactSize)
-      : clampDock({ x, y }, viewport, dockSize);
+      : clampDock({ x, y }, viewport, actualDockSize);
   const previousViewport = useRef(viewport);
   const drag = useRef<{
     x: number;
@@ -129,9 +168,36 @@ export function useCompanionPosition(
     }
   };
   useEffect(() => {
+    if (parkingTarget || !avoidSelectors || manuallyPlaced.current) return;
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const blockers = [...document.querySelectorAll<HTMLElement>(avoidSelectors)]
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0);
+    if (!blockers.length) return;
+    const collides = (candidate: Point) => blockers.some((rect) =>
+      candidate.x < rect.right && candidate.x + actualDockSize.width > rect.left &&
+      candidate.y < rect.bottom && candidate.y + actualDockSize.height > rect.top,
+    );
+    if (!collides(current.current)) return;
+    const candidates = blockers.flatMap((rect) => [
+      { x: rect.left, y: rect.top - actualDockSize.height - 8 },
+      { x: rect.left, y: rect.bottom + 8 },
+      { x: rect.left - actualDockSize.width - 8, y: rect.top },
+      { x: rect.right + 8, y: rect.top },
+    ]);
+    for (const candidate of candidates) {
+      const clamped = clampDock(candidate, viewport, actualDockSize);
+      if (!collides(clamped)) {
+        move(clamped);
+        return;
+      }
+    }
+  }, [avoidKey, avoidSelectors, parkingTarget, actualDockSize.height, actualDockSize.width]);
+
+  useEffect(() => {
     if (!parkingTarget) {
       setParked(false);
-      move(clampDock(current.current, { width: window.innerWidth, height: window.innerHeight }, dockSize));
+      move(clampDock(current.current, { width: window.innerWidth, height: window.innerHeight }, actualDockSize));
       return;
     }
     const update = () => {
@@ -199,7 +265,7 @@ export function useCompanionPosition(
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [parkingTarget, key, avoidSelectors, compactSize, dockSize.height, dockSize.width]);
+  }, [parkingTarget, key, avoidSelectors, compactSize, actualDockSize.height, actualDockSize.width]);
   useEffect(() => {
     const resize = () => {
       move(
@@ -208,7 +274,7 @@ export function useCompanionPosition(
           : remapDockPosition(
               current.current,
               previousViewport.current,
-              dockSize,
+              actualDockSize,
             ),
         manuallyPlaced.current,
       );
@@ -220,7 +286,7 @@ export function useCompanionPosition(
     };
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
-  }, [key, parkingTarget, avoidSelectors, compactSize, dockSize.height, dockSize.width]);
+  }, [key, parkingTarget, avoidSelectors, compactSize, actualDockSize.height, actualDockSize.width]);
   const pointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
     drag.current = {

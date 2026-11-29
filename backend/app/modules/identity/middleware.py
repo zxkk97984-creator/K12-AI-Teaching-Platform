@@ -31,6 +31,7 @@ class SameOriginCsrfMiddleware(BaseHTTPMiddleware):
                 )
         response = await call_next(request)
         if request.url.path.startswith("/api/v1/"):
-            response.headers["Cache-Control"] = "no-store"
+            if not response.headers.get("Cache-Control"):
+                response.headers["Cache-Control"] = "no-store"
             response.headers["X-Content-Type-Options"] = "nosniff"
         return response

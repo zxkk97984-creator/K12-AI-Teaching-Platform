@@ -6,6 +6,7 @@ import { useConversation } from "../../conversation/ConversationProvider";
 import { CompanionHeadAvatar } from "../CompanionAvatar";
 import { useCompanionPosition } from "../hooks/useCompanionPosition";
 import { useCompanionDisplayMode, type CompanionDisplayMode } from "../hooks/useCompanionDisplayMode";
+import { COMPANION_SIZE_VALUES, useCompanionSize } from "../hooks/useCompanionSize";
 import { useCompanionPanel, type PanelGesture } from "../hooks/useCompanionPanel";
 import { COMPANION_PETS } from "../lib/sprite";
 import type { CompanionAiState } from "../types";
@@ -21,12 +22,15 @@ import { navigate } from "../../identity/session";
 // when its panel is actually opened, sharing the existing provider/controller.
 const ConversationContent = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationContent })), "对话").Page;
 const ConversationCompactOptions = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationCompactOptions })), "对话设置").Page;
+const COMPANION_AVOID_SELECTORS = ".app-topbar, .app-topbar-title, .app-topbar-account, .app-sidebar, .k12-mobile-nav, .k12-mobile-settings, [data-pet-avoid], .page-toolbar, .history-records, .practice-session, .practice-detail-header, .od-library-tools, .interactive-filters, .interactive-card, .library-book-card, .settings-panel, .memory-tabs, .conv-composer, .conv-quick-prompts, .codelab-workspace-toolbar, .codelab-workspace-actions, .codelab-result-panel";
 
 export function Companion({ userId, guest = false }: { userId: string; guest?: boolean }) {
   const visualTheme = useStudentVisualTheme();
   const [pet, selectPet] = useCompanionPet(userId);
   const [open, setOpen] = useState(false);
-  const [displayMode, setDisplayMode] = useCompanionDisplayMode(userId, guest ? "full" : "compact");
+  const [displayMode, setDisplayMode] = useCompanionDisplayMode(userId, "full");
+  const [companionSize] = useCompanionSize(userId);
+  const appearance = COMPANION_SIZE_VALUES[companionSize];
   const location = useLocation();
   const [narrowViewport, setNarrowViewport] = useState(() => window.innerWidth <= 640);
   useEffect(() => {
@@ -50,7 +54,14 @@ export function Companion({ userId, guest = false }: { userId: string; guest?: b
   const learningTeacher = useLearningTeacher();
   const [learningContext, setLearningContext] = useState("");
 
-  const position = useCompanionPosition(userId, minimized ? codeSurface ? ".codelab-pet-slot" : headerSurface ? ".app-pet-slot" : undefined : undefined, compactAtHeader ? ".app-sidebar, .k12-mobile-nav, .k12-mobile-settings, [data-pet-avoid], .page-toolbar, .history-records, .practice-session, .practice-detail-header, .od-library-tools, .interactive-filters, .interactive-card, .library-book-card, .settings-panel, .memory-tabs, .app-topbar-title, .app-topbar-account, .conv-composer, .conv-quick-prompts" : undefined);
+  const parkingTarget = minimized ? codeSurface ? ".codelab-pet-slot" : headerSurface ? ".app-pet-slot" : undefined : undefined;
+  const position = useCompanionPosition(userId, {
+    target: parkingTarget,
+    size: parkingTarget ? (codeSurface ? appearance.code.slot : appearance.header.slot) : undefined,
+    measureElement: dock,
+    avoidSelectors: COMPANION_AVOID_SELECTORS,
+    avoidKey: `${location.pathname}${location.search}`,
+  });
   const panelPosition = useCompanionPanel(open, dock, position.position);
   const { rect } = panelPosition;
   const panelPointerEvents = { onPointerMove: panelPosition.pointerMove, onPointerUp: panelPosition.pointerEnd, onPointerCancel: panelPosition.pointerEnd, onLostPointerCapture: panelPosition.pointerEnd };
@@ -175,8 +186,9 @@ export function Companion({ userId, guest = false }: { userId: string; guest?: b
         data-testid="companion-dock"
         data-compact={compactAtHeader}
         data-minimized={minimized}
+        data-companion-size={companionSize}
         style={{
-          left: compactAtHeader && visualTheme ? "clamp(8px, var(--interactive-pet-left), calc(100vw - 56px))" : position.position.x,
+          left: compactAtHeader && visualTheme ? "clamp(8px, var(--interactive-pet-left), calc(100vw - var(--companion-slot-size, 48px) - 8px))" : position.position.x,
           top: position.position.y,
           "--interactive-pet-left": `${position.position.x}px`,
           "--interactive-pet-top": `${position.position.y}px`,
@@ -218,12 +230,13 @@ export function Companion({ userId, guest = false }: { userId: string; guest?: b
           }}
         >
           {minimized ? (
-            <CompanionHeadAvatar pet={pet} size={codeSurface ? 36 : headerSurface ? 38 : 54} />
+            <CompanionHeadAvatar pet={pet} size={codeSurface ? appearance.code.avatar : interactiveSurface ? appearance.interactive.avatar : appearance.header.avatar} />
           ) : (
             <>
               <CompanionSprite
                 petId={pet.id}
                 state={position.movement ?? state}
+                size={appearance.sprite}
               />
               <span className="companion-name">{narration.speaking ? `${pet.displayName}正在朗读` : `${pet.displayName} · 问问老师`}</span>
             </>
