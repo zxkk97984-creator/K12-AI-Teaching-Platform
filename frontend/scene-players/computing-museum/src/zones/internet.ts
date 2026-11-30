@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { ExhibitContext, PointerInfo } from '../core/Exhibit';
+import type { ExhibitContext, ExhibitDemonstration, PointerInfo } from '../core/Exhibit';
 import { Exhibit } from '../core/Exhibit';
+import { CINEMA_VOICE } from '../content/cinemaVoice';
 import { ZoneBuilder } from '../core/ZoneBuilder';
 import type { MuseumApp } from '../app';
 import { ZONE_BY_ID, type ExhibitZone } from '../world/layout';
@@ -359,6 +360,19 @@ class NetworkTopologyExhibit extends Exhibit {
     this.busy = false;
     this.hoverIndex = -1;
     for (const node of this.nodes) node.flash = 0;
+  }
+
+  async demonstrate(demo: ExhibitDemonstration): Promise<void> {
+    const completed = this.completed;
+    demo.restore(() => {
+      this.completed = completed;
+      this.resetRoute();
+    });
+    for (const [index, hop] of HOPS.entries()) {
+      this.choose(hop.to);
+      await demo.narrate(CINEMA_VOICE.network[index], 1.1);
+      await demo.waitUntil(() => !this.busy);
+    }
   }
 
   private resetRoute(): void {

@@ -61,7 +61,7 @@ async function expectSelectionStates(page: Page, group: Locator, attribute = "ar
 
 for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"]) {
   test(`${stage} selection controls stay light before hover and keep their selected highlight`, async ({page}) => {
-    test.setTimeout(60000);
+    test.setTimeout(120_000);
     const state=await fixture(page,{stage,rich:true,interactive:true,interactivePurpose:"LESSON"});
     const errors:string[]=[];
     page.on("pageerror",error=>errors.push(error.message));

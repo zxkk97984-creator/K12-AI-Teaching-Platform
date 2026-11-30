@@ -32,7 +32,7 @@ test("student theme follows the authenticated stage and exact route without styl
   await expect(page.locator(".od-home > section")).toHaveCount(5);
   await expect(page.locator(".od-stage-path-grid article")).toHaveCount(3);
   await expect(page.locator(".od-home-resources article")).toHaveCount(3);
-  await expect(page.locator(".app-sidebar-nav a")).toHaveCount(8);
+  await expect(page.locator('.app-sidebar-nav a[href="/experiences-3d"]')).toHaveCount(1);
   expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--student-page").trim())).toBe("");
   for (const stage of ["PRIMARY_LOWER", "PRIMARY_UPPER", "SENIOR"] as const) {
     state.account.profile.stage = stage;

@@ -1,0 +1,80 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lesson-senior-attention",
+  "title": "注意力机制：每个词看哪里",
+  "purpose": "LESSON",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "用注意力权重和多头机制，解释模型怎样利用上下文。",
+  "knowledge_points": [
+    "注意力",
+    "上下文",
+    "多头注意力",
+    "Transformer"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS"
+  ],
+  "scenes": [
+    {
+      "id": "scene-01",
+      "title": "一个词要看哪些词",
+      "summary": "在“小明把书放在桌上，因为它太重了”里，“它”指书还是桌子？人要结合上下文判断。注意力机制让模型在处理每个词时，给上下文中不同的词分配不同权重。"
+    },
+    {
+      "id": "scene-02",
+      "title": "注意力权重",
+      "summary": "模型为当前词生成一个查询，为每个上下文词生成键，计算匹配分数，再转成权重，对值加权求和。权重高的词，对当前表示影响更大。"
+    },
+    {
+      "id": "scene-03",
+      "title": "多头注意力",
+      "summary": "一组注意力只能学到一种关系。多头注意力同时用多组查询、键、值，分别关注语法、指代、位置等不同关系，再把结果拼接起来。"
+    },
+    {
+      "id": "scene-04",
+      "title": "注意力不是理解",
+      "summary": "注意力权重能告诉我们“模型看了哪些词”，但不能直接证明它理解了因果、意图或事实。高权重不等于正确，低权重也不等于无关。"
+    },
+    {
+      "id": "scene-05",
+      "title": "上下文窗口的边界",
+      "summary": "模型一次能看的词数有限，叫上下文窗口。超出窗口的内容会被截断或压缩。长文档问答、RAG 和智能体都需要管理上下文，避免把重要信息挤掉。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "scene-01-read",
+      "scene_id": "scene-01",
+      "text": "在“小明把书放在桌上，因为它太重了”里，“它”指书还是桌子？人要结合上下文判断。注意力机制让模型在处理每个词时，给上下文中不同的词分配不同权重。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "scene-02-read",
+      "scene_id": "scene-02",
+      "text": "模型为当前词生成一个查询，为每个上下文词生成键，计算匹配分数，再转成权重，对值加权求和。权重高的词，对当前表示影响更大。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "scene-03-read",
+      "scene_id": "scene-03",
+      "text": "一组注意力只能学到一种关系。多头注意力同时用多组查询、键、值，分别关注语法、指代、位置等不同关系，再把结果拼接起来。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "scene-04-read",
+      "scene_id": "scene-04",
+      "text": "注意力权重能告诉我们“模型看了哪些词”，但不能直接证明它理解了因果、意图或事实。高权重不等于正确，低权重也不等于无关。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "scene-05-read",
+      "scene_id": "scene-05",
+      "text": "模型一次能看的词数有限，叫上下文窗口。超出窗口的内容会被截断或压缩。长文档问答、RAG 和智能体都需要管理上下文，避免把重要信息挤掉。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

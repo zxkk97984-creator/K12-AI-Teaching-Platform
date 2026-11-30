@@ -4,7 +4,7 @@ import { setup } from "./practice-fixtures";
 
 for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"] as const) {
   test(`${stage} unified controls align history actions and search challenges at four widths`, async ({page}) => {
-    test.setTimeout(60000);
+    test.setTimeout(120_000);
     const data = await setup(page,stage);
     data.state.interactiveStarted = true;
     let starts = 0;
@@ -72,8 +72,10 @@ for (const stage of ["PRIMARY_LOWER","PRIMARY_UPPER","JUNIOR","SENIOR"] as const
     await expect(input).toHaveValue("ＳＤＫ");
     await expect(page).toHaveURL(/(?:\?|&)q=/);
     await expect(page.getByTestId("practice-content-card")).toHaveCount(1);
+    await expect(page.locator(".practice-card-actions a")).toHaveAttribute("href", /returnTo=.*q%3D/);
     await page.getByLabel("挑战完成状态").selectOption("active");
     await expect(page).toHaveURL(/(?:\?|&)status=active/);
+    await expect(page.locator(".practice-card-actions a")).toHaveAttribute("href", /returnTo=.*q%3D.*status%3Dactive/);
     await page.reload();
     await expect(input).toHaveValue("ＳＤＫ");
     await expect(page.getByLabel("挑战完成状态")).toHaveValue("active");
@@ -234,7 +236,7 @@ test("practice hub keeps find, records, filters and browser history distinct", a
     await expect.poll(async () => { const box = await page.getByTestId("companion-dock").boundingBox(); return box!.x + box!.width; }).toBeLessThanOrEqual(page.viewportSize()!.width);
     const pet = await page.getByTestId("companion-dock").boundingBox();
     expect(pet!.x + pet!.width).toBeLessThanOrEqual((page.viewportSize()!.width));
-    expect(pet!.y).toBeLessThan(160);
+    await expect(page.getByRole("searchbox", { name: "搜索趣味练习" })).toBeInViewport();
     const firstCard = await page.getByTestId("practice-content-card").first().boundingBox();
     expect(firstCard!.y).toBeLessThan(viewport.width === 390 ? 260 : 220);
     await page.screenshot({ path: `test-results/page-density/find-${viewport.width}.png`, fullPage: true });
@@ -251,7 +253,6 @@ test("practice hub keeps find, records, filters and browser history distinct", a
 test("completed practice opens read-only and repeats only after an explicit click", async ({ page }) => {
   const state = await setup(page);
   // A saved manual dock position must not cover the result explanation.
-  await page.addInitScript(() => localStorage.setItem("k12:companion:ui-student-a:position:v1", JSON.stringify({ x: 900, y: 470, manual: true, viewport: { width: 1280, height: 900 } })));
   await page.goto("/practice/sessions/done?q=0&returnTo=%2Fhistory");
   await expect(page.getByTestId("quiz-result")).toBeVisible();
   await expect(page.getByTestId("quiz-question")).toHaveCount(0);
@@ -269,9 +270,14 @@ test("completed practice opens read-only and repeats only after an explicit clic
     const pet = await page.getByTestId("companion-dock").boundingBox();
     expect(pet!.x + pet!.width).toBeLessThanOrEqual((page.viewportSize()!.width));
     if (width === 390) { await expect(page.locator(".k12-mobile-nav a.active")).toHaveCount(1); await expect(page.locator('.k12-mobile-nav a[href="/more"]')).toHaveAttribute("aria-current", "page"); }
-    const favorite = (await page.locator(".practice-detail-header button").boundingBox())!;
-    const explanation = (await page.locator(".practice-result-explanation").boundingBox())!;
-    for (const region of [favorite, explanation]) expect(pet!.x < region.x + region.width && pet!.x + pet!.width > region.x && pet!.y < region.y + region.height && pet!.y + pet!.height > region.y).toBe(false);
+    await expect.poll(async () => {
+      const bounds = (await page.getByTestId("companion-dock").locator(".companion-toggle").boundingBox())!;
+      const regions = await Promise.all([
+        page.locator(".practice-detail-header button").boundingBox(),
+        page.locator(".practice-result-explanation").boundingBox(),
+      ]);
+      return regions.some(region => region && bounds.x < region.x + region.width && bounds.x + bounds.width > region.x && bounds.y < region.y + region.height && bounds.y + bounds.height > region.y);
+    }).toBe(false);
   }
   await page.getByTestId("quiz-again").click();
   await expect(page).toHaveURL(/\/practice\/sessions\/repeat-1/);

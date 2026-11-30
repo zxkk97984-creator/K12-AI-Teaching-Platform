@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-lower-sound-sample",
+  "title": "声音采样：点越密越清楚",
+  "purpose": "GAME",
+  "stage": "PRIMARY_LOWER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "观察三种声音波形，选择足够密的采样点。",
+  "knowledge_points": [
+    "声音",
+    "采样",
+    "传感器"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "变化越快，采样点要越密，才不容易漏掉细节。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "即使变化慢，也需要足够密的采样来保留声音细节。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "采样太少，快速变化的部分会被漏掉，还原出来就失真。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "声音是连续的波，机器隔一段时间记一个数，叫采样。采样点越密，越接近原来的声音；点太稀，快节奏的细节就会丢失。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "变化越快，采样点要越密，才不容易漏掉细节。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "即使变化慢，也需要足够密的采样来保留声音细节。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "采样太少，快速变化的部分会被漏掉，还原出来就失真。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "声音是连续的波，机器隔一段时间记一个数，叫采样。采样点越密，越接近原来的声音；点太稀，快节奏的细节就会丢失。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

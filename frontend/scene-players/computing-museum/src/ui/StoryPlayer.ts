@@ -1,5 +1,6 @@
 import type { MuseumApp } from '../app';
 import type { LoadedStory, StoryBeat } from './storyData';
+import './story-player.css';
 
 /**
  * 科普动画舞台：把知识卡示意图变成配有字幕、语音和音效的动画讲解。
@@ -17,6 +18,7 @@ export class StoryPlayer {
   private expandBtn: HTMLButtonElement;
   private timeEl: HTMLElement;
   private backdrop: HTMLElement | null = null;
+  private heading: HTMLElement;
   private story: LoadedStory | null = null;
   private beats: StoryBeat[] = [];
   private starts: number[] = [];
@@ -24,12 +26,12 @@ export class StoryPlayer {
   private elapsed = 0;
   private beatIndex = -1;
   private playing = false;
+  private resumeOnVisible = false;
   private raf = 0;
   private lastTs = 0;
   private expanded = false;
-  private onDone: ((story: LoadedStory) => void) | null = null;
+  private onDone: ((story: LoadedStory, skipped: boolean) => void) | null = null;
   private onExpand: ((expanded: boolean) => void) | null = null;
-  private completed = new Set<string>();
   private homeParent: HTMLElement | null = null;
   private homeNext: ChildNode | null = null;
 
@@ -37,11 +39,11 @@ export class StoryPlayer {
     this.app = app;
     this.root = root;
     root.innerHTML = `
-      <div class="story-screen" aria-live="polite">
+      <h3 class="story-heading"></h3>
+      <div class="story-screen">
         <div class="story-visual"></div>
-        <div class="story-caption-overlay"><p class="story-caption"></p></div>
+        <div class="story-caption-overlay"><p class="story-caption" aria-live="polite"></p></div>
         <div class="story-progress"><i></i></div>
-        <div class="story-expand-hint">点击右上角可全屏观看</div>
       </div>
       <div class="story-controls">
         <button class="story-play" type="button" aria-label="播放或暂停">▶ 播放</button>
@@ -50,8 +52,8 @@ export class StoryPlayer {
         <button class="story-skip" type="button" aria-label="跳过讲解">跳过讲解</button>
         <span class="story-time">0:00 / 0:00</span>
         <button class="story-expand" type="button" aria-label="全屏观看">⛶ 全屏</button>
-      </div>
-      <div class="story-foot-hint">按 Esc 结束互动 · 小智会继续带你去下一站</div>`;
+      </div>`;
+    this.heading = root.querySelector('.story-heading') as HTMLElement;
     this.screen = root.querySelector('.story-screen') as HTMLElement;
     this.captionEl = root.querySelector('.story-caption') as HTMLElement;
     this.progressEl = root.querySelector('.story-progress i') as HTMLElement;
@@ -60,6 +62,7 @@ export class StoryPlayer {
     this.voiceBtn = root.querySelector('.story-voice') as HTMLButtonElement;
     this.expandBtn = root.querySelector('.story-expand') as HTMLButtonElement;
     this.bind();
+    document.addEventListener('visibilitychange', this.onVisibility);
   }
 
   get isExpanded(): boolean {
@@ -72,6 +75,26 @@ export class StoryPlayer {
 
   get isPlaying(): boolean {
     return this.playing;
+  }
+
+  get hasEnded(): boolean {
+    return this.story !== null && this.elapsed >= this.total;
+  }
+
+  private onVisibility = (): void => {
+    if (this.app.cinema.isActive) return;
+    if (document.hidden) {
+      this.resumeOnVisible = this.playing;
+      this.pause();
+    } else if (this.resumeOnVisible) {
+      this.resumeOnVisible = false;
+      this.play();
+    }
+  };
+
+  dispose(): void {
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.clear();
   }
 
   private bind(): void {
@@ -98,16 +121,17 @@ export class StoryPlayer {
     (this.root.querySelector('.story-skip') as HTMLButtonElement).addEventListener('click', () => {
       if (!this.story) return;
       this.app.audio.click();
-      this.finishStory();
+      this.finishStory(true);
     });
     this.screen.addEventListener('click', (e) => {
+      if (this.app.cinema.isActive) return;
       if ((e.target as HTMLElement).closest('button')) return;
       if (this.playing) this.pause();
       else if (this.story) this.play();
     });
   }
 
-  load(story: LoadedStory, onDone?: (story: LoadedStory) => void, autoPlay = true): void {
+  load(story: LoadedStory, onDone?: (story: LoadedStory, skipped: boolean) => void, autoPlay = true): void {
     this.stop();
     this.story = story;
     this.onDone = onDone ?? null;
@@ -125,6 +149,8 @@ export class StoryPlayer {
     this.beatIndex = -1;
     this.root.classList.remove('hidden');
     this.root.dataset.story = story.id;
+    this.heading.textContent = story.title;
+    this.screen.classList.remove('started');
     const visual = this.root.querySelector('.story-visual') as HTMLElement;
     visual.innerHTML = story.svg;
     this.screen.style.setProperty('--story-accent', story.accent);
@@ -143,9 +169,14 @@ export class StoryPlayer {
 
   play(): void {
     if (!this.story || this.playing) return;
-    if (this.elapsed >= this.total - 40) this.elapsed = 0;
+    if (this.hasEnded) {
+      this.elapsed = 0;
+      this.beatIndex = -1;
+      this.updateProgress(0);
+    }
     this.playing = true;
     this.lastTs = 0;
+    this.screen.classList.add('started');
     this.app.audio.duckMusic(true);
     this.setPlayingClass(true);
     this.playBtn.textContent = '❚❚ 暂停';
@@ -158,7 +189,7 @@ export class StoryPlayer {
     this.playing = false;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
-    this.app.narrator.cancel();
+    this.app.narrator.cancel('story');
     this.app.audio.duckMusic(false);
     this.setPlayingClass(false);
     this.playBtn.textContent = '▶ 继续';
@@ -167,27 +198,30 @@ export class StoryPlayer {
   replay(): void {
     if (!this.story) return;
     this.stop();
+    this.elapsed = 0;
+    this.beatIndex = -1;
+    this.updateProgress(0);
     this.play();
   }
 
   stop(): void {
+    this.resumeOnVisible = false;
     this.playing = false;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
-    this.app.narrator.cancel();
+    this.app.narrator.cancel('story');
     this.app.audio.duckMusic(false);
     this.setPlayingClass(false);
     this.playBtn.textContent = '▶ 播放';
   }
 
-  /** 用户点“跳过讲解”：快速结束并记录已观看 */
-  finishStory(): void {
+  finishStory(skipped = false): void {
     if (!this.story) return;
     this.stop();
     this.elapsed = this.total;
     this.updateProgress(this.total);
     this.playBtn.textContent = '↻ 重播';
-    this.markComplete();
+    this.onDone?.(this.story, skipped);
   }
 
   /** 切换展品/离开知识页时调用：停止声音，保留画面 */
@@ -199,31 +233,14 @@ export class StoryPlayer {
     this.setExpanded(false);
   }
 
-  /** 标记这个故事已经播放完成（用于进度与导览） */
-  private markComplete(): void {
-    if (!this.story) return;
-    const key = `${this.story.id}:${this.story.tier}`;
-    if (this.completed.has(key)) return;
-    this.completed.add(key);
-    this.onDone?.(this.story);
-  }
-
   private tick = (ts: number): void => {
     if (!this.playing) return;
     if (!this.lastTs) this.lastTs = ts;
-    const dt = Math.min(0.1, (ts - this.lastTs) / 1000);
+    const dt = ts - this.lastTs;
     this.lastTs = ts;
     this.elapsed += dt;
     if (this.elapsed >= this.total) {
-      this.elapsed = this.total;
-      this.updateProgress(this.total);
-      this.emitBeat(false);
-      this.playing = false;
-      this.app.narrator.cancel();
-      this.app.audio.duckMusic(false);
-      this.setPlayingClass(false);
-      this.playBtn.textContent = '↻ 重播';
-      this.markComplete();
+      this.finishStory();
       this.app.audio.success();
       return;
     }
@@ -236,18 +253,27 @@ export class StoryPlayer {
     if (this.beats.length === 0) return;
     let idx = 0;
     for (let i = 0; i < this.starts.length; i++) {
-      if (this.elapsed + 0.02 >= this.starts[i]) idx = i;
+      if (this.elapsed >= this.starts[i]) idx = i;
     }
     if (!force && idx === this.beatIndex) return;
-    this.beatIndex = idx;
     const beat = this.beats[idx];
     if (!beat) return;
-    this.captionEl.textContent = beat.text;
-    this.captionEl.classList.remove('beat-in');
-    void this.captionEl.offsetWidth;
-    this.captionEl.classList.add('beat-in');
-    if (beat.sfx) this.app.audio.cue(beat.sfx);
-    this.app.narrator.speak(beat.text, 'story');
+    if (idx !== this.beatIndex) {
+      this.captionEl.textContent = beat.text;
+      this.captionEl.classList.remove('beat-in');
+      void this.captionEl.offsetWidth;
+      this.captionEl.classList.add('beat-in');
+      if (beat.sfx) this.app.audio.cue(beat.sfx);
+      this.screen.querySelectorAll<SVGGElement>('.ai-milestone').forEach((milestone, index) => {
+        milestone.classList.toggle('is-introduced', index <= idx);
+        milestone.classList.toggle('is-current', index === idx);
+      });
+    }
+    this.beatIndex = idx;
+    const offset = (this.elapsed - this.starts[idx]) / 1000;
+    if (offset < this.app.narrator.getDuration(beat.text)) {
+      this.app.narrator.speak(beat.text, 'story', offset);
+    }
     this.root.dataset.beat = String(idx);
   }
 
@@ -267,18 +293,23 @@ export class StoryPlayer {
 
   setExpanded(expanded: boolean): void {
     if (expanded === this.expanded) return;
+    const restoreFocus = !expanded && this.root.contains(document.activeElement);
     this.expanded = expanded;
     this.root.classList.toggle('expanded', expanded);
     this.expandBtn.textContent = expanded ? '✕ 收起' : '⛶ 全屏';
+    this.expandBtn.setAttribute('aria-label', expanded ? '收起全屏讲解' : '全屏观看');
     if (expanded) {
       this.homeParent = this.root.parentElement;
       this.homeNext = this.root.nextSibling;
       this.backdrop = document.createElement('div');
       this.backdrop.className = 'story-backdrop';
-      this.backdrop.addEventListener('click', () => this.setExpanded(false));
+      this.backdrop.addEventListener('click', () => {
+        if (!this.app.cinema.isActive) this.setExpanded(false);
+      });
       document.body.appendChild(this.backdrop);
       document.body.appendChild(this.root);
       document.body.classList.add('story-open');
+      if (!this.app.cinema.isActive) this.expandBtn.focus();
     } else {
       this.backdrop?.remove();
       this.backdrop = null;
@@ -290,6 +321,7 @@ export class StoryPlayer {
       document.body.classList.remove('story-open');
     }
     this.onExpand?.(expanded);
+    if (restoreFocus && !this.root.classList.contains('hidden')) this.expandBtn.focus();
     this.app.audio.click();
   }
 

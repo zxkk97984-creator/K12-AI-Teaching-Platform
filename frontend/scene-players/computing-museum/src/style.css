@@ -933,12 +933,15 @@ kbd {
 
 .lock-hint {
   position: fixed;
-  inset: 0;
-  z-index: 45;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(ellipse at center, rgba(4, 7, 10, 0.12), rgba(4, 7, 10, 0.52));
+  top: 50%;
+  left: 50%;
+  z-index: 28;
+  width: min(340px, calc(100% - 32px));
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
   cursor: pointer;
 }
 

@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-lower-ai-or-program",
+  "title": "AI 还是普通程序？",
+  "purpose": "GAME",
+  "stage": "PRIMARY_LOWER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "看三个生活场景，判断它靠写死的规则，还是靠从数据里学。",
+  "knowledge_points": [
+    "规则程序",
+    "人工智能",
+    "判断"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "计算器执行的是人写好的运算规则，不会因为看了更多例子而改变。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "它需要大量带标签的花照片，才能对新照片做判断。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "固定时间切换是写死的规则，不需要从数据里学习。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "会算、会按时间切换，不等于会学习。普通程序执行人写好的规则；人工智能从带答案的样例中找规律，再用到新情况。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "计算器执行的是人写好的运算规则，不会因为看了更多例子而改变。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "它需要大量带标签的花照片，才能对新照片做判断。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "固定时间切换是写死的规则，不需要从数据里学习。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "会算、会按时间切换，不等于会学习。普通程序执行人写好的规则；人工智能从带答案的样例中找规律，再用到新情况。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

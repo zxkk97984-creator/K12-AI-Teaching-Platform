@@ -41,7 +41,7 @@ test("a failed page import offers a visible retry and then opens the page", asyn
   await page.screenshot({ path: "test-results/page-loading/import-failure.png" });
   await page.getByRole("button", { name: "重新加载页面" }).click();
   await expect(page.getByTestId("admin-authoring")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "教学包历史" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "教学包" })).toBeVisible();
   await expect(page.locator("vite-error-overlay")).toHaveCount(0);
   await page.screenshot({ path: "test-results/page-loading/import-recovered.png" });
 });

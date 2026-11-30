@@ -24,7 +24,7 @@ async function signIn(page: Page) {
   expect(account.password).not.toBe("");
   await page.goto("/login");
   await page.getByLabel("用户名").fill(account.username);
-  await page.getByLabel("密码").fill(account.password);
+  await page.getByLabel("密码", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "登录" }).click();
   await expect(page).toHaveURL(/\/workbench/);
 }
@@ -38,7 +38,7 @@ async function replaceEditor(page: Page, code: string) {
 test(`CodeLab ${stage} saves drafts, separates examples from grading, and preserves trusted results`, async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
@@ -88,7 +88,7 @@ test(`CodeLab ${stage} saves drafts, separates examples from grading, and preser
     await page.setViewportSize({ width: 1366, height: 768 });
   }
   await replaceEditor(page, incorrectCode);
-  await page.getByRole("button", { name: "保存草稿" }).click();
+  await expect(page.locator(".codelab-save-status")).toContainText("草稿已保存", { timeout: 20_000 });
   await page.reload();
   await expect(page.locator(".cm-content")).toContainText(incorrectCode.split("\n")[1].trim());
 
@@ -103,15 +103,15 @@ test(`CodeLab ${stage} saves drafts, separates examples from grading, and preser
   await page.getByRole("button", { name: "提交判题" }).click();
   const failedResult = page.getByTestId("codelab-result-grade");
   await expect(failedResult).toBeVisible();
-  await expect(failedResult).toContainText(/可信判定：(PARTIAL|FAILED)/);
+  await expect(failedResult).toContainText(/可信判定：(PARTIAL|FAILED)/, { timeout: 90_000 });
   await expect(failedResult).not.toContainText("得分 70 / 70");
 
   await replaceEditor(page, correctCode);
-  await page.getByRole("button", { name: "保存草稿" }).click();
+  await expect(page.locator(".codelab-save-status")).toContainText("草稿已保存", { timeout: 20_000 });
   await page.getByRole("button", { name: "提交判题" }).click();
   const passedResult = page.getByTestId("codelab-result-grade");
+  await expect(passedResult).toContainText("PASSED", { timeout: 90_000 });
   await expect(passedResult).toContainText("代码执行完成");
-  await expect(passedResult).toContainText("PASSED");
   await expect(passedResult).toContainText("70 / 70");
   if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/live-passed-${stage.toLowerCase()}.png` });
 

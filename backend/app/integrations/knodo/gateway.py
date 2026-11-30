@@ -1,7 +1,7 @@
 """Single entry point for the fixed agent operations.
 
 ``AgentGateway.invoke`` is the only business-facing call. It parses the
-operation (fail-closed on anything outside the fixed four), validates the
+operation (fail-closed on unknown operations), validates the
 request against the frozen T03 schema, selects the backend named by the target
 provider, enforces the output byte budget, validates the response against the
 frozen schema and returns a :class:`GatewayResult`.
@@ -86,7 +86,11 @@ class GatewayRuntimeStatus:
             "contract_version": self.contract_version,
             "providers": dict(self.providers),
             "operations": [
-                {"id": spec.operation.value, "role": spec.role} for spec in OPERATION_SPECS.values()
+                {"id": spec.operation.value, "role": spec.role}
+                for spec in OPERATION_SPECS.values()
+                if self.mode == "local"
+                or self.providers["local"]
+                or spec.operation is not Operation.MEMORY_EXTRACT
             ],
         }
 
@@ -176,11 +180,9 @@ class AgentGateway:
     # -- status ---------------------------------------------------------- #
     @property
     def status(self) -> GatewayRuntimeStatus:
-        if self.mode == "local":
-            available = self._local_backend is not None
-        else:
-            available = self._backend is not None and self._unavailable_reason is None
-        reason = self._unavailable_reason or ("AVAILABLE" if available else "GATEWAY_DISABLED")
+        _, backend, unavailable = self._select(None)
+        available = backend is not None and unavailable is None
+        reason = "AVAILABLE" if available else (unavailable or "GATEWAY_DISABLED")
         return GatewayRuntimeStatus(
             mode=self.mode,
             available=available,
@@ -281,6 +283,10 @@ class AgentGateway:
                 GatewayError(GatewayErrorCategory.UNSUPPORTED_OPERATION, "UNKNOWN_OPERATION")
             )
 
+        if parsed is Operation.MEMORY_EXTRACT and provider != "LOCAL":
+            return fail(
+                GatewayError(GatewayErrorCategory.UNSUPPORTED_OPERATION, "OPERATION_REQUIRES_LOCAL")
+            )
         if input_bytes is None:
             return fail(GatewayError(GatewayErrorCategory.VALIDATION, "REQUEST_NOT_SERIALIZABLE"))
         request_problems = self.registry.validate_request(parsed, payload)
@@ -463,7 +469,11 @@ def build_gateway(settings: Any) -> AgentGateway:
 
     local_backend: LocalAgentClient | None = None
     local_reason: str | None = None
-    if settings.local_agent_configured and settings.agent_local_enabled:
+    if (
+        mode in ("knodo", "local")
+        and settings.local_agent_configured
+        and settings.agent_local_enabled
+    ):
         local_backend = LocalAgentClient(
             base_url=settings.local_agent_base_url,
             token=settings.local_agent_token,

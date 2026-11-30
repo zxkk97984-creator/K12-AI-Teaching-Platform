@@ -13,7 +13,7 @@ export interface EngineStats {
   quality: QualityLevel;
 }
 
-type UpdateFn = (dt: number, elapsed: number) => void;
+type UpdateFn = (dt: number, elapsed: number, frameSeconds: number) => void;
 
 /**
  * 渲染引擎：渲染器、相机、主循环、尺寸自适应、环境贴图与画质管理。
@@ -27,6 +27,7 @@ export class Engine {
 
   private updates = new Set<UpdateFn>();
   private running = false;
+  private renderingEnabled = true;
   private rafId = 0;
   private contextLost = false;
   private environmentTarget: THREE.WebGLRenderTarget | null = null;
@@ -156,6 +157,13 @@ export class Engine {
     return this.quality;
   }
 
+  setRenderingEnabled(enabled: boolean): void {
+    if (enabled === this.renderingEnabled) return;
+    this.renderingEnabled = enabled;
+    this.sampleFrames = 0;
+    this.sampleSeconds = 0;
+  }
+
   addUpdate(fn: UpdateFn): () => void {
     this.updates.add(fn);
     return () => this.updates.delete(fn);
@@ -185,14 +193,16 @@ export class Engine {
 
     for (const fn of this.updates) {
       try {
-        fn(dt, this.elapsed);
+        fn(dt, this.elapsed, frameSeconds);
       } catch (err) {
         console.error('[engine] update 回调异常', err);
       }
     }
 
-    this.renderer.render(this.scene, this.camera);
-    this.measureFps(frameSeconds);
+    if (this.renderingEnabled) {
+      this.renderer.render(this.scene, this.camera);
+      this.measureFps(frameSeconds);
+    }
   };
 
   private measureFps(dt: number): void {

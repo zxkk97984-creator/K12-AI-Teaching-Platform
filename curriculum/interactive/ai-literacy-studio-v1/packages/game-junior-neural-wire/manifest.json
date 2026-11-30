@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-junior-neural-wire",
+  "title": "神经网络接线：哪个输入影响最大",
+  "purpose": "GAME",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "看三个神经元的权重，判断哪个输入对输出贡献最大。",
+  "knowledge_points": [
+    "神经元",
+    "权重",
+    "加权求和"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "权重越大，输入对加权求和的影响越大。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "7 最大，在其他输入相同的情况下贡献最大。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "权重变大，背景对输出的影响就变大；这可能让模型抓错特征。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "神经元把每个输入乘以权重再求和。权重越大，输入影响越大；权重是训练出来的，不是人随手写的。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "权重越大，输入对加权求和的影响越大。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "7 最大，在其他输入相同的情况下贡献最大。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "权重变大，背景对输出的影响就变大；这可能让模型抓错特征。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "神经元把每个输入乘以权重再求和。权重越大，输入影响越大；权重是训练出来的，不是人随手写的。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { ExhibitContext, PointerInfo } from '../core/Exhibit';
+import type { ExhibitContext, ExhibitDemonstration, PointerInfo } from '../core/Exhibit';
 import { Exhibit } from '../core/Exhibit';
+import { CINEMA_VOICE } from '../content/cinemaVoice';
 import { ZoneBuilder } from '../core/ZoneBuilder';
 import type { MuseumApp } from '../app';
 import { ZONE_BY_ID, type ExhibitZone } from '../world/layout';
@@ -323,6 +324,24 @@ class NeuralNetworkExhibit extends Exhibit {
   }
 
   /* ---------- 判定与状态 ---------- */
+
+  async demonstrate(demo: ExhibitDemonstration): Promise<void> {
+    const { inputs, w1, w2, bias, stepSeen } = this;
+    demo.restore(() => {
+      this.inputs = inputs;
+      this.applyWeights(w1, w2, bias);
+      this.stepSeen = stepSeen;
+      this.syncUI();
+    });
+    this.inputs = [0, 0];
+    this.applyWeights(1, 1, -0.5);
+    await demo.narrate(CINEMA_VOICE.neuron[0]);
+    this.toggleInput(0);
+    await demo.narrate(CINEMA_VOICE.neuron[1]);
+    this.toggleInput(0);
+    this.toggleInput(1);
+    await demo.narrate(CINEMA_VOICE.neuron[2]);
+  }
 
   private act(x1: number, x2: number): number { return this.w1 * x1 + this.w2 * x2 + this.bias >= 0 ? 1 : 0; }
 
@@ -915,7 +934,7 @@ class MLPipelineExhibit extends Exhibit {
   private packets: THREE.Mesh[] = [];
   private model: THREE.Mesh | null = null; private modelRing: THREE.Mesh | null = null;
   private gear: THREE.Mesh | null = null; private bars: THREE.Mesh[] = [];
-  private active = 0;
+  private activeStage = 0;
   private visited = [false, false, false, false];
   private stepVisit = false; private stepTrain = false;
   private training = false; private finished = false;
@@ -1010,7 +1029,7 @@ class MLPipelineExhibit extends Exhibit {
     const host = ui.getMissionControlsHost();
     host.appendChild(this.readout.el);
     this.trainBtn = miniButton('开始训练', () => this.startTraining());
-    host.appendChild(buttonRow([this.trainBtn, miniButton('运行下一阶段', () => this.select((this.active + 1) % 4)), miniButton('重置流水线', () => this.reset())]));
+    host.appendChild(buttonRow([this.trainBtn, miniButton('运行下一阶段', () => this.select((this.activeStage + 1) % 4)), miniButton('重置流水线', () => this.reset())]));
     host.appendChild(this.statusEl);
     ui.setMissionReset(() => this.reset());
     this.syncUI();
@@ -1022,7 +1041,7 @@ class MLPipelineExhibit extends Exhibit {
 
   private select(i: number): void {
     if (this.training) return;
-    this.active = i;
+    this.activeStage = i;
     this.visited[i] = true;
     this.stepVisit = this.visited.every(Boolean);
     this.ctx.app.audio.click();
@@ -1040,7 +1059,7 @@ class MLPipelineExhibit extends Exhibit {
     this.trainT = 0;
     this.accuracy = 0.2;
     this.stage = 0;
-    this.active = 0;
+    this.activeStage = 0;
     this.losses = [];
     this.lossTimer = 0;
     this.bars.forEach((b, i) => { b.scale.y = 0.25 + i * 0.12; });
@@ -1058,7 +1077,7 @@ class MLPipelineExhibit extends Exhibit {
     this.finished = true;
     this.accuracy = 0.96;
     this.stage = 3;
-    this.active = 3;
+    this.activeStage = 3;
     this.trainT = 3.4;
     this.stepVisit = true;
     this.stepTrain = true;
@@ -1086,7 +1105,7 @@ class MLPipelineExhibit extends Exhibit {
     this.trainT = 0;
     this.accuracy = 0.2;
     this.stage = 0;
-    this.active = 0;
+    this.activeStage = 0;
     this.losses = [];
     this.visited = [false, false, false, false];
     this.stepVisit = false;
@@ -1102,7 +1121,7 @@ class MLPipelineExhibit extends Exhibit {
 
   private syncStations(): void {
     this.stations.forEach((st, i) => {
-      const on = this.training ? i <= this.stage : i === this.active;
+      const on = this.training ? i <= this.stage : i === this.activeStage;
       st.light.emissiveIntensity = on ? 2.2 : 0.18;
       st.group.scale.setScalar(on ? 1.045 : 1);
     });
@@ -1111,7 +1130,7 @@ class MLPipelineExhibit extends Exhibit {
   private syncUI(): void {
     if (!this.readout) return;
     this.readout.update([
-      { label: '当前阶段', value: STAGES[this.active] },
+      { label: '当前阶段', value: STAGES[this.activeStage] },
       { label: '损失', value: this.losses.length > 0 ? this.curLoss().toFixed(2) : '—' },
       { label: '准确率', value: this.finished ? '96%' : this.training ? `${Math.round(this.accuracy * 100)}%` : '—', accent: this.finished },
       { label: '已参观工位', value: `${this.visited.filter(Boolean).length}/4` },
@@ -1179,14 +1198,14 @@ class MLPipelineExhibit extends Exhibit {
     // 右侧阶段列表与说明
     STAGES.forEach((name, i) => {
       const y = 92 + i * 42;
-      const on = i === this.active;
+      const on = i === this.activeStage;
       rect(ctx, 592, y, 392, 34, on ? 'rgba(85,102,201,0.5)' : 'rgba(255,255,255,0.05)');
       txt(ctx, `${i + 1}  ${name}`, 606, y + 23, 19, on ? '#dbe6ff' : 'rgba(255,255,255,0.45)', { weight: 600 });
       if (this.visited[i] || (this.training && i <= this.stage)) txt(ctx, '✓', 952, y + 23, 16, GOOD, { mono: true, weight: 600 });
     });
     ctx.fillStyle = 'rgba(255,255,255,0.72)';
     ctx.font = `400 19px ${FONT_CN}`;
-    drawWrappedText(ctx, STAGE_DESC[this.active], 592, 286, 392, 28);
+    drawWrappedText(ctx, STAGE_DESC[this.activeStage], 592, 286, 392, 28);
     txt(ctx, '测试准确率', 592, 404, 17, 'rgba(255,255,255,0.4)');
     bar(ctx, 700, 390, 210, 15, this.accuracy, this.finished ? GOOD : 'rgba(143,216,255,0.65)');
     txt(ctx, `${Math.round(this.accuracy * 100)}%`, 984, 404, 19, '#e8ecff', { mono: true, weight: 600, align: 'right' });

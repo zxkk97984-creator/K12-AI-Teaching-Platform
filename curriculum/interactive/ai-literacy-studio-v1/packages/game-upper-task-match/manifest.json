@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-upper-task-match",
+  "title": "分类还是回归：先认清任务",
+  "purpose": "GAME",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "为四个任务选择正确的类型。",
+  "knowledge_points": [
+    "分类",
+    "回归",
+    "任务类型"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "输出是“垃圾 / 正常”两个类别，属于分类。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "输出是一个连续数值，属于回归。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "输出是三个类别中的一个，属于分类。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "分类输出类别，回归输出数值。先认清任务，再选模型和评价指标；任务选错，输出和评价都会失去意义。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "输出是“垃圾 / 正常”两个类别，属于分类。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "输出是一个连续数值，属于回归。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "输出是三个类别中的一个，属于分类。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "分类输出类别，回归输出数值。先认清任务，再选模型和评价指标；任务选错，输出和评价都会失去意义。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

@@ -620,14 +620,15 @@ async def _execute_claimed_run(
     last_draft_write = 0.0
     draft_disabled = False
 
-    async def on_content(text: str) -> None:
+    async def on_content(text: str | None) -> None:
         nonlocal published_draft, last_draft_write, draft_disabled
         if not allow_visible_draft or draft_disabled:
             return
-        safe = safe_partial_markdown(text, max_chars=max_reply_chars)
+        safe = safe_partial_markdown(text, max_chars=max_reply_chars) if text is not None else None
         if safe is None:
-            draft_disabled = True
-            safe = None  # clear any previously shown provisional text
+            draft_disabled = text is not None
+            if published_draft is None:
+                return
         elif len(safe) < 8 or safe == published_draft:
             return
         elif (

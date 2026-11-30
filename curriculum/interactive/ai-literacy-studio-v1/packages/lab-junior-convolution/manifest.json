@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-junior-convolution",
+  "title": "卷积核大小实验：感受野与参数",
+  "purpose": "EXPERIMENT",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "改变卷积核大小，比较感受野和参数量。",
+  "knowledge_points": [
+    "卷积核",
+    "感受野",
+    "参数量"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "观察问题",
+      "summary": "改变卷积核大小，比较感受野和参数量。"
+    },
+    {
+      "id": "step-2",
+      "title": "改变设置",
+      "summary": "改变一个输入，观察实际计算的结果；可以记录当前设置。"
+    },
+    {
+      "id": "step-3",
+      "title": "比较证据",
+      "summary": "保留其他条件，再改变一个设置；记录至少两次不同观察。"
+    },
+    {
+      "id": "step-4",
+      "title": "实验回顾",
+      "summary": "卷积核越大，一次看到的范围越大，参数量也越多。小核堆叠也能扩大感受野，同时减少参数；选择要看任务和计算预算。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "改变卷积核大小，比较感受野和参数量。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "改变一个输入，观察实际计算的结果；可以记录当前设置。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "保留其他条件，再改变一个设置；记录至少两次不同观察。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "卷积核越大，一次看到的范围越大，参数量也越多。小核堆叠也能扩大感受野，同时减少参数；选择要看任务和计算预算。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

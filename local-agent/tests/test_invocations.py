@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from app.launcher import WorkerOutcome
 from tests.conftest import (
     EXAMPLES,
     auth_headers,
@@ -403,3 +405,39 @@ def test_memory_extract_rejects_removed_topic(client, monkeypatch):
     result = response.json()
     assert result["status"] == "FAILED"
     assert result["error"]["code"] == "INVALID_OUTPUT"
+
+@pytest.mark.parametrize("behavior", ["recover", "fail", "cancel", "no-time"])
+def test_teaching_echo_recovery_is_bounded_and_replayed(client, monkeypatch, behavior):
+    payload = load_payload()
+    invalid = final_turn(payload)
+    invalid["response"]["request_id"] = "request-from-another-turn"
+    valid = final_turn(payload)
+    service = client.app.state.service
+    sessions = []
+
+    async def run(plan):
+        sessions.append(plan.session_id)
+        assert plan.invocation_id == "inv-0001"
+        if len(sessions) == 2 and behavior == "cancel":
+            service.cancel(plan.invocation_id)
+            await asyncio.sleep(0)
+        result = valid if len(sessions) == 2 and behavior == "recover" else invalid
+        service.launcher.cleanup(plan)
+        return WorkerOutcome(
+            kind="completed",
+            phase="running",
+            result={"finish_reason": "completed", "response": json.dumps(result)},
+        )
+
+    monkeypatch.setattr(service.launcher, "run", run)
+    request = invoke_body(payload)
+    request["timeout_ms"] = 19000 if behavior == "no-time" else 45000
+    url = "/v1/invocations"
+    result = client.post(url, json=request, headers=auth_headers()).json()
+    expected = {"recover": "SUCCEEDED", "fail": "FAILED", "cancel": "CANCELLED", "no-time": "FAILED"}
+    assert result["status"] == expected[behavior]
+    assert result["data"] == (valid if behavior == "recover" else None)
+    calls = 1 if behavior == "no-time" else 2
+    assert len(sessions) == len(set(sessions)) == calls
+    assert client.post(url, json=request, headers=auth_headers()).json() == result
+    assert len(sessions) == calls

@@ -42,7 +42,7 @@ export function AdminAIPage() {
   );
   const [editor, setEditor] = useState<Editor | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [prompts, setPrompts] = useState<Record<string, string>>({});
+  const [prompts, setPrompts] = useState<Record<string, { prompt: string; notice?: string }>>({});
   const [verification, setVerification] = useState<
     Record<string, { proof: WorkspaceProof; fingerprint: string }>
   >({});
@@ -218,8 +218,10 @@ export function AdminAIPage() {
         BASE + "/agents/" + encodeURIComponent(a.id) + "/" + operation,
         operation === "prompt-template" ? "GET" : "POST",
       );
-      if (operation === "prompt-template")
-        setPrompts((prev) => ({ ...prev, [a.id]: result.prompt ?? "" }));
+      if (operation === "prompt-template" && result.prompt) {
+        const prompt = result.prompt;
+        setPrompts((prev) => ({ ...prev, [a.id]: { prompt, notice: result.notice } }));
+      }
       if (operation === "verify")
         setVerification((prev) => ({
           ...prev,
@@ -230,7 +232,7 @@ export function AdminAIPage() {
           setMessage("真实连接与输出协议测试通过。此结果不代表内容已审校。");
         else
           setError(
-            "测试未通过：" + (result.reason || "请检查 Knodo 提示词和绑定"),
+            "测试未通过：" + (result.reason || "请检查助手配置和当前运行模式"),
           );
         const fresh = await memoryRequest<Configuration>(
           BASE + "/configuration",
@@ -404,11 +406,11 @@ export function AdminAIPage() {
         {prompts[a.id] && (
           <details className="admin-technical" open>
             <summary>本地配置提示词模板</summary>
-            <p>请粘贴到对应助手；本地模板不表示远端当前内容。</p>
+            {prompts[a.id].notice && <p>{prompts[a.id].notice}</p>}
             <textarea
               aria-label={a.name + "配置提示词"}
               readOnly
-              value={prompts[a.id]}
+              value={prompts[a.id].prompt}
               rows={8}
             />
             <button
@@ -416,7 +418,7 @@ export function AdminAIPage() {
               className="admin-button-quiet"
               onClick={() =>
                 void navigator.clipboard
-                  .writeText(prompts[a.id])
+                  .writeText(prompts[a.id].prompt)
                   .then(() => setMessage("提示词已复制。"))
                   .catch(() => setError("自动复制不可用，请选中文本手动复制。"))
               }

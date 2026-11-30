@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("reused companion assets and bounds", () => {
-  it("parks a saved avatar away from CodeLab controls that load after the shell", async () => {
+  it("keeps a manually placed avatar when CodeLab controls load", async () => {
     vi.stubGlobal("innerWidth", 1542);
     vi.stubGlobal("innerHeight", 718);
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
@@ -40,7 +40,8 @@ describe("reused companion assets and bounds", () => {
       const { result } = renderHook(() => useCompanionPosition("late-code-controls", { target: ".codelab-pet-slot", size: 44 }));
       expect(result.current.position).toEqual({ x: 1100, y: 150 });
       act(() => document.body.append(filters));
-      await waitFor(() => expect(result.current.position).toEqual({ x: 1478, y: 6 }));
+      await act(async () => {});
+      expect(result.current.position).toEqual({ x: 1100, y: 150 });
     } finally {
       slot.remove();
       filters.remove();
@@ -151,6 +152,7 @@ describe("reused companion assets and bounds", () => {
       sending: false,
     } as never);
 
+    await import("../conversation/ConversationContent");
     render(<MemoryRouter initialEntries={["/conversations"]}><LearningTeacherProvider><Companion userId="panel-options-test" /></LearningTeacherProvider><LeaveChat /></MemoryRouter>);
     const dock = screen.getByTestId("companion-dock");
     await waitFor(() => expect(dock.getAttribute("data-minimized")).toBe("true"));

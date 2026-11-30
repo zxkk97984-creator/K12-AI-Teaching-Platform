@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-upper-resolution",
+  "title": "分辨率实验：信息量与清晰度",
+  "purpose": "EXPERIMENT",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "改变像素密度，比较图像细节和数据量。",
+  "knowledge_points": [
+    "分辨率",
+    "像素",
+    "信息量"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "观察问题",
+      "summary": "改变像素密度，比较图像细节和数据量。"
+    },
+    {
+      "id": "step-2",
+      "title": "改变设置",
+      "summary": "改变一个输入，观察实际计算的结果；可以记录当前设置。"
+    },
+    {
+      "id": "step-3",
+      "title": "比较证据",
+      "summary": "保留其他条件，再改变一个设置；记录至少两次不同观察。"
+    },
+    {
+      "id": "step-4",
+      "title": "实验回顾",
+      "summary": "像素密度越高，能表达的细节越多，数据量也越大。分辨率不是越高越好，要看任务需要和存储、计算成本。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "改变像素密度，比较图像细节和数据量。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "改变一个输入，观察实际计算的结果；可以记录当前设置。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "保留其他条件，再改变一个设置；记录至少两次不同观察。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "像素密度越高，能表达的细节越多，数据量也越大。分辨率不是越高越好，要看任务需要和存储、计算成本。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

@@ -19,8 +19,6 @@ from app.integrations.knodo.operations import Operation
 from app.integrations.knodo.partial import partial_top_level_string
 from app.integrations.knodo.types import BackendOutcome, TargetSpec
 
-_MEMORY_EXTRACT_OPERATION = "MEMORY_EXTRACT"
-
 _PROGRESS_HEADERS = {"X-K12-Reply-Progress": "1"}
 _PROGRESS_INTERVAL = 0.15
 _MAX_PROGRESS_BYTES = 32768
@@ -162,7 +160,7 @@ class LocalAgentClient:
                     self._follow_reply(invocation_id, on_content, cancel, progress_done)
                 )
             )
-        is_memory = operation_name == _MEMORY_EXTRACT_OPERATION
+        is_memory = operation_name == Operation.MEMORY_EXTRACT
         request_options = (
             {"timeout": httpx.Timeout(timeout_seconds, connect=10.0)} if is_memory else {}
         )
@@ -223,7 +221,7 @@ class LocalAgentClient:
                         break
                     if (
                         envelope.get("invocation_id") != invocation_id
-                        or envelope.get("operation") != _MEMORY_EXTRACT_OPERATION
+                        or envelope.get("operation") != Operation.MEMORY_EXTRACT
                     ):
                         break
                     if envelope.get("schema_version") == "k12.agent.result.v1":
@@ -258,6 +256,8 @@ class LocalAgentClient:
             "duration_ms": meta.get("duration_ms"),
             "usage": meta.get("usage"),
         }
+        usage = meta.get("usage")
+        calls = 2 if isinstance(usage, dict) and usage.get("upstream_calls") == 2 else 1
         if status == "SUCCEEDED":
             data = envelope.get("data")
             if not isinstance(data, dict):
@@ -268,17 +268,19 @@ class LocalAgentClient:
                 )
             return BackendOutcome(
                 payload=data,
-                upstream_calls=1,
+                upstream_calls=calls,
                 remote_metadata=remote_metadata,
             )
         if status == "CANCELLED":
-            return BackendOutcome(cancelled=True, upstream_calls=1, remote_metadata=remote_metadata)
+            return BackendOutcome(
+                cancelled=True, upstream_calls=calls, remote_metadata=remote_metadata
+            )
 
         error = envelope.get("error") if isinstance(envelope.get("error"), dict) else {}
         code = str(error.get("code") or "LOCAL_FAILURE")
         return BackendOutcome(
             error=self._error(code, 200),
-            upstream_calls=1,
+            upstream_calls=calls,
             remote_metadata=remote_metadata,
         )
 
@@ -315,7 +317,12 @@ class LocalAgentClient:
             if state.get("status") not in ("ADMITTED", "RUNNING"):
                 return
             progress = state.get("progress")
-            if not isinstance(progress, dict) or (cancel is not None and cancel.is_set()):
+            if not isinstance(progress, dict):
+                if published is not None:
+                    await on_content(None)
+                    published = None
+                continue
+            if cancel is not None and cancel.is_set():
                 continue
 
             revision = progress.get("revision")

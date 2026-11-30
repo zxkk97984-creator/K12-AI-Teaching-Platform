@@ -1,14 +1,12 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { scenes } from "./src/features/experiences3d/catalog";
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? "http://127.0.0.1:18081";
 const proxy = { "/health": apiProxyTarget, "/api": apiProxyTarget };
 const sceneDirectory = new URL("./scene-players/", import.meta.url);
-const sceneEntries = readdirSync(sceneDirectory, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map(({ name }) => fileURLToPath(new URL(`${name}/index.html`, sceneDirectory)));
+const sceneEntries = scenes.map(({ id }) => fileURLToPath(new URL(`${id}/index.html`, sceneDirectory)));
 
 export default defineConfig({
   plugins: [react()],

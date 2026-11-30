@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { ExhibitContext, PointerInfo } from '../core/Exhibit';
+import type { ExhibitContext, ExhibitDemonstration, PointerInfo } from '../core/Exhibit';
 import { Exhibit } from '../core/Exhibit';
+import { CINEMA_VOICE } from '../content/cinemaVoice';
 import { ZoneBuilder } from '../core/ZoneBuilder';
 import type { MuseumApp } from '../app';
 import { ZONE_BY_ID, type ExhibitZone } from '../world/layout';
@@ -1217,6 +1218,30 @@ class LogicLabExhibit extends Exhibit {
     this.ctx.app.audio.click();
     this.updateVisuals();
     this.updateUI();
+  }
+
+  async demonstrate(demo: ExhibitDemonstration): Promise<void> {
+    const { gate, inputA, inputB, bits } = this;
+    demo.restore(() => {
+      Object.assign(this, { gate, inputA, inputB, bits });
+      this.refreshGateButtons();
+      this.updateVisuals();
+      this.updateUI();
+    });
+    this.inputA = this.inputB = false;
+    this.bits = [false, false, false, false];
+    this.setGate('AND');
+    await demo.narrate(CINEMA_VOICE.logic.neither);
+    this.toggleA();
+    await demo.narrate(CINEMA_VOICE.logic.first);
+    this.toggleB();
+    await demo.narrate(CINEMA_VOICE.logic.both);
+    this.toggleBit(0);
+    await demo.narrate(CINEMA_VOICE.logic.bits);
+    this.toggleBit(2);
+    await demo.wait(0.55);
+    this.toggleBit(3);
+    await demo.narrate(CINEMA_VOICE.logic.result);
   }
 
   private toggleBit(index: number): void {

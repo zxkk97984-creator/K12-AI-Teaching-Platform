@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-senior-injection",
+  "title": "提示注入防御实验：拦截率与误拦",
+  "purpose": "EXPERIMENT",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "改变防御强度，比较拦截率和正常请求被误拦的比例。",
+  "knowledge_points": [
+    "提示注入",
+    "防御",
+    "误拦"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "观察问题",
+      "summary": "改变防御强度，比较拦截率和正常请求被误拦的比例。"
+    },
+    {
+      "id": "step-2",
+      "title": "改变设置",
+      "summary": "改变一个输入，观察实际计算的结果；可以记录当前设置。"
+    },
+    {
+      "id": "step-3",
+      "title": "比较证据",
+      "summary": "保留其他条件，再改变一个设置；记录至少两次不同观察。"
+    },
+    {
+      "id": "step-4",
+      "title": "实验回顾",
+      "summary": "防御越严格，拦截率提高，但正常请求被误拦的比例也可能上升。提示注入没有单一防线；要结合内容隔离、工具最小权限、人工确认和红队评测，按风险选择平衡点。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "改变防御强度，比较拦截率和正常请求被误拦的比例。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "改变一个输入，观察实际计算的结果；可以记录当前设置。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "保留其他条件，再改变一个设置；记录至少两次不同观察。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "防御越严格，拦截率提高，但正常请求被误拦的比例也可能上升。提示注入没有单一防线；要结合内容隔离、工具最小权限、人工确认和红队评测，按风险选择平衡点。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

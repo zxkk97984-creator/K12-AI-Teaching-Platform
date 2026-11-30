@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-upper-threshold",
+  "title": "分类阈值实验：误报与漏报",
+  "purpose": "EXPERIMENT",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "改变判为正例的阈值，比较误报和漏报。",
+  "knowledge_points": [
+    "分类阈值",
+    "误报",
+    "漏报"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "观察问题",
+      "summary": "改变判为正例的阈值，比较误报和漏报。"
+    },
+    {
+      "id": "step-2",
+      "title": "改变设置",
+      "summary": "改变一个输入，观察实际计算的结果；可以记录当前设置。"
+    },
+    {
+      "id": "step-3",
+      "title": "比较证据",
+      "summary": "保留其他条件，再改变一个设置；记录至少两次不同观察。"
+    },
+    {
+      "id": "step-4",
+      "title": "实验回顾",
+      "summary": "阈值降低通常减少漏报、增加误报；阈值升高通常减少误报、增加漏报。选阈值要看任务更怕哪种错误，本页数字是教学示意。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "改变判为正例的阈值，比较误报和漏报。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "改变一个输入，观察实际计算的结果；可以记录当前设置。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "保留其他条件，再改变一个设置；记录至少两次不同观察。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "阈值降低通常减少漏报、增加误报；阈值升高通常减少误报、增加漏报。选阈值要看任务更怕哪种错误，本页数字是教学示意。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

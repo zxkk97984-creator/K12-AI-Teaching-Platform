@@ -1,5 +1,5 @@
 import { ReplyNarrationControl } from "../voice/ReplyNarrationControl";
-import { memo, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -17,26 +17,11 @@ function FixtureBadge() {
 }
 
 function CardView({ card, onRetryLookup }: { card: CardDTO; onRetryLookup?: () => void }) {
-  const [copied, setCopied] = useState(false);
   const visibleSources = card.source_refs.filter((ref) => !ref.source_id.startsWith("lookup:"));
-  const copy = async () => {
-    try {
-      await navigator.clipboard?.writeText(card.message_markdown);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
   return (
     <article className="conv-card" data-testid="assistant-card">
       <SafeMarkdown text={card.message_markdown} />
       <LookupCards cards={card.lookup_cards} onRetry={onRetryLookup} />
-      <div className="conv-card-actions">
-        <button type="button" className="secondary" onClick={() => void copy()} aria-label="复制回复">
-          {copied ? "已复制" : "复制"}
-        </button>
-      </div>
       {card.followup_question ? (
         <p className="conv-followup">下一步：{card.followup_question}</p>
       ) : null}
@@ -48,8 +33,6 @@ function CardView({ card, onRetryLookup }: { card: CardDTO; onRetryLookup?: () =
             </li>
           ))}
         </ul>
-      ) : !card.lookup_cards?.length ? (
-        <p className="conv-muted">本条没有可用来源（依据不足时不编造）。</p>
       ) : null}
       {card.warnings.length > 0 ? (
         <p className="conv-warnings">提示：{card.warnings.join("、")}</p>
@@ -82,16 +65,6 @@ const SafeMarkdown = memo(function SafeMarkdown({ text }: { text: string }) {
 
 export function MessageView({ message, extra, onRetryLookup }: { message: MessageDTO; extra?: ReactNode; onRetryLookup?: () => void }) {
   const companionName = useCompanionName();
-  const [copied, setCopied] = useState(false);
-  const copyReply = async () => {
-    try {
-      await navigator.clipboard.writeText(message.content_markdown);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
   if (message.role === "USER") {
     return (
       <>
@@ -106,6 +79,7 @@ export function MessageView({ message, extra, onRetryLookup }: { message: Messag
       </>
     );
   }
+  const reply = message.card?.message_markdown ?? message.content_markdown;
   return (
     <li className="conv-message conv-message-assistant">
       <div className="conv-assistant-author"><CompanionHeadAvatar /><strong>{companionName}</strong></div>
@@ -115,11 +89,31 @@ export function MessageView({ message, extra, onRetryLookup }: { message: Messag
       ) : (
         <SafeMarkdown text={message.content_markdown} />
       )}
-      {!message.card && message.content_markdown ? <div className="conv-message-actions"><button type="button" className="secondary" onClick={() => void copyReply()} aria-label="复制回复">{copied ? "已复制" : "复制"}</button></div> : null}
-      {message.content_markdown ? <ReplyNarrationControl messageId={message.id} text={message.card?.message_markdown ?? message.content_markdown} /> : null}
+      {reply ? <ReplyActions messageId={message.id} text={reply} /> : null}
       {extra}
     </li>
   );
+}
+
+function ReplyActions({ messageId, text }: { messageId: string; text: string }) {
+  const [copyState, setCopyState] = useState("");
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = async () => {
+    window.clearTimeout(timer.current);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState("已复制");
+    } catch {
+      setCopyState("复制失败");
+    }
+    timer.current = window.setTimeout(() => setCopyState(""), 1500);
+  };
+  return <div className="conv-message-actions">
+    <button type="button" className="secondary" onClick={() => void copy()} aria-label="复制回复">{copyState || "复制"}</button>
+    <span className="sr-only" role="status">{copyState}</span>
+    <ReplyNarrationControl messageId={messageId} text={text} />
+  </div>;
 }
 
 /** A provisional answer is never offered as a finished, copyable card. */

@@ -154,7 +154,7 @@ def local_invocation(env: dict[str, str], run_id: str, attempt: int, phase: str)
 
 def summarize(run: dict) -> dict:
     card = run.get("card") or {}
-    response = card.get("response") or {}
+    response = card.get("response") or card
     return {
         "run_id": run.get("id"),
         "status": run.get("status"),
@@ -223,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
             time.sleep(3.0)
             messages = client.messages(session_id)
             assistant_cards = [
-                message for message in messages if message.get("role") == "assistant"
+                message for message in messages if str(message.get("role", "")).lower() == "assistant"
             ]
             report["cancel"] = {
                 "cancel_http_status": status_code,

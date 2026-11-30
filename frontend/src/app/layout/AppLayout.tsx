@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ApiError, getMe } from "../../features/identity/api";
 import { AccountAvatar } from "../../features/identity/AccountAvatar";
@@ -6,7 +6,10 @@ import { AccountProvider } from "../../features/identity/AccountContext";
 import { navigate } from "../../features/identity/session";
 import { gradeLabel, type MeResponse, type Stage } from "../../features/identity/types";
 import { ConversationProvider, useConversation } from "../../features/conversation/ConversationProvider";
-import { listSessions, updateSession } from "../../features/conversation/api";
+import { listSessions } from "../../features/conversation/api";
+import { SessionActions } from "../../features/conversation/SessionActions";
+import { SearchField } from "../../shared/SearchField";
+import { BackLink } from "../../shared/ui/BackLink";
 import { Companion } from "../../features/companion/components/Companion";
 import { LearningTeacherProvider } from "../../features/companion/LearningTeacherContext";
 import { CompanionAvatarProvider } from "../../features/companion/CompanionAvatar";
@@ -52,6 +55,7 @@ const STUDENT_SIDEBAR_EXTRA: Pick<NavigationItem, "path" | "label" | "icon">[] =
 
 const ADMIN_NAV: NavigationItem[] = [
   { path: "/admin/ai", label: "AI 教师与能力", mobileLabel: "教师", icon: "chat" },
+  { path: "/admin/authoring", label: "教学包", mobileLabel: "教学包", icon: "book" },
   { path: "/admin/resources", label: "资源管理", mobileLabel: "资源", icon: "resource", end: true },
   { path: "/admin/resources/interactive", label: "互动内容", mobileLabel: "互动", icon: "interactive" },
 ];
@@ -114,57 +118,96 @@ function Icon({ name }: { name: string }) {
   return <svg {...common}><path d="M4 5h16v12H7l-3 3z" /><path d="M8 9h8M8 13h5" /></svg>;
 }
 
-function GlobalConversationHistory({ onSelect }: { onSelect?: () => void }) {
+const historyDockQuery = "(min-width: 1180px)";
+function historyDockSnapshot() {
+  return window.matchMedia?.(historyDockQuery).matches ?? false;
+}
+function subscribeHistoryDock(notify: () => void) {
+  const media = window.matchMedia?.(historyDockQuery);
+  media?.addEventListener("change", notify);
+  return () => media?.removeEventListener("change", notify);
+}
+
+function ConversationHistory({ docked, onClose }: { docked: boolean; onClose: () => void }) {
   const { controller, sessions, detail, selecting, loading } = useConversation();
-  const navigateTo = useNavigate();
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
-  // R30: these actions are not idempotent, so guard against a double click.
-  const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [actionError, setActionError] = useState("");
+  const [archiveVersion, setArchiveVersion] = useState(0);
   const [archivedSessions, setArchivedSessions] = useState<typeof sessions>([]);
   const [archiveLoading, setArchiveLoading] = useState(false);
+  const [archiveError, setArchiveError] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (docked) {
+      title.current?.focus();
+      return;
+    }
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, [docked]);
+
   useEffect(() => {
     if (!showArchived) return;
+    let active = true;
     setArchiveLoading(true);
-    void listSessions(true).then((items) => setArchivedSessions(items.filter((item) => item.archived_at))).catch(() => setArchivedSessions([])).finally(() => setArchiveLoading(false));
-  }, [showArchived, sessions]);
+    setArchiveError("");
+    void listSessions(true).then((items) => {
+      if (active) setArchivedSessions(items.filter((item) => item.archived_at));
+    }).catch(() => {
+      if (active) setArchiveError("无法读取归档对话，请重试。");
+    }).finally(() => {
+      if (active) setArchiveLoading(false);
+    });
+    return () => { active = false; };
+  }, [showArchived, archiveVersion]);
+
   const displayedSessions = showArchived ? archivedSessions : sessions;
+  const term = query.trim().toLowerCase();
   const filtered = displayedSessions.filter((session) => {
     const title = session.title ?? session.chapter_title ?? "新对话";
-    return !query.trim() || title.toLowerCase().includes(query.trim().toLowerCase());
+    return title.toLowerCase().includes(term);
   });
+  const pending = showArchived ? archiveLoading : loading && !sessions.length;
+  const refreshArchive = () => setArchiveVersion((version) => version + 1);
 
   useEffect(() => { void controller.initialize(); }, [controller]);
 
-  const runAction = async (key: string, action: () => Promise<void>) => {
-    if (busyAction) return;
-    setBusyAction(key);
-    setActionError("");
-    try { await action(); }
-    catch (error) { setActionError(error instanceof Error ? error.message : "操作失败，请重试"); }
-    finally { setBusyAction(null); }
+  const close = () => {
+    dialog.current?.close();
+    onClose();
   };
-
-  return <section className="app-history" aria-labelledby="app-history-title">
+  const content = <>
+    <div className="k12-dialog-heading"><h2 id="app-history-title" tabIndex={-1} ref={title}>对话记录</h2>
+      <button type="button" className="secondary" aria-label="关闭对话记录" onClick={close}>关闭</button></div>
     <div className="app-history-toolbar">
-      <div className="app-history-heading"><h2 id="app-history-title">{showArchived ? "已归档对话" : "最近对话"}</h2><span>{displayedSessions.length}</span><button type="button" className="app-history-toggle" onClick={() => setShowArchived((value) => !value)}>{showArchived ? "返回最近" : "查看归档"}</button></div>
-      <label className="app-history-search"><span>搜索对话</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索对话" aria-label="搜索历史对话" /></label>
+      <SearchField label="搜索历史对话" placeholder="搜索对话" value={query} onChange={setQuery} />
+      <div className="app-history-heading"><span>{showArchived ? "已归档" : "最近对话"} · {displayedSessions.length}</span>
+        <button type="button" className="secondary app-history-toggle" onClick={() => { setShowArchived(!showArchived); setQuery(""); }}>{showArchived ? "返回最近" : "查看归档"}</button></div>
     </div>
-    <div className="app-history-list">
-      {loading && sessions.length === 0 || archiveLoading ? <p role="status">正在读取…</p> : null}
-      {!loading && !archiveLoading && filtered.length === 0 ? <p className="app-history-empty">{query.trim() ? "没有搜索结果。" : showArchived ? "暂无归档对话。" : "尚无对话，先问一个问题吧。"}</p> : <ul>{filtered.map((session) => {
+    <div className="app-history-list" aria-busy={pending}>
+      {pending ? <p role="status">正在读取…</p> :
+      showArchived && archiveError ? <p role="alert">{archiveError}<button type="button" className="secondary" onClick={refreshArchive}>重试</button></p> :
+      filtered.length === 0 ? <p className="app-history-empty">{term ? "没有搜索结果。" : showArchived ? "暂无归档对话。" : "尚无对话，先问一个问题吧。"}</p> : <ul>{filtered.map((session) => {
         const title = session.title ?? session.chapter_title ?? "新对话";
         return <li key={session.id}>
-          <button type="button" className={detail?.id === session.id ? "is-active" : ""} disabled={selecting} onClick={() => { void controller.select(session.id); navigateTo(`/conversations?session=${session.id}`); onSelect?.(); }} title={title}>
+          <Link to={`/conversations?session=${session.id}`} aria-current={detail?.id === session.id ? "true" : undefined} aria-disabled={selecting || undefined} onClick={(event) => {
+            if (selecting) event.preventDefault();
+            else if (!docked) close();
+          }} title={title}>
             <span className="app-history-icon" aria-hidden="true"><Icon name="chat" /></span><span className="app-history-copy"><span className="app-history-title">{title}</span><span className="app-history-meta">{session.message_count} 条消息</span></span>
-          </button>
-          <div className="app-history-actions"><button type="button" disabled={busyAction !== null} aria-label={`重命名 ${title}`} onClick={() => runAction(`rename:${session.id}`, async () => { const next = window.prompt("给这段对话取个名字", title); if (next?.trim()) await controller.rename(session.id, next.trim()); })}>改名</button>{showArchived ? <button type="button" disabled={busyAction !== null} aria-label={`取消归档 ${title}`} onClick={() => runAction(`unarchive:${session.id}`, async () => { await updateSession(session.id, { archived: false }); await controller.reconnect(); })}>取消归档</button> : <button type="button" disabled={busyAction !== null} aria-label={`归档 ${title}`} onClick={() => runAction(`archive:${session.id}`, () => controller.archive(session.id))}>归档</button>}<button type="button" className="k12-danger-text" disabled={busyAction !== null} aria-label={`删除 ${title}`} onClick={() => { if (window.confirm("确认删除这段对话？删除后无法恢复。")) void runAction(`delete:${session.id}`, () => controller.remove(session.id)); }}>删除</button></div>
+          </Link>
+          <SessionActions sessionId={session.id} title={title} controller={controller} archived={showArchived} onChanged={showArchived ? refreshArchive : undefined} />
         </li>;
       })}</ul>}
-      {actionError ? <p className="app-history-error" role="alert">{actionError}</p> : null}
     </div>
-  </section>;
+  </>;
+  return docked ? <aside id="conversation-history" className="app-history app-history--dock" aria-labelledby="app-history-title" data-pet-avoid onKeyDown={(event) => {
+    if (event.key === "Escape" && !event.defaultPrevented && event.currentTarget.contains(event.target as Node)) close();
+  }}>{content}</aside> :
+    <dialog ref={dialog} id="conversation-history" className="app-history k12-history-dialog" aria-labelledby="app-history-title" onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>{content}</dialog>;
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -206,8 +249,11 @@ function AccountFrame({ me, children }: { me: MeResponse; children: ReactNode })
   const navigateTo = useNavigate();
   const { controller, detail: activeConversation } = useConversation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const historyDialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { historyDialog.current?.close(); setMobileNavOpen(false); }, [pathname]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyDocked = useSyncExternalStore(subscribeHistoryDock, historyDockSnapshot);
+  const historyTrigger = useRef<HTMLButtonElement>(null);
+  const closeHistory = () => { setHistoryOpen(false); historyTrigger.current?.focus(); };
+  useEffect(() => { setHistoryOpen(false); setMobileNavOpen(false); }, [pathname]);
   const admin = me.user.role === "admin";
   const adminPage = pathname.startsWith("/admin");
   const stage = me.profile?.stage;
@@ -272,11 +318,13 @@ function AccountFrame({ me, children }: { me: MeResponse; children: ReactNode })
     </aside>
     <div className={`app-main${conversationPage ? " app-main--conversation" : ""}`}>
       {codeSurface ? <span className="codelab-pet-slot" aria-hidden="true" /> : null}
-      <header className={`app-topbar${conversationPage ? " app-topbar--conversation" : ""}`}><div className="app-topbar-title">{ownsTitle ? <h1 id="app-page-title" className="app-topbar-page-title">{activeTitle}</h1> : <p className="app-topbar-page-title">{activeTitle}</p>}</div>{activeChapter && activeChapter !== activeTitle ? <span className="conv-context-chip">当前参考：{activeChapter}</span> : null}{!admin && !interactiveSurface && !codeSurface ? <span className="app-pet-slot" aria-hidden="true" /> : null}<div className="app-topbar-account">{conversationPage ? <><button type="button" className="secondary" onClick={() => historyDialog.current?.showModal()}>对话记录</button><button type="button" onClick={startConversation}>新对话</button></> : <>{!adminPage ? <NavLink to="/conversations" className="k12-mobile-chat" aria-label="打开完整聊天界面"><Icon name="chat" /><span>聊天</span></NavLink> : null}<span className="app-stage-label">{adminPage ? "管理员" : gradeLabel(me.profile?.grade)}</span></>}</div></header>
-      <div id="page-content" className={`app-content${conversationPage ? " app-content--conversation" : ""}`} tabIndex={-1}>{adminPage && !admin ? <main><h1>仅管理员可访问</h1><a href="/conversations">返回学习平台</a></main> : children}</div>
+      <header className={`app-topbar${conversationPage ? " app-topbar--conversation" : ""}`}><div className="app-topbar-title">{ownsTitle ? <h1 id="app-page-title" className="app-topbar-page-title">{activeTitle}</h1> : <p className="app-topbar-page-title">{activeTitle}</p>}</div>{activeChapter && activeChapter !== activeTitle ? <span className="conv-context-chip">当前参考：{activeChapter}</span> : null}{!admin && !interactiveSurface && !codeSurface ? <span className="app-pet-slot" aria-hidden="true" /> : null}<div className="app-topbar-account">{conversationPage ? <><button ref={historyTrigger} type="button" className="secondary" aria-expanded={historyOpen} aria-controls={historyOpen ? "conversation-history" : undefined} aria-haspopup={historyDocked ? undefined : "dialog"} onClick={() => setHistoryOpen((value) => !value)}>对话记录</button><button type="button" onClick={startConversation}>新对话</button></> : <>{!adminPage ? <NavLink to="/conversations" className="k12-mobile-chat" aria-label="打开完整聊天界面"><Icon name="chat" /><span>聊天</span></NavLink> : null}<span className="app-stage-label">{adminPage ? "管理员" : gradeLabel(me.profile?.grade)}</span></>}</div></header>
+      {conversationPage ? <div className="app-conversation-workspace">
+        <div id="page-content" className="app-content app-content--conversation" tabIndex={-1}>{children}</div>
+        {historyOpen && <ConversationHistory docked={historyDocked} onClose={closeHistory} />}
+      </div> : <div id="page-content" className="app-content" tabIndex={-1}>{adminPage && !admin ? <main><h1>仅管理员可访问</h1><BackLink href="/conversations" label="返回学习平台" /></main> : children}</div>}
     </div>
-    {conversationPage ? <dialog ref={historyDialog} className="k12-history-dialog" onClick={(event) => { if (event.target === event.currentTarget) historyDialog.current?.close(); }}><div className="k12-dialog-heading"><h2>对话记录</h2><button type="button" className="secondary" aria-label="关闭对话记录" onClick={() => historyDialog.current?.close()}>关闭</button></div><GlobalConversationHistory onSelect={() => historyDialog.current?.close()} /></dialog> : null}
     {!adminPage ? <nav className="k12-mobile-nav" aria-label="主要导航">{studentNavigation(stage, true).map((item) => <Link key={item.path} to={item.path} className={mobileSection === item.path ? "active" : ""} aria-current={mobileSection === item.path ? "page" : undefined}><Icon name={item.icon} /><span>{item.mobileLabel}</span></Link>)}</nav> : null}
-    {!admin && !adminPage ? <Companion userId={me.user.id} /> : null}
+    {!admin && !adminPage ? <Companion userId={me.user.id} historyDockOpen={historyOpen && historyDocked} /> : null}
   </div></PageChromeContext.Provider></StudentVisualThemeContext.Provider>;
 }

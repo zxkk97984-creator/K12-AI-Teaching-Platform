@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { ExhibitContext, PointerInfo } from '../core/Exhibit';
+import type { ExhibitContext, ExhibitDemonstration, PointerInfo } from '../core/Exhibit';
 import { Exhibit } from '../core/Exhibit';
+import { CINEMA_VOICE } from '../content/cinemaVoice';
 import { ZoneBuilder } from '../core/ZoneBuilder';
 import type { MuseumApp } from '../app';
 import { ZONE_BY_ID, type ExhibitZone } from '../world/layout';
@@ -215,7 +216,7 @@ class IBMPCExhibit extends Exhibit {
       title: '在 1981 年的 PC 上工作',
       objective:
         '这台电脑没有鼠标，也没有图标。开机后你会看到命令行提示符。输入 DIR 查看文件，输入 TYPE README.TXT 阅读说明，再输入 RUN DEMO 运行演示——完成一次真正的命令行操作。',
-      steps: ['用命令行打开 README.TXT 并运行 DEMO', '切换到 Macintosh，用图形界面完成任务'],
+      steps: ['用命令行打开 README.TXT 并运行 DEMO'],
       hint: '可用命令：HELP、DIR、TYPE README.TXT、RUN DEMO、CLS、VER。输入后按回车。',
     });
     this.readout = readoutGrid([]);
@@ -242,6 +243,39 @@ class IBMPCExhibit extends Exhibit {
     this.statusEl = null;
     this.term = null;
     this.terminalAutoOpened = false;
+  }
+
+  async demonstrate(demo: ExhibitDemonstration): Promise<void> {
+    const { power, booting, bootTime, bootStage, screenLines, readmeSeen, demoRun, cliDone } = this;
+    const ui = this.ctx.app.ui;
+    demo.restore(() => {
+      ui.closeScreenOverlay();
+      Object.assign(this, { power, booting, bootTime, bootStage, screenLines, readmeSeen, demoRun, cliDone });
+      this.updatePowerLight();
+      this.drawScreen();
+      this.updateUI();
+    });
+    ui.closeScreenOverlay();
+    this.power = false;
+    this.screenLines = [];
+    this.readmeSeen = this.demoRun = this.cliDone = false;
+    this.terminalAutoOpened = false;
+    this.togglePower();
+    await demo.narrate(CINEMA_VOICE.pc.power, 2);
+    await demo.waitUntil(() => !this.booting);
+    this.openTerminal();
+    const terminal = this.term;
+    if (!terminal) throw new Error('未能打开 IBM PC 终端');
+    for (const [command, narration] of [
+      ['DIR', CINEMA_VOICE.pc.directory],
+      ['TYPE README.TXT', CINEMA_VOICE.pc.readme],
+      ['RUN DEMO', CINEMA_VOICE.pc.run],
+    ]) {
+      terminal.print(`C:\\>${command}`, 'accent');
+      this.handleCommand(command, terminal);
+      await demo.narrate(narration);
+    }
+    ui.closeScreenOverlay();
   }
 
   private togglePower(): void {
@@ -418,7 +452,7 @@ class IBMPCExhibit extends Exhibit {
       { label: '命令行任务', value: cli ? '✓ 完成' : this.readmeSeen ? '半完成' : '未开始' },
       { label: '图形界面任务', value: gui ? '✓ 完成' : '未开始' },
     ]);
-    this.ctx.app.ui.setMissionSteps([cli, gui]);
+    this.ctx.app.ui.setMissionSteps([cli]);
     if (this.ctx.app.ui) {
       const buttons = this.ctx.app.ui.getMissionControlsHost().querySelectorAll<HTMLButtonElement>('button');
       if (buttons[0]) buttons[0].textContent = this.power ? '进入命令行终端' : '按下电源开关';
@@ -686,7 +720,7 @@ class MacintoshExhibit extends Exhibit {
       title: '用鼠标和窗口操作电脑',
       objective:
         'Macintosh 让普通人不必记住命令。开机后双击「导览」阅读介绍，再打开「画图」用鼠标画几笔——你正在体验图形用户界面（GUI）。',
-      steps: ['用命令行完成 IBM PC 上的任务', '在 Mac 上打开导览并画图'],
+      steps: ['在 Mac 上打开导览并画图'],
       hint: '图形界面的核心是"直接操作"：移动鼠标、点击图标、拖动窗口。和命令行对比一下，哪种方式更直观？',
     });
     this.readout = readoutGrid([]);
@@ -797,7 +831,7 @@ class MacintoshExhibit extends Exhibit {
       { label: '画图', value: this.paintSeen ? '已完成' : '未完成' },
       { label: '命令行任务', value: cli ? '✓ 完成' : '未完成' },
     ]);
-    this.ctx.app.ui.setMissionSteps([cli, gui]);
+    this.ctx.app.ui.setMissionSteps([gui]);
     if (this.ctx.app.ui) {
       const buttons = this.ctx.app.ui.getMissionControlsHost().querySelectorAll<HTMLButtonElement>('button');
       if (buttons[0]) buttons[0].textContent = this.power ? '打开 Mac 桌面' : '按下电源开关';

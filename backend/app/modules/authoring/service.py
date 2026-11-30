@@ -17,6 +17,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -76,12 +77,34 @@ async def create_job(
         idempotency_key=idempotency_key,
     )
     db.add(job)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        existing = await db.scalar(
+            select(AuthoringJob).where(AuthoringJob.idempotency_key == idempotency_key)
+        )
+        if existing is None:
+            raise
+        return existing
     await db.refresh(job)
     return job
 
 
+async def lock_job(db: AsyncSession, job_id: uuid.UUID) -> AuthoringJob | None:
+    return await db.scalar(
+        select(AuthoringJob)
+        .where(AuthoringJob.id == job_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
 async def cancel_job(db: AsyncSession, *, job: AuthoringJob) -> AuthoringJob:
+    current = await lock_job(db, job.id)
+    if current is None:
+        raise AuthoringError("AUTHORING_JOB_NOT_FOUND", "任务不存在", 404)
+    job = current
     if job.status in {"SUCCEEDED", "FAILED", "CANCELLED"}:
         return job  # idempotent
     job.status = "CANCELLED"
@@ -92,6 +115,12 @@ async def cancel_job(db: AsyncSession, *, job: AuthoringJob) -> AuthoringJob:
 
 
 async def retry_job(db: AsyncSession, *, job: AuthoringJob) -> AuthoringJob:
+    current = await lock_job(db, job.id)
+    if current is None:
+        raise AuthoringError("AUTHORING_JOB_NOT_FOUND", "任务不存在", 404)
+    job = current
+    if job.status == "SUCCEEDED":
+        return job
     if job.status in {"QUEUED", "RUNNING"}:
         _fail("AUTHORING_JOB_ACTIVE", "任务正在执行，不能重试", 409)
     if job.attempt >= job.max_attempts:
@@ -110,7 +139,7 @@ async def retry_job(db: AsyncSession, *, job: AuthoringJob) -> AuthoringJob:
 async def claim_attempt(db: AsyncSession, *, job_id: uuid.UUID) -> AuthoringJob | None:
     """Short transaction: move QUEUED -> RUNNING and spend one attempt."""
 
-    job = await db.scalar(select(AuthoringJob).where(AuthoringJob.id == job_id))
+    job = await lock_job(db, job_id)
     if job is None or job.status != "QUEUED":
         return None
     if job.attempt >= job.max_attempts:
@@ -122,17 +151,21 @@ async def claim_attempt(db: AsyncSession, *, job_id: uuid.UUID) -> AuthoringJob 
     job.status = "RUNNING"
     job.run_ref = f"designer-{job.id}-{job.attempt}"
     await db.commit()
-    await db.refresh(job)
     return job
 
 
-async def complete_job_failure(db: AsyncSession, *, job_id: uuid.UUID, code: str) -> None:
-    job = await db.scalar(select(AuthoringJob).where(AuthoringJob.id == job_id))
-    if job is None or job.status == "CANCELLED":
-        return
+async def complete_job_failure(
+    db: AsyncSession, *, job_id: uuid.UUID, run_ref: str, code: str
+) -> str:
+    job = await lock_job(db, job_id)
+    if job is None or job.run_ref != run_ref:
+        return "CANCELLED"
+    if job.status != "RUNNING":
+        return job.status
     job.status = "FAILED"
     job.error_code = code[:64]
     await db.commit()
+    return "FAILED"
 
 
 async def store_package(

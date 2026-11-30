@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-upper-source-check",
+  "title": "来源核验：AI 说的要不要信",
+  "purpose": "GAME",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "面对三条 AI 回答，选择最可靠的核验方式。",
+  "knowledge_points": [
+    "核验",
+    "来源",
+    "AI 边界"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "找独立、可追溯的来源对照；另一个 AI 可能重复同样的错误。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "没有出处的数据不能直接采用；要找到原始来源并核对。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "语气不是证据。重要结论要有可核查的来源。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "AI 说得流利、说得肯定，都不等于说得对。核验要找独立、可追溯的来源，重要结论不能只靠一个模型的说法。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "找独立、可追溯的来源对照；另一个 AI 可能重复同样的错误。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "没有出处的数据不能直接采用；要找到原始来源并核对。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "语气不是证据。重要结论要有可核查的来源。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "AI 说得流利、说得肯定，都不等于说得对。核验要找独立、可追溯的来源，重要结论不能只靠一个模型的说法。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

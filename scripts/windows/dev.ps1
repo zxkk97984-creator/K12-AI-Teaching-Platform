@@ -158,7 +158,7 @@ function Start-K12Service {
         $process = Start-K12Process -FilePath $FilePath -Arguments $ServiceArguments `
             -WorkingDirectory $K12Root
     }
-    $script:Services.Add([pscustomobject]@{ Name = $Name; Pid = $process.Id; Process = $process })
+    $script:Services += [pscustomobject]@{ Name = $Name; Pid = $process.Id; Process = $process }
     Write-K12Info ("已启动 {0}（PID {1}）" -f $Name, $process.Id)
 }
 
@@ -177,7 +177,7 @@ function Start-K12Frontend {
             -Arguments @("/d", "/c", "npm run dev --prefix frontend") `
             -WorkingDirectory $K12Root
     }
-    $script:Services.Add([pscustomobject]@{ Name = "web"; Pid = $process.Id; Process = $process })
+    $script:Services += [pscustomobject]@{ Name = "web"; Pid = $process.Id; Process = $process }
     Write-K12Info ("已启动 web（PID {0}）" -f $process.Id)
 }
 

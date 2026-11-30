@@ -1,5 +1,6 @@
 import { libraryReturn, libraryScope } from "../study/libraryNavigation";
 import { PageHeading } from "../../app/layout/pageChrome";
+import { BackLink } from "../../shared/ui/BackLink";
 /** Student animation page (T21).
  *
  * The catalogue comes from the server-side filtered API, so unpublished,
@@ -144,7 +145,7 @@ export function AnimationPage() {
   useLearningPageContext(selected ? { page_type:"animation",activity_type:"animation",visible_section:selected.title, selected_text:selected.title } : null);
   return (
     <main className="animation-page" data-testid="animation-page">
-      {scope ? <a href={libraryReturn()}>← 返回教学资料</a> : null}
+      {scope ? <BackLink href={libraryReturn()} label="返回教学资料" /> : null}
       {routeId ? <header className="animation-header"><h1>{selected?.title ?? "动画讲解"}</h1></header> : <PageHeading title="动画讲解" />}
       {!routeId && (stage || guidedId) ? <GuidedAnimation stage={stage ?? undefined} scope={scope} guidedId={guidedId} /> : null}
 

@@ -8,12 +8,13 @@ import { PracticeStatus } from "./PracticeContentCard";
 import { quizHref, usePracticeData } from "./usePracticeData";
 import { WrongQuestionsPage } from "./WrongQuestionsPage";
 import { SearchField } from "../../shared/SearchField";
+import { BackLink } from "../../shared/ui/BackLink";
 import "./stage-practice.css";
 
 export function HistoryPage() {
   const { search } = useLocation();
   if (["games", "interactive"].includes(new URLSearchParams(search).get("type") ?? "")) return <Navigate to={historyLocation(new URLSearchParams(search))} replace />;
-  if (new URLSearchParams(search).get("tab") === "wrong") return <main className="practice-hub"><PageHeading title="错题回顾" /><nav className="practice-hub-nav"><a href="/history">← 返回历史记录</a></nav><WrongQuestionsPage /></main>;
+  if (new URLSearchParams(search).get("tab") === "wrong") return <main className="practice-hub"><PageHeading title="错题回顾" /><nav className="practice-hub-nav"><BackLink href="/history" label="返回历史记录" /></nav><WrongQuestionsPage /></main>;
   return <PracticeHistory />;
 }
 

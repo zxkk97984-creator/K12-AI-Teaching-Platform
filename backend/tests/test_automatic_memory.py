@@ -301,6 +301,60 @@ async def test_admin_configuration_and_memory_http_ownership(
 
 
 @pytest.mark.asyncio
+async def test_local_memory_admin_uses_the_registered_assets(
+    client, app, content_session, test_settings, monkeypatch
+):
+    from app.modules.ai import extraction
+    from app.modules.ai.models import AIConfiguration
+    from app.modules.identity.models import UserRole
+    from app.scripts.configure_local_agent import apply_local_routes, asset_revision
+    from tests.identity_helpers import auth_headers, csrf, login
+
+    revision = asset_revision()
+    data = apply_local_routes({"agents": [], "routes": [], "capabilities": []}, revision)
+    content_session.add(AIConfiguration(id=1, revision=1, data=data))
+    await content_session.commit()
+    app.state.settings = test_settings.model_copy(update={"gateway_mode": "local"})
+    await create_synthetic_user(
+        test_settings,
+        username="auto.local.probe",
+        password="synthetic-pass-1",
+        role=UserRole.ADMIN,
+        stage=None,
+        grade=None,
+    )
+    await login(client, "auto.local.probe", "synthetic-pass-1")
+    path = "/api/v1/admin/ai/agents/local-memory"
+    template = await client.get(f"{path}/prompt-template")
+    assert template.status_code == 200
+    assert "记忆提取（MEMORY_EXTRACT）" in template.json()["prompt"]
+    assert "本地 DSH" in template.json()["notice"]
+
+    async def synthetic_extract(_settings, request, target):
+        assert target["agent_key"] == "memory-curator" and target["asset_revision"] == revision
+        observation = request.sources[0]
+        return ExtractionResponse(
+            request_id=request.request_id,
+            facts=[
+                dict(
+                    key="interest:astronomy",
+                    category="INTEREST",
+                    statement="喜欢观察星星",
+                    source_message_id=observation.id,
+                    quote="我喜欢观察星星",
+                    certainty="EXPLICIT",
+                )
+            ],
+        )
+
+    monkeypatch.setattr(extraction, "extract", synthetic_extract)
+    token = await csrf(client)
+    proof = await client.post(f"{path}/probe", headers=auth_headers(token))
+    assert proof.status_code == 200
+    assert proof.json()["mode"] == "local" and proof.json()["status"] == "PASSED"
+
+
+@pytest.mark.asyncio
 async def test_worker_claims_an_account_once(content_session, test_settings):
     import asyncio
 

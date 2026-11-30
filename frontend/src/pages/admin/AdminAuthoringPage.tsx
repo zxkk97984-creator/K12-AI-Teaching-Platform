@@ -7,6 +7,7 @@ import {
   approveAuthoringPackage,
   cancelAuthoringJob,
   createAuthoringJob,
+  getAuthoringGateway,
   getAuthoringJob,
   getAuthoringPackage,
   listAuthoringJobs,
@@ -14,6 +15,7 @@ import {
   publishAuthoringPackage,
   rejectAuthoringPackage,
   retryAuthoringJob,
+  type AuthoringGateway,
   type AuthoringJob,
   type AuthoringJobSummary,
   type AuthoringPackage,
@@ -81,9 +83,6 @@ function stageText(value: string): string {
   return value;
 }
 
-// Keep generation implementation for later work; this release exposes history only.
-const generationEnabled = false;
-
 export function AdminAuthoringPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeJobId = searchParams.get("job");
@@ -109,6 +108,11 @@ export function AdminAuthoringPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const [gateway, setGateway] = useState<AuthoringGateway | null | undefined>(undefined);
+  const generationEnabled = Boolean(gateway?.available &&
+    (gateway.mode === "local" || gateway.mode === "fixture") &&
+    gateway.operations.some(({ id, role }) => id === "LESSON_PACKAGE_DRAFT" && role === "designer"));
+  const retryEnabled = generationEnabled && job?.gateway_mode === gateway?.mode;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const jobKeyRef = useRef<string | null>(null);
@@ -118,6 +122,16 @@ export function AdminAuthoringPage() {
   }, [revisionId]);
   const detailRequest = useRef(0);
   const listRequest = useRef(0);
+
+  useEffect(() => {
+    const request = new AbortController();
+    void getAuthoringGateway(request.signal).then((status) => {
+      if (!request.signal.aborted) setGateway(status);
+    }).catch(() => {
+      if (!request.signal.aborted) setGateway(null);
+    });
+    return () => request.abort();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -267,7 +281,7 @@ export function AdminAuthoringPage() {
   );
 
   async function createJob() {
-    if (busy || !revisionId.trim()) return;
+    if (busy || !generationEnabled || !revisionId.trim()) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -390,12 +404,12 @@ export function AdminAuthoringPage() {
 
   return (
     <main className="admin-authoring" data-testid="admin-authoring">
-      <PageHeading title="教学包历史">
-
+      <PageHeading title="教学包">
         {generationEnabled && <button type="button" disabled={busy} onClick={() => setCreating(true)}>
           新建草稿任务
         </button>}
       </PageHeading>
+      {gateway !== undefined && !generationEnabled ? <p className="admin-help">草稿生成暂不可用，历史教学包可以继续查阅。</p> : null}
       {notice ? (
         <p
           className="admin-authoring__status"
@@ -601,13 +615,6 @@ export function AdminAuthoringPage() {
               <div className="admin-empty">
                 <strong>选择任务开始工作</strong>
                 <p>从任务列表选择一项，查看生成结果与后续操作。</p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setCreating(true)}
-                >
-                  新建草稿任务
-                </button>
               </div>
             ) : null}
             {job ? (
@@ -645,7 +652,7 @@ export function AdminAuthoringPage() {
                   >
                     取消任务
                   </button>
-                  {generationEnabled && <button
+                  {retryEnabled && <button
                     type="button"
                     className="admin-button-quiet"
                     disabled={
@@ -662,7 +669,7 @@ export function AdminAuthoringPage() {
                   {job.status !== "QUEUED" && job.status !== "RUNNING"
                     ? "仅排队或生成中的任务可取消。"
                     : ""}{" "}
-                  {generationEnabled && (job.status !== "FAILED" && job.status !== "CANCELLED"
+                  {retryEnabled && (job.status !== "FAILED" && job.status !== "CANCELLED"
                     ? "仅失败或已取消任务可重试。"
                     : job.attempt >= job.max_attempts
                       ? "已达最大尝试次数，服务器将拒绝重试。"

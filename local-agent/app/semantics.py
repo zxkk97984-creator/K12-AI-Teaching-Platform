@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import Any
 
-from app.errors import invalid_output
+from app.errors import AgentError, invalid_output
 
 _ALLOWED_LOOKUP_TOOLS = {"COURSE_SEARCH", "WRONG_QUESTIONS", "LEARNING_PROGRESS"}
 _ALLOWED_LOOKUP_CONTENT_TYPES = {
@@ -25,6 +25,13 @@ def _reject(message: str) -> None:
     raise invalid_output(message)
 
 
+class EchoMismatch(AgentError):
+    """A validated envelope failed to bind to the current request."""
+
+    def __init__(self, field: str) -> None:
+        super().__init__("INVALID_OUTPUT", f"response does not echo {field}", "NEW_ATTEMPT", 200)
+
+
 def _check_echo(
     payload: dict[str, Any],
     output: dict[str, Any],
@@ -32,7 +39,7 @@ def _check_echo(
 ) -> None:
     for field in fields:
         if field in payload and output.get(field) != payload[field]:
-            _reject(f"response does not echo {field}")
+            raise EchoMismatch(field)
 
 
 def _check_lookup_plan(payload: dict[str, Any], output: dict[str, Any]) -> None:

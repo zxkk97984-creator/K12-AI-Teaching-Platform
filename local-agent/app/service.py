@@ -41,7 +41,7 @@ from app.schemas import (
     ResultEnvelope,
     ResultMeta,
 )
-from app.semantics import validate_semantics
+from app.semantics import EchoMismatch, validate_semantics
 
 logger = logging.getLogger("k12.local_agent")
 
@@ -341,6 +341,7 @@ class LocalAgentService:
             self.ledger.finish(request.invocation_id, "CANCELLED", envelope.model_dump())
             return 200, envelope.model_dump()
 
+        deadline = asyncio.get_running_loop().time() + timeout_ms / 1000
         try:
             plan = self.launcher.prepare(
                 invocation_id=request.invocation_id,
@@ -367,13 +368,51 @@ class LocalAgentService:
 
         self.ledger.mark_running(request.invocation_id, None)
         worker = await self.launcher.run(plan)
-        return self._finish(request, worker)
+        try:
+            return self._finish(request, worker, recover_echo=request.operation == "TEACH_TURN")
+        except EchoMismatch as exc:
+            remaining = int((deadline - asyncio.get_running_loop().time()) * 1000)
+            logger.warning("teaching binding failure code=%s retry=%s", exc.code, remaining >= 20000)
+            if remaining < 20000:
+                return self._finish(request, worker)
+            try:
+                retry = self.launcher.prepare(
+                    invocation_id=request.invocation_id,
+                    agent_key=request.agent_key,
+                    operation=request.operation,
+                    stage=stage,
+                    asset_revision=request.asset_revision,
+                    system_prompt=prompt + "\n输出前逐项核对本轮协议回显值，原样复制，勿使用示例或历史值。",
+                    payload=request.payload,
+                    history=request.history,
+                    timeout_ms=remaining,
+                    echo_retry=True,
+                )
+            except AgentError:
+                return self._finish(request, worker)
+            if self.ledger.cancel_requested(request.invocation_id):
+                self._cancel_requested.discard(request.invocation_id)
+                self.launcher.cleanup(retry)
+                return self._finish(request, WorkerOutcome(kind="cancelled"))
+            recovered = await self.launcher.run(retry)
+            recovered.duration_ms += worker.duration_ms
+            if self.ledger.cancel_requested(request.invocation_id):
+                recovered.kind = "cancelled"
+            self._cancel_requested.discard(request.invocation_id)
+            calls = 2 if recovered.kind == "completed" or recovered.phase == "running" else 1
+            return self._finish(request, recovered, upstream_calls=calls)
 
-    def _finish(self, request: InvokeRequest, worker: WorkerOutcome) -> tuple[int, dict[str, Any]]:
+    def _finish(
+        self, request: InvokeRequest, worker: WorkerOutcome, *, recover_echo: bool = False,
+        upstream_calls: int | None = None,
+    ) -> tuple[int, dict[str, Any]]:
         assert self.ledger is not None
         assert self.assets is not None
         runtime_version = self.runtime_version
         model = self.assets.runtime.model
+        usage = (worker.result or {}).get("usage")
+        if upstream_calls is not None:
+            usage = {**(usage or {}), "upstream_calls": upstream_calls}
 
         if worker.kind == "cancelled":
             envelope = failure_envelope(
@@ -383,6 +422,7 @@ class LocalAgentService:
                 runtime_version=runtime_version,
                 model=model,
                 duration_ms=worker.duration_ms,
+                usage=usage,
             )
             self.ledger.finish(request.invocation_id, "CANCELLED", envelope.model_dump())
             return 200, envelope.model_dump()
@@ -409,6 +449,7 @@ class LocalAgentService:
                 runtime_version=runtime_version,
                 model=model,
                 duration_ms=worker.duration_ms,
+                usage=usage,
             )
             self.ledger.finish(request.invocation_id, status, envelope.model_dump())
             return 200, envelope.model_dump()
@@ -434,6 +475,7 @@ class LocalAgentService:
                 model=model,
                 duration_ms=worker.duration_ms,
                 finish_reason=finish_reason,
+                usage=usage,
             )
             self.ledger.finish(request.invocation_id, "FAILED", envelope.model_dump())
             return 200, envelope.model_dump()
@@ -451,6 +493,8 @@ class LocalAgentService:
                 allowed_skill_ids=agent.on_demand_skills[request.operation],
             )
         except AgentError as exc:
+            if isinstance(exc, EchoMismatch) and recover_echo:
+                raise
             envelope = failure_envelope(
                 request,
                 exc,
@@ -458,10 +502,11 @@ class LocalAgentService:
                 runtime_version=runtime_version,
                 model=model,
                 duration_ms=worker.duration_ms,
+                usage=usage,
             )
             self.ledger.finish(request.invocation_id, "FAILED", envelope.model_dump())
             return 200, envelope.model_dump()
-        except (ValueError, json.JSONDecodeError) as exc:
+        except ValueError as exc:
             error = invalid_output(f"model output rejected: {exc}")
             envelope = failure_envelope(
                 request,
@@ -470,6 +515,7 @@ class LocalAgentService:
                 runtime_version=runtime_version,
                 model=model,
                 duration_ms=worker.duration_ms,
+                usage=usage,
             )
             self.ledger.finish(request.invocation_id, "FAILED", envelope.model_dump())
             return 200, envelope.model_dump()
@@ -481,7 +527,7 @@ class LocalAgentService:
             model=model,
             finish_reason=finish_reason,
             duration_ms=worker.duration_ms,
-            usage=payload.get("usage"),
+            usage=usage,
         )
         self.ledger.finish(request.invocation_id, "SUCCEEDED", envelope.model_dump())
         return 200, envelope.model_dump()

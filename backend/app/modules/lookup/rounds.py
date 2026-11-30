@@ -311,8 +311,11 @@ async def complete_lookup_round(
         if repeated_plan:
             error = GatewayError(GatewayErrorCategory.VALIDATION, "REPEATED_PLAN")
             result = result.model_copy(
-                update={"status": GatewayStatus.FAILED, "output": None,
-                        "error": GatewayErrorInfo.from_error(error)}
+                update={
+                    "status": GatewayStatus.FAILED,
+                    "output": None,
+                    "error": GatewayErrorInfo.from_error(error),
+                }
             )
         return _record_lookup(
             result,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { ExhibitContext, PointerInfo } from '../core/Exhibit';
+import type { ExhibitContext, ExhibitDemonstration, PointerInfo } from '../core/Exhibit';
 import { Exhibit } from '../core/Exhibit';
+import { CINEMA_VOICE } from '../content/cinemaVoice';
 import { ZoneBuilder } from '../core/ZoneBuilder';
 import type { MuseumApp } from '../app';
 import { ZONE_BY_ID, type ExhibitZone } from '../world/layout';
@@ -308,6 +309,27 @@ class AbacusExhibit extends Exhibit {
   private upperBeadZ(col: number, idx: number): number {
     const active = this.columns[col].upper;
     return active ? -0.08 - idx * 0.1 : -0.33 - idx * 0.1;
+  }
+
+  async demonstrate(demo: ExhibitDemonstration): Promise<void> {
+    const columns = this.columns;
+    demo.restore(() => {
+      this.columns = columns;
+      this.syncBeads();
+      this.updateUI();
+    });
+    this.columns = columns.map(() => ({ upper: false, lower: 0 }));
+    this.syncBeads();
+    this.updateUI();
+    for (const [index, digit] of [3, 6, 5].entries()) {
+      const column = this.columns[this.columns.length - 3 + index];
+      column.upper = digit >= 5;
+      column.lower = digit % 5;
+      this.syncBeads();
+      this.updateUI();
+      this.ctx.app.audio.click();
+      await demo.narrate(CINEMA_VOICE.abacus[index]);
+    }
   }
 
   private syncBeads(): void {

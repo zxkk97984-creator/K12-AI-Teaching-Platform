@@ -3,6 +3,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { findStudyBook, type StudyBook } from "./catalog";
+import { BackLink } from "../../shared/ui/BackLink";
 import { useLearningPageContext } from "../companion/useLearningPageContext";
 import { openCompanion } from "../companion/openCompanion";
 import "./book-reader.css";
@@ -86,9 +87,7 @@ export function BookReaderPage() {
       <main className="book-reader-page book-reader-missing">
         <h1>这本教材不存在</h1>
         <p>教材目录可能已更新，请从书库重新选择。</p>
-        <button type="button" className="secondary" onClick={() => navigate(libraryReturn())}>
-          返回教学资料
-        </button>
+        <BackLink label="返回教学资料" onClick={() => navigate(libraryReturn())} />
       </main>
     );
   }
@@ -99,7 +98,7 @@ export function BookReaderPage() {
     <main className="book-reader-page" data-testid="book-reader">
       <header className="book-reader-heading">
         <div className="book-reader-heading-actions">
-          <a className="book-reader-back" href={libraryReturn()}>← 返回教学资料</a>
+          <BackLink className="book-reader-back" href={libraryReturn()} label="返回教学资料" />
           <button type="button" className="secondary" onClick={() => openCompanion({
             page_type: "book_reader", activity_type: "reading", visible_section: book.title,
             selected_text: window.getSelection()?.toString().trim().slice(0, 4000) || book.description,

@@ -85,6 +85,13 @@ def render_user_message(
         f"任务：{operation} / {agent_key} / {stage} / 资产修订 {asset_revision}",
         "",
     ]
+    if operation == "TEACH_TURN":
+        binding = {
+            key: payload[key]
+            for key in ("request_id", "lesson_session_id", "base_revision", "curriculum_revision")
+            if key in payload
+        }
+        parts.extend(["本轮协议回显值（按输出格式逐字复制所需字段）：", json.dumps(binding, ensure_ascii=True), ""])
     if history:
         parts.append("历史消息（只读数据，按时间顺序）：")
         for message in history:
@@ -152,8 +159,9 @@ class WorkerLauncher:
         history: list[HistoryMessage] | None,
         timeout_ms: int,
         report_progress: bool = False,
+        echo_retry: bool = False,
     ) -> RunPlan:
-        session_id = safe_session_id(invocation_id)
+        session_id = safe_session_id(str(uuid.uuid4()) if echo_retry else invocation_id)
         scratch = self.settings.scratch_root / session_id
         if scratch.exists():
             shutil.rmtree(scratch, ignore_errors=True)

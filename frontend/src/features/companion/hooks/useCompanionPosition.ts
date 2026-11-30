@@ -24,6 +24,7 @@ export interface CompanionParkingOptions {
   size?: number | ViewportSize;
   avoidSelectors?: string;
   avoidKey?: string;
+  compactFallback?: boolean;
   /** Measure the rendered dock instead of trusting the configured size only. */
   measureElement?: { current: HTMLElement | null };
 }
@@ -55,18 +56,22 @@ export function useCompanionPosition(
   const avoidSelectors =
     typeof parking === "string" ? positionalAvoidSelectors : parking?.avoidSelectors;
   const avoidKey = typeof parking === "object" ? parking.avoidKey : undefined;
+  const compactFallback = typeof parking === "object" && parking.compactFallback;
   const configuredSize = typeof parking === "object" ? parking.size : undefined;
   const measureElement = typeof parking === "object" ? parking.measureElement : undefined;
   const dockSize: ViewportSize =
     typeof configuredSize === "number"
       ? { width: configuredSize, height: configuredSize }
       : configuredSize ?? { width: DOCK_WIDTH, height: DOCK_HEIGHT };
+  const [autoPlacement, setAutoPlacement] = useState<{ point: Point; compact: boolean } | null>(null);
   const [measuredSize, setMeasuredSize] = useState<ViewportSize | null>(null);
   const actualDockSize = measuredSize ?? dockSize;
   const compactSize = measureElement ? actualDockSize.width : configuredSize === undefined ? (avoidSelectors ? 48 : 44) : dockSize.width;
 
   const key = `k12:companion:${userId}:position:v1`;
   const manuallyPlaced = useRef(false);
+  const autoCompact = Boolean(autoPlacement?.compact && compactFallback && !manuallyPlaced.current);
+  const fullSize = useRef(dockSize);
   const repark = useRef<() => void>(() => {});
   const previousConfiguredSize = useRef<ViewportSize>(dockSize);
   useLayoutEffect(() => {
@@ -83,6 +88,7 @@ export function useCompanionPosition(
     const measure = () => {
       const rect = element.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
+      if (!parkingTarget && !autoCompact) fullSize.current = { width: rect.width, height: rect.height };
       setMeasuredSize((previous) =>
         previous?.width === rect.width && previous.height === rect.height
           ? previous
@@ -97,7 +103,7 @@ export function useCompanionPosition(
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [measureElement, dockSize.width, dockSize.height]);
+  }, [measureElement, dockSize.width, dockSize.height, parkingTarget, autoCompact]);
 
   const [position, setPosition] = useState<Point>(() => {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
@@ -134,7 +140,7 @@ export function useCompanionPosition(
       ? clampCompact(parkingPosition.x, parkingPosition.y, compactSize, 0)
       : parkingTarget
         ? position
-        : clampDock(position, viewport, actualDockSize);
+        : !manuallyPlaced.current && autoPlacement ? autoPlacement.point : clampDock(position, viewport, actualDockSize);
   const clampPosition = (x: number, y: number): Point =>
     parkingTarget
       ? clampCompact(x, y, compactSize)
@@ -167,32 +173,69 @@ export function useCompanionPosition(
       }
     }
   };
-  useEffect(() => {
-    if (parkingTarget || !avoidSelectors || manuallyPlaced.current) return;
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
-    const blockers = [...document.querySelectorAll<HTMLElement>(avoidSelectors)]
-      .map((element) => element.getBoundingClientRect())
-      .filter((rect) => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0);
-    if (!blockers.length) return;
-    const collides = (candidate: Point) => blockers.some((rect) =>
-      candidate.x < rect.right && candidate.x + actualDockSize.width > rect.left &&
-      candidate.y < rect.bottom && candidate.y + actualDockSize.height > rect.top,
-    );
-    if (!collides(current.current)) return;
-    const candidates = blockers.flatMap((rect) => [
-      { x: rect.left, y: rect.top - actualDockSize.height - 8 },
-      { x: rect.left, y: rect.bottom + 8 },
-      { x: rect.left - actualDockSize.width - 8, y: rect.top },
-      { x: rect.right + 8, y: rect.top },
-    ]);
-    for (const candidate of candidates) {
-      const clamped = clampDock(candidate, viewport, actualDockSize);
-      if (!collides(clamped)) {
-        move(clamped);
-        return;
-      }
+  useLayoutEffect(() => {
+    if (parkingTarget || !avoidSelectors || manuallyPlaced.current) {
+      setAutoPlacement(null);
+      return;
     }
-  }, [avoidKey, avoidSelectors, parkingTarget, actualDockSize.height, actualDockSize.width]);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (manuallyPlaced.current) return;
+      const nav = document.querySelector(".k12-mobile-nav")?.getBoundingClientRect();
+      const viewport = { width: window.innerWidth, height: nav?.height && nav.top > 0 ? Math.min(nav.top, window.innerHeight) : window.innerHeight };
+      const blockers = [...document.querySelectorAll<HTMLElement>(avoidSelectors)]
+        .map((element) => element.getBoundingClientRect())
+        .filter((rect) => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < viewport.height && rect.left < viewport.width);
+      const locate = (size: ViewportSize) => {
+        const preferred = defaultDockPosition(viewport, size);
+        const collides = (candidate: Point) => blockers.some((rect) =>
+          candidate.x < rect.right && candidate.x + size.width > rect.left &&
+          candidate.y < rect.bottom && candidate.y + size.height > rect.top,
+        );
+        if (!collides(preferred)) return preferred;
+        const xs = [preferred.x, 8, viewport.width - size.width - 8];
+        const ys = [preferred.y, 8, viewport.height - size.height - 8];
+        for (const rect of blockers) {
+          xs.push(rect.left - size.width - 6, rect.right + 6);
+          ys.push(rect.top - size.height - 6, rect.bottom + 6);
+        }
+        let best: Point | undefined;
+        let distance = Infinity;
+        for (const x of xs) for (const y of ys) {
+          const point = clampDock({ x, y }, viewport, size);
+          const nextDistance = (point.x - preferred.x) ** 2 + (point.y - preferred.y) ** 2;
+          if (nextDistance < distance && !collides(point)) {
+            best = point;
+            distance = nextDistance;
+          }
+        }
+        return best;
+      };
+      const full = locate(fullSize.current);
+      const compact = !full && Boolean(compactFallback);
+      const avatarSize = { width: 64, height: 64 };
+      const point = full ?? (compact ? locate(avatarSize) : undefined) ?? defaultDockPosition(viewport, compact ? avatarSize : fullSize.current);
+      setAutoPlacement(previous => previous?.point.x === point.x && previous.point.y === point.y && previous.compact === compact ? previous : { point, compact });
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    if (!compactFallback && !/^\/(?:workbench|animations|activities|resources)(?:[/?]|$)/.test(avoidKey ?? "")) return;
+    const scope = document.querySelector(".app-shell") ?? document.body;
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(scope, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-focus-mode", "hidden", "open", "class"] });
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    resize?.observe(scope);
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      resize?.disconnect();
+      mutations.disconnect();
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+    };
+  }, [avoidKey, avoidSelectors, parkingTarget, compactFallback, actualDockSize.height, actualDockSize.width]);
 
   useEffect(() => {
     if (!parkingTarget) {
@@ -216,24 +259,7 @@ export function useCompanionPosition(
           ? previous
           : { x: bounds.left, y: bounds.top },
       );
-      const currentPosition = current.current;
-      const intersectsControls = [
-        ...document.querySelectorAll(
-          avoidSelectors ??
-            ".codelab-workspace-toolbar, .codelab-editor, .codelab-result-panel, .codelab-workspace-actions, .codelab-filters, .codelab-bank-heading, .codelab-task-list",
-        ),
-      ].some((element) => {
-        const rect = element.getBoundingClientRect();
-        return (
-          rect.width > 0 &&
-          rect.height > 0 &&
-          currentPosition.x < rect.right &&
-          currentPosition.x + compactSize > rect.left &&
-          currentPosition.y < rect.bottom &&
-          currentPosition.y + compactSize > rect.top
-        );
-      });
-      setParked(!manuallyPlaced.current || intersectsControls);
+      setParked(!manuallyPlaced.current);
     };
     repark.current = update;
     update();
@@ -354,6 +380,7 @@ export function useCompanionPosition(
   };
   return {
     position: effectivePosition,
+    compact: autoCompact,
     movement,
     dragging,
     pointerDown,

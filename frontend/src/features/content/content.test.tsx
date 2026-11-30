@@ -192,6 +192,7 @@ describe("ChapterReader", () => {
       blocks: [{ type: "MARKDOWN", text, block_id: "b3" }],
       self_test_questions: [{ question_id: "Q01", question_type: "SINGLE_CHOICE", end_block_id: "b3", end_offset: Array.from(text).length, has_reference_answer: true }],
     }} onSelect={onSelect} onAnswerSelect={onAnswerSelect} />);
+    await import("./SelfTestMarkdown");
     fireEvent.click(await screen.findByRole("button", { name: "Q01 查看参考答案" }));
     const selected = await screen.findByText("合成可朗读参考答案");
     const range = document.createRange(); range.selectNodeContents(selected);

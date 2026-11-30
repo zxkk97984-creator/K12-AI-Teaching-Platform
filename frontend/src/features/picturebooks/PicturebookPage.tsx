@@ -1,5 +1,6 @@
 import { libraryDetailHref, libraryReturn, libraryScope } from "../study/libraryNavigation";
 import { PageHeading } from "../../app/layout/pageChrome";
+import { BackLink } from "../../shared/ui/BackLink";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useLearningPageContext } from "../companion/useLearningPageContext";
@@ -84,14 +85,14 @@ export function PicturebookPage() {
   if (contentError) return <main className="picturebook-page" role="alert"><h1>绘本暂时无法打开</h1><p>{contentError}</p><button type="button" onClick={() => window.location.reload()}>重新加载</button></main>;
   if (!content) return <main className="picturebook-page" role="status">正在读取绘本内容…</main>;
   if (!storyId) return <main className="picturebook-page picturebook-library" data-testid="picturebook-library">
-    <PageHeading title="绘本书库"><a href={libraryReturn()}>← 返回教学资料</a></PageHeading>
+    <PageHeading title="绘本书库"><BackLink href={libraryReturn()} label="返回教学资料" /></PageHeading>
     <div className="picturebook-grid">{content.picturebooks.map((item) => <article key={item.id} className="picturebook-card"><img src={item.image} alt={`${item.title}插图`} /><div><span>{item.topic} · {item.is_test_fixture ? "阅读示例" : "原创绘本"}</span><h2>{item.title}</h2><p>{item.subtitle}</p><a href={libraryDetailHref(`/picturebooks/${item.id}`)}>开始阅读 →</a></div></article>)}</div>
     {!content.picturebooks.length && <p>当前学段没有绘本；可以从教学资料打开课程和资料。</p>}
     <p className="picturebook-source">经典绘本插图来自公有领域版本；原创绘本的插图与故事为本次创作，来源见各书内页说明。</p>
   </main>;
-  if (!book) return <main className="picturebook-page"><h1>绘本不存在或当前学段不可用</h1><a href="/picturebooks">返回绘本书库</a></main>;
+  if (!book) return <main className="picturebook-page"><h1>绘本不存在或当前学段不可用</h1><BackLink href="/picturebooks" label="返回绘本书库" /></main>;
   return <main className="picturebook-page" data-testid="picturebook-reader">
-    <header className="picturebook-heading"><a href={scope ? libraryReturn() : "/picturebooks"}>← 返回{scope ? "教学资料" : "绘本书库"}</a><p className="eyebrow">{book.is_test_fixture ? "阅读示例" : "原创绘本"} · {book.topic}</p><h1>{book.title}</h1><p>{book.subtitle}</p></header>
+    <header className="picturebook-heading"><BackLink href={scope ? libraryReturn() : "/picturebooks"} label={`返回${scope ? "教学资料" : "绘本书库"}`} /><p className="eyebrow">{book.is_test_fixture ? "阅读示例" : "原创绘本"} · {book.topic}</p><h1>{book.title}</h1><p>{book.subtitle}</p></header>
     <div className="picturebook-reader">
       <figure><img src={book.pages[page].image ?? book.image} alt={`${book.title}·${book.pages[page].title}插图`} /><figcaption>{book.pages[page].caption ?? book.credit}</figcaption></figure>
       <article aria-label="故事正文">{loading ? <p role="status">正在读取上次的阅读位置…</p> : null}<span className="picturebook-counter">第 {page + 1} 段 / 共 {book.pages.length} 段</span><h2 ref={pageHeading} tabIndex={-1}>{book.pages[page].title}</h2><p>{book.pages[page].text}</p>

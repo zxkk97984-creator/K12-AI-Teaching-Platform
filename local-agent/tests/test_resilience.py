@@ -155,6 +155,7 @@ def test_model_failure_maps_to_upstream_codes(client, monkeypatch):
     monkeypatch.setenv("K12_FAKE_FINISH", "error")
     monkeypatch.setenv("K12_FAKE_FAILURE_CODE", "MISSING_CREDENTIAL")
     body = invoke_body(payload, invocation_id="inv-auth")
+    body["timeout_ms"] = 15000
     response = client.post("/v1/invocations", json=body, headers=auth_headers())
     assert response.status_code == 200
     assert response.json()["status"] == "FAILED"

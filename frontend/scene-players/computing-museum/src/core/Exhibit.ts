@@ -31,6 +31,13 @@ export interface PointerInfo {
   hit: THREE.Intersection | null;
 }
 
+export interface ExhibitDemonstration {
+  wait(seconds: number): Promise<void>;
+  waitUntil(condition: () => boolean): Promise<void>;
+  narrate(text: string, minimumSeconds?: number): Promise<void>;
+  restore(action: () => void): void;
+}
+
 /**
  * 3D 展品基类。
  *
@@ -71,6 +78,7 @@ export abstract class Exhibit {
   guideInput: 'click' | 'drag' | 'slider' | 'type' | 'look' | 'buttons' = 'click';
   /** “帮我完成”按钮：默认退化为 debugSolve */
   assist?(): void | Promise<void>;
+  demonstrate?(demo: ExhibitDemonstration): Promise<void>;
 
   protected ctx!: ExhibitContext;
   /** 是否处于聚焦互动状态 */

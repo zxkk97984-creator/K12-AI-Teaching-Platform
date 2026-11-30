@@ -110,6 +110,71 @@ test("WebGL 启动失败时可以重新加载或返回目录", async ({ page }) 
 });
 
 test.describe("沉浸式场馆", () => {
+  test("七站讲解能暂停续播和返回目录，并保留原探索存档", async ({ page }, testInfo) => {
+    test.setTimeout(420_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await fixture(page, { stage: "JUNIOR" });
+    await page.setViewportSize({ width: 960, height: 680 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const storageKey = "k12.3d:computing-museum:ui-student-a:progress.v1";
+    const original = JSON.stringify({ version: 1, visitedZones: ["internet"], badges: [], guideEnabled: true });
+    await page.addInitScript(({ storageKey, original }) => {
+      localStorage.setItem("ccm.museum.quality", "performance");
+      localStorage.setItem(storageKey, original);
+    }, { storageKey, original });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error" && /\[cinema\]|\[engine\] update|\[app\] 展品/.test(message.text())) {
+        errors.push(message.text());
+        console.error(message.text());
+      }
+    });
+
+    await page.goto(player);
+    const frame = page.frameLocator(`iframe[title="${museum}"]`);
+    const intro = frame.locator("#intro");
+    const start = intro.getByRole("button", { name: "讲解模式" });
+    await expect(start).toBeVisible({ timeout: 45_000 });
+    await page.screenshot({ path: testInfo.outputPath("museum-entry.png") });
+    const firstVoice = page.waitForResponse((response) => /\/audio\/voice\/[^/]+\.mp3/.test(response.url()));
+    await start.click();
+    expect((await firstVoice).ok()).toBe(true);
+    const controls = frame.locator("#cinema-controls");
+    const theater = frame.locator(".story-player.expanded");
+    await expect(theater).toHaveAttribute("data-story", "abacus", { timeout: 45_000 });
+    const pause = controls.getByRole("button", { name: "暂停", exact: true });
+    await pause.click();
+    const time = await theater.locator(".story-time").textContent();
+    await expect(theater).not.toHaveClass(/\bplaying\b/);
+    await expect(theater.locator(".story-time")).toHaveText(time!);
+    await page.screenshot({ path: testInfo.outputPath("museum-abacus-paused.png") });
+    const resume = controls.getByRole("button", { name: "继续播放", exact: true });
+    await resume.click();
+    await expect(theater).toHaveClass(/\bplaying\b/);
+    await expect.poll(async () => Number(await theater.getAttribute("data-beat")), { timeout: 20_000 }).toBeGreaterThan(0);
+
+    const museumFrame = page.frame({ url: /\/scene-players\/computing-museum\/index.html$/ })!;
+    const stops = ["abacus", "eniac", "logic-lab", "ibm-pc", "network-topology", "neural-network", "ai-history"];
+    for (const [index, stop] of stops.entries()) {
+      await expect(theater).toHaveAttribute("data-story", stop, { timeout: 60_000 });
+      await expect(controls.locator("#cinema-chapter")).toContainText(`第 ${index + 1} / 7 站`);
+      if (stop === "ai-history") await page.screenshot({ path: testInfo.outputPath("museum-ai-history.png") });
+      // Waiting through each narration is covered above. Advance through the
+      // rest of the theater timers while keeping the real scene and experiments.
+      await museumFrame.evaluate(() => {
+        const app = (window as unknown as { __museumApp: { ui: { storyPlayer: { finishStory(): void } } } }).__museumApp;
+        app.ui.storyPlayer.finishStory();
+      });
+    }
+    await expect(controls).toBeHidden({ timeout: 20_000 });
+    await expect(frame.locator("#hud")).toBeVisible();
+    expect(await page.evaluate((key) => localStorage.getItem(key), storageKey)).toBe(original);
+    await frame.locator("#hud").getByRole("button", { name: "返回 3D 体验" }).click({ timeout: 10_000 });
+    await expect(page.getByRole("heading", { name: museum })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("打开场馆、体验算盘、播放讲解并按账号保留进度", async ({ page }) => {
     test.setTimeout(100_000);
     const state = await fixture(page, { stage: "PRIMARY_UPPER" });
@@ -138,12 +203,13 @@ test.describe("沉浸式场馆", () => {
     await expect(page.locator("vite-error-overlay")).toHaveCount(0);
     await page.screenshot({ path: "test-results/reoptimize-20261129/3d-museum-entry.png" });
 
+    await page.bringToFront();
     await intro.getByRole("button", { name: "自由探索" }).click();
     await expect(frame.locator("#hud")).toBeVisible({ timeout: 25_000 });
     const museumFrame = page.frame({ url: /\/scene-players\/computing-museum\/index.html$/ })!;
     const position = () => museumFrame.evaluate(() =>
       (window as unknown as { __museum: { getState: () => { player: { x: number; z: number } } } }).__museum.getState().player);
-    await expect.poll(() => museumFrame.evaluate(() => document.pointerLockElement?.id)).toBe("scene");
+    await expect.poll(() => museumFrame.evaluate(() => document.pointerLockElement?.id), { timeout: 12_000 }).toBe("scene");
     const beforeWalk = await position();
     await page.keyboard.down("w");
     try {
@@ -183,7 +249,9 @@ test.describe("沉浸式场馆", () => {
     await card.click();
     await expect(intro).toBeVisible({ timeout: 45_000 });
     const currentFrame = page.frame({ url: /\/scene-players\/computing-museum\/index.html$/ });
-    const otherAccount = await currentFrame?.evaluate(() => {
+    expect(currentFrame).not.toBeNull();
+    await currentFrame!.waitForFunction(() => Boolean((window as typeof window & { __museumApp?: unknown }).__museumApp));
+    const otherAccount = await currentFrame!.evaluate(() => {
       const app = (window as unknown as { __museumApp: { defaultTier: string; progress: { visitedZones: string[] } } }).__museumApp;
       return { tier: app.defaultTier, visits: app.progress.visitedZones };
     });

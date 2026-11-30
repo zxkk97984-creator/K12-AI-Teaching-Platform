@@ -120,6 +120,15 @@ class SyntheticSource(StrictModel):
     reference_solution_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
+class ProjectSource(StrictModel):
+    """Project-authored tasks reviewed by the project owner, not external experts."""
+
+    source_kind: Literal["PROJECT_ORIGINAL"]
+    source_path: str = Field(min_length=1)
+    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reference_solution_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class CatalogMetadata(StrictModel):
     task_id: str = Field(pattern=r"^[a-z][a-z0-9-]{2,63}$")
     task_revision: int = Field(ge=1)
@@ -158,7 +167,9 @@ class TaskDefinition(StrictModel):
     test_manifest: TestManifest
     rubric: Rubric
     chapter_binding: ChapterBinding
-    source: Annotated[Source | SyntheticSource, Field(discriminator="source_kind")]
+    source: Annotated[
+        Source | SyntheticSource | ProjectSource, Field(discriminator="source_kind")
+    ]
 
     @model_validator(mode="after")
     def validate_boundaries(self) -> TaskDefinition:
@@ -199,7 +210,10 @@ def _reject_secret_fields(payload: Any, path: str = "task") -> None:
 def parse_task_document(payload: dict[str, Any]) -> TaskDefinition:
     _reject_secret_fields(payload)
     source = payload.get("source")
-    if isinstance(source, dict) and source.get("source_kind") == "SYNTHETIC_FIXTURE":
+    if isinstance(source, dict) and source.get("source_kind") in {
+        "SYNTHETIC_FIXTURE",
+        "PROJECT_ORIGINAL",
+    }:
         source_hash = source.get("source_sha256")
         unhashed = {key: value for key, value in payload.items() if key != "source"}
         expected = hashlib.sha256(canonical_json(unhashed).encode("utf-8")).hexdigest()

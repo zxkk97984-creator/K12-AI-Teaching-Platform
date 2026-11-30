@@ -803,6 +803,8 @@ export async function fixture(
     if (path === "/api/v1/code-runs") return json({ items: [], total: 0, limit: 10, offset: 0 });
     if (path === "/api/v1/resources" || path === "/api/v1/animations")
       return json({ items: [] });
+    if (path === "/api/v1/ai/gateway/status" && options.admin)
+      return json({ available: false, mode: "disabled", fixture: false });
     if (path === "/api/v1/admin/resources" || path === "/api/v1/admin/content/revisions" || path === "/api/v1/admin/authoring/jobs")
       return json({ items: [], total: 0, limit: Number(url.searchParams.get("limit") ?? 20), offset: Number(url.searchParams.get("offset") ?? 0) });
     if (path === "/api/v1/growth/personal-memory/map")

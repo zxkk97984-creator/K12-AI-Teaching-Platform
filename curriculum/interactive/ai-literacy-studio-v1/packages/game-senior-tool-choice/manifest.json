@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-senior-tool-choice",
+  "title": "智能体工具选择：下一步用哪个工具",
+  "purpose": "GAME",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "为三个任务选择最合适的工具。",
+  "knowledge_points": [
+    "智能体",
+    "工具调用",
+    "权限"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "先获取公开信息；写操作和删除都不适合作为第一步。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "结构化统计适合查询数据表；写操作需要额外权限。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "代码是否正确要由实际执行和可信用例验证，不能只靠模型声明。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "智能体按任务选择工具：查信息公开、统计查数据、验证代码要运行测试。工具调用要有权限、预算和停止条件，高风险操作要人工确认。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "先获取公开信息；写操作和删除都不适合作为第一步。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "结构化统计适合查询数据表；写操作需要额外权限。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "代码是否正确要由实际执行和可信用例验证，不能只靠模型声明。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "智能体按任务选择工具：查信息公开、统计查数据、验证代码要运行测试。工具调用要有权限、预算和停止条件，高风险操作要人工确认。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

@@ -32,7 +32,7 @@ const agent = {
   capabilities: ["skill-one"],
 };
 const execution =
-  '{"bot_id": "bot-primary", "capabilities": ["skill-one"], "id": "primary", "prompt_version": "v1", "role": "teacher", "workspace_id": "shared-space"}';
+  '{"agent_key": null, "asset_revision": null, "bot_id": "bot-primary", "capabilities": ["skill-one"], "id": "primary", "prompt_version": "v1", "provider": null, "role": "teacher", "workspace_id": "shared-space"}';
 function resource(index: number, interactive = false) {
   return {
     id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
@@ -416,7 +416,7 @@ test("desktop and narrow workspaces have one active nav and no overflow or runti
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (e) => {
-    if (["error", "warning"].includes(e.type())) errors.push(e.text());
+    if (["error", "warning"].includes(e.type())) errors.push(`${e.text()} (${e.location().url})`);
   });
   for (const [path, name] of [
     ["/admin/ai", "ai"],
@@ -429,7 +429,7 @@ test("desktop and narrow workspaces have one active nav and no overflow or runti
     await expect(page.locator(".app-topbar h1")).toHaveCount(1);
     await expect(page.locator("main h1")).toHaveCount(0);
     await expect(page.locator("main").getByText(/^正在.*…$/)).toHaveCount(0);
-    const activeCount = path === "/admin/authoring" ? 0 : 1;
+    const activeCount = 1;
     await expect(
       page.locator('.app-sidebar-nav a[aria-current="page"]'),
     ).toHaveCount(activeCount);
@@ -657,8 +657,8 @@ test("authoring history restores selection and paginates without generation cont
   await expect(page.locator(".admin-job-list li")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "新建草稿任务", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "重试任务", exact: true })).toHaveCount(0);
-  await expect(page.locator('.app-sidebar a[href="/admin/authoring"]')).toHaveCount(0);
-  await expect(page.locator('.app-sidebar-nav a[href^="/admin/"]')).toHaveCount(3);
+  await expect(page.locator('.app-sidebar a[href="/admin/authoring"]')).toHaveCount(1);
+  await expect(page.locator('.app-sidebar-nav a[href^="/admin/"]')).toHaveCount(4);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/resources$/);
   await expect(page.getByTestId("admin-resources")).toBeVisible();

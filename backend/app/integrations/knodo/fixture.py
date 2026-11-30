@@ -102,6 +102,23 @@ def designer_payload(operation: Operation, request: dict[str, Any]) -> dict[str,
             questions.append(question)
         payload["questions"] = questions
         payload["difficulty"] = spec["difficulty"]
+    if operation is Operation.LESSON_PACKAGE_DRAFT:
+        lesson = request["lesson_spec"]
+        sources = [
+            {key: source[key] for key in ("source_id", "revision", "locator")}
+            for source in request["knowledge_context"][:1]
+        ]
+        payload["source_refs"] = sources
+        for activity in payload["activities"]:
+            if activity["suggested_resource_id"] not in request["allowed_resource_ids"]:
+                activity["suggested_resource_id"] = None
+        payload["animation_specs"] = [
+            {**animation, "source_refs": sources}
+            for animation in payload["animation_specs"]
+            if animation["template"] in lesson["allowed_animation_templates"]
+        ]
+        if not lesson["asset_requests_allowed"]:
+            payload["asset_requests"] = []
     warnings = list(payload.get("warnings", []))
     payload["warnings"] = warnings + [FIXTURE_NOTICE]
     return payload

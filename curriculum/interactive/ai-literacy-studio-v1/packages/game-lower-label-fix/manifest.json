@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-lower-label-fix",
+  "title": "标签纠错：给水果贴对答案",
+  "purpose": "GAME",
+  "stage": "PRIMARY_LOWER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "把水果图卡和正确标签配对，体验标签质量对学习的影响。",
+  "knowledge_points": [
+    "样例",
+    "标签",
+    "标签质量"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "青苹果虽然颜色不同，标签仍然是“苹果”。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "先看形状和表皮，不要只看颜色。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "颜色可以变化，标签要跟真实类别一致。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "标签是告诉机器“这是什么”的答案。标签错了，机器会照着错；标签一致、准确，样例才有用。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "青苹果虽然颜色不同，标签仍然是“苹果”。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "先看形状和表皮，不要只看颜色。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "颜色可以变化，标签要跟真实类别一致。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "标签是告诉机器“这是什么”的答案。标签错了，机器会照着错；标签一致、准确，样例才有用。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

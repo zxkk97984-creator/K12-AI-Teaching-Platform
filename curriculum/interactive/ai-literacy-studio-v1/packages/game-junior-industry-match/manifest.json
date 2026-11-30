@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-junior-industry-match",
+  "title": "产业场景分诊：AI 在哪一段工作",
+  "purpose": "GAME",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "把工厂、医疗和农业的 AI 任务放到正确的位置。",
+  "knowledge_points": [
+    "产业应用",
+    "人机分工",
+    "复核"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "AI 通常先做快速初筛和候选提示。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "高风险或需要上下文的部分要由人复核。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "AI 提供候选，最终决定和责任由人承担。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "产业里的 AI 通常负责快速初筛和候选提示，人负责例外、上下文和最终责任。医疗、农业和质检都不能把模型输出直接当成结论。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "AI 通常先做快速初筛和候选提示。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "高风险或需要上下文的部分要由人复核。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "AI 提供候选，最终决定和责任由人承担。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "产业里的 AI 通常负责快速初筛和候选提示，人负责例外、上下文和最终责任。医疗、农业和质检都不能把模型输出直接当成结论。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

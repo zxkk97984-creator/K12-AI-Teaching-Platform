@@ -38,14 +38,19 @@ const ZONE_MAIN: Record<ZoneId, RouteMain[]> = {
   ai: [{ exhibitId: 'neural-network' }],
 };
 
-const ZONE_STORY: Record<ZoneId, string> = {
+const ZONE_STORY = {
   origins: 'abacus',
   electronic: 'eniac',
   transistor: 'logic-lab',
   personal: 'ibm-pc',
   internet: 'network-topology',
   ai: 'neural-network',
-};
+} as const satisfies Record<ZoneId, string>;
+
+export const GUIDE_STORY_ROUTE = [
+  ...ZONES.map((zone) => ZONE_STORY[zone.id]),
+  'ai-history',
+] as const;
 
 const PORTAL_LOCAL_Z = 17.0;
 
@@ -171,8 +176,8 @@ export class GuideManager {
     for (const zone of ZONES) {
       const completed = p.isZoneCompleted(zone.id);
       const storyId = ZONE_STORY[zone.id];
-      const storySeen = p.hasStorySeen(storyId);
-      if (completed && storySeen) continue;
+      const storyHandled = p.hasStorySeen(storyId) || p.hasStorySkipped(storyId);
+      if (completed && storyHandled) continue;
       const zoneLabel = `${String(zone.index).padStart(2, '0')} 号展厅「${zone.name}」`;
       const travelKey = `guide.travel.${zone.id}` as GuideVoiceKey;
       steps.push({
@@ -204,7 +209,7 @@ export class GuideManager {
           });
         }
       }
-      if (!storySeen) {
+      if (!storyHandled) {
         const ex = this.app.getExhibit(storyId);
         const name = ex?.name ?? '展品';
         const storyKey = `guide.story.${storyId}` as GuideVoiceKey;
@@ -330,7 +335,7 @@ export class GuideManager {
    * 顶在展台上、来回抖动。这里沿展区朝向取展台前 3.2 米，既在交互半径内，
    * 又不会踩进碰撞体；只有该点不可行走时才退回聚焦相机位。
    */
-  private exhibitViewAnchor(ex: Exhibit): THREE.Vector3 {
+  exhibitViewAnchor(ex: Exhibit): THREE.Vector3 {
     const zone = ZONE_BY_ID[ex.zone.id as ZoneId];
     if (zone && zone.index > 0) {
       const local = ex.group.position;
@@ -405,7 +410,8 @@ export class GuideManager {
   private stepDone(step: GuideStep): boolean {
     const p = this.app.progress;
     if (step.kind === 'travel' && step.zoneId) {
-      return p.isZoneCompleted(step.zoneId) && (p.hasStorySeen(ZONE_STORY[step.zoneId]) || p.allZoneExperimentsDone);
+      const storyId = ZONE_STORY[step.zoneId];
+      return p.isZoneCompleted(step.zoneId) && (p.hasStorySeen(storyId) || p.hasStorySkipped(storyId) || p.allZoneExperimentsDone);
     }
     if (step.kind === 'main') {
       if (step.exhibitId === 'neural-network' && p.isZoneCompleted('ai')) return true;
@@ -413,7 +419,7 @@ export class GuideManager {
       if (step.zoneId && step.taskStep && p.hasTaskStep(step.zoneId, step.taskStep)) return true;
     }
     if (step.kind === 'story' && step.exhibitId) {
-      return p.hasStorySeen(step.exhibitId) || p.allZoneExperimentsDone;
+      return p.hasStorySeen(step.exhibitId) || p.hasStorySkipped(step.exhibitId) || p.allZoneExperimentsDone;
     }
     if (step.kind === 'ai-history') return p.aiHistoryDone;
     if (step.kind === 'finale') return p.readyForFinale && this.app.mode === 'finale';
@@ -466,12 +472,11 @@ export class GuideManager {
       }
     }
     if (step.kind === 'story' && step.exhibitId) {
-      this.app.progress.markStorySeen(step.exhibitId);
-      this.app.progress.markKnowledge(step.exhibitId, 'middle');
+      this.app.progress.markStorySkipped(step.exhibitId);
       this.app.ui.toast('已跳过动画，之后可以在知识讲解里重播。', 'info');
     }
     if (step.kind === 'ai-history') {
-      this.app.progress.markAIHistoryDone();
+      this.app.progress.markAIHistoryDone(true);
       this.app.ui.toast('已跳过 AI 简史，之后可以回到 AI 年轮重播。', 'info');
     }
     this.next();

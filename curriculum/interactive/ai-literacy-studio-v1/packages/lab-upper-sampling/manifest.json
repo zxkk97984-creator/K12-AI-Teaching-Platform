@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-upper-sampling",
+  "title": "采样率实验：声音保真度",
+  "purpose": "EXPERIMENT",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "改变采样率，比较声音细节的保留程度。",
+  "knowledge_points": [
+    "采样率",
+    "声音编码",
+    "保真度"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "观察问题",
+      "summary": "改变采样率，比较声音细节的保留程度。"
+    },
+    {
+      "id": "step-2",
+      "title": "改变设置",
+      "summary": "改变一个输入，观察实际计算的结果；可以记录当前设置。"
+    },
+    {
+      "id": "step-3",
+      "title": "比较证据",
+      "summary": "保留其他条件，再改变一个设置；记录至少两次不同观察。"
+    },
+    {
+      "id": "step-4",
+      "title": "实验回顾",
+      "summary": "采样率表示单位时间记录多少个点。采样率越高，越能保留快速变化的声音，但数据量也越大；要根据用途选择。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "改变采样率，比较声音细节的保留程度。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "改变一个输入，观察实际计算的结果；可以记录当前设置。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "保留其他条件，再改变一个设置；记录至少两次不同观察。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "采样率表示单位时间记录多少个点。采样率越高，越能保留快速变化的声音，但数据量也越大；要根据用途选择。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

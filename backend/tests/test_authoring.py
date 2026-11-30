@@ -23,9 +23,14 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
+from app.integrations.knodo.fixture import FIXTURE_NOTICE, designer_payload
+from app.integrations.knodo.gateway import AgentGateway
 from app.integrations.knodo.operations import Operation
 from app.integrations.knodo.schema_models import default_registry
+from app.integrations.local_agent.client import LocalAgentClient
+from app.jobs import authoring_worker
 from app.main import create_app
+from app.modules.ai.models import AIConfiguration
 from app.modules.authoring.material import (
     AuthoringMaterial,
     build_package_request,
@@ -127,6 +132,111 @@ async def create_and_run(actx, token: str, revision_id) -> tuple[dict, str]:
     job = await wait_for_job(actx, created.json()["id"])
     assert job["status"] == "SUCCEEDED", job
     return job, job["package_id"]
+
+
+@pytest.mark.asyncio
+async def test_local_designer_is_bound_to_the_job_and_cancelled_results_are_discarded(
+    actx, content_session, monkeypatch
+) -> None:
+    revision = await publish_senior_chapter(content_session)
+    token = await sign_in(actx, username="t22.local.designer")
+    settings = actx.settings.model_copy(update={"gateway_mode": "local"})
+    actx.app.state.settings = settings
+    content_session.add(
+        AIConfiguration(
+            id=1,
+            revision=1,
+            data={
+                "agents": [
+                    {
+                        "id": "designer",
+                        "enabled": True,
+                        "provider": "LOCAL",
+                        "role": "designer",
+                        "agent_key": "designer",
+                        "asset_revision": "test-designer-assets",
+                    }
+                ],
+                "routes": [
+                    {"operation": "LESSON_PACKAGE_DRAFT", "stage": "SENIOR", "agent_id": "designer"}
+                ],
+                "capabilities": [],
+            },
+        )
+    )
+    await content_session.commit()
+
+    calls = []
+    pending = asyncio.Event()
+    finish = asyncio.Event()
+
+    async def transport(request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if len(calls) == 2:
+            pending.set()
+            await asyncio.wait_for(finish.wait(), timeout=8)
+        spec = designer_payload(Operation.LESSON_PACKAGE_DRAFT, body["payload"])
+        spec["warnings"].remove(FIXTURE_NOTICE)
+        return httpx.Response(
+            200,
+            json={
+                "schema_version": "k12.agent.result.v1",
+                "operation": body["operation"],
+                "invocation_id": body["invocation_id"],
+                "status": "SUCCEEDED",
+                "meta": {"agent_key": body["agent_key"], "asset_revision": body["asset_revision"]},
+                "data": spec,
+            },
+        )
+
+    def mocked_gateway(_settings):
+        return AgentGateway(
+            mode="local",
+            registry=default_registry(),
+            timeout_seconds=10,
+            max_output_bytes=65536,
+            local_backend=LocalAgentClient(
+                base_url="http://127.0.0.1:18082",
+                token="synthetic",
+                timeout_seconds=10,
+                max_output_bytes=65536,
+                transport=httpx.MockTransport(transport),
+            ),
+        )
+
+    monkeypatch.setattr(authoring_worker, "build_gateway", mocked_gateway)
+    job, package_id = await create_and_run(actx, token, revision.id)
+    assert job["gateway_mode"] == "local"
+    assert calls[0]["invocation_id"] == calls[0]["payload"]["request_id"] == job["run_ref"]
+    assert (
+        calls[0]["agent_key"] == "designer" and calls[0]["asset_revision"] == "test-designer-assets"
+    )
+    package = await actx.client.get(f"/api/v1/admin/authoring/packages/{package_id}")
+    assert {item["kind"] for item in package.json()["artifacts"]} == {
+        "LESSON_MARKDOWN",
+        "PACKAGE_MANIFEST",
+    }
+
+    actx.app.state.settings = settings.model_copy(update={"authoring_autorun": False})
+    created = await actx.client.post(
+        "/api/v1/admin/authoring/jobs",
+        json={"chapter_revision_id": str(revision.id), "idempotency_key": "local-cancelled"},
+        headers=auth_headers(token),
+    )
+    job_id = created.json()["id"]
+    attempt = asyncio.create_task(authoring_worker.execute_job(settings, uuid.UUID(job_id)))
+    try:
+        await asyncio.wait_for(pending.wait(), timeout=8)
+        cancelled = await actx.client.post(
+            f"/api/v1/admin/authoring/jobs/{job_id}/cancel", headers=auth_headers(token)
+        )
+        assert cancelled.json()["status"] == "CANCELLED"
+    finally:
+        finish.set()
+        assert await attempt == "CANCELLED"
+    status = (await actx.client.get(f"/api/v1/admin/authoring/jobs/{job_id}")).json()
+    assert status["status"] == "CANCELLED" and status["package_id"] is None
 
 
 # --------------------------------------------------------------------------- V1

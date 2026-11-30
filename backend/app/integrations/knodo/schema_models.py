@@ -32,6 +32,7 @@ from pydantic import (
 )
 
 from app.integrations.knodo.operations import OPERATION_SPECS, Operation
+from app.modules.memory.contracts import ExtractionRequest, ExtractionResponse
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
 CONTRACTS_DIR = PROJECT_ROOT / "contracts"
@@ -44,6 +45,14 @@ CONTRACT_SCHEMA_FILES = {
     "designer-request": "designer-request.schema.json",
     "quiz-draft": "quiz-draft.schema.json",
     "lesson-package-draft": "lesson-package-draft.schema.json",
+    "memory-extract-request": "memory-extract-request.schema.json",
+    "memory-extract-response": "memory-extract-response.schema.json",
+}
+
+# The memory schemas are exported from these models.
+_MEMORY_MODELS = {
+    "memory-extract-request": ExtractionRequest,
+    "memory-extract-response": ExtractionResponse,
 }
 
 SUPPORTED_KEYWORDS = frozenset(
@@ -311,7 +320,7 @@ def _unwrap_model(built: Any) -> type[BaseModel]:
 
 
 class SchemaRegistry:
-    """The five frozen schemas plus the request/response models per operation."""
+    """The frozen schemas and their request/response models per operation."""
 
     def __init__(self, schema_dir: Path):
         self.schema_dir = Path(schema_dir)
@@ -332,9 +341,11 @@ class SchemaRegistry:
             if not path.is_file():
                 raise MissingContractSchema(f"contract schema missing: {filename}")
             schema = json.loads(path.read_text(encoding="utf-8"))
-            _check_keywords(schema, where=schema_name)
             self._raw[schema_name] = schema
-            built = _build(schema, schema_name.replace("-", "_"), where=schema_name)
+            built = _MEMORY_MODELS.get(schema_name)
+            if built is None:
+                _check_keywords(schema, where=schema_name)
+                built = _build(schema, schema_name.replace("-", "_"), where=schema_name)
             self._adapters[schema_name] = TypeAdapter(built)
             self._models[schema_name] = _unwrap_model(built)
 

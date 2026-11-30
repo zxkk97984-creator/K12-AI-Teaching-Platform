@@ -41,7 +41,7 @@ for (const stage of ["PRIMARY_LOWER", "PRIMARY_UPPER"] as const) {
       await expect(page.locator(".od-home > section")).toHaveCount(5);
       await expect(page.locator(".od-stage-path-grid article")).toHaveCount(1);
       await expect(page.locator(".od-home-books article")).toHaveCount(1);
-      await expect(page.locator(".app-sidebar-nav a")).toHaveCount(7);
+      await expect(page.locator('.app-sidebar-nav a[href="/experiences-3d"]')).toHaveCount(1);
       const art = page.locator(".primary-home-art");
       const action = page.locator(".home-recommendation-action");
       const button = (await action.boundingBox())!;
@@ -112,9 +112,7 @@ test("primary home mobile reading and history controls remain reachable above na
       const point = (await record.locator("a").boundingBox())!;
       const nav = (await page.locator(".k12-mobile-nav").boundingBox())!;
       expect(point.y + point.height).toBeLessThanOrEqual(nav.y);
-      const header = (await page.locator(".app-topbar").boundingBox())!;
-      const dock = (await page.getByTestId("companion-dock").boundingBox())!;
-      if (header.y + header.height <= 0) expect(dock.y + dock.height).toBeLessThanOrEqual(0);
+      await expect(page.getByTestId("companion-dock")).toBeInViewport();
       await mkdir(evidence, { recursive: true });
       await page.screenshot({ path: `${evidence}/${stage}-history-scroll-${width}.png`, animations: "disabled" });
       await record.locator("a").click();

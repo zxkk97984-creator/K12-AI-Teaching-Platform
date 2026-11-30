@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-upper-data-sort",
+  "title": "数据类型分拣：它们是什么数据",
+  "purpose": "GAME",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "把表格、文本、图像和声音样例放进正确的数据类型。",
+  "knowledge_points": [
+    "数据类型",
+    "采集",
+    "编码"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "温度表是结构化表格，作文是文本，照片是图像，录音是声音。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "看它的原始形态：表格、文字、像素还是波形。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "传感器按时间记录的是数值序列，通常放在表格里。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "数字、文字、图片、声音都是数据。先认清数据类型，才知道怎样采集、编码和存储。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "温度表是结构化表格，作文是文本，照片是图像，录音是声音。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "看它的原始形态：表格、文字、像素还是波形。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "传感器按时间记录的是数值序列，通常放在表格里。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "数字、文字、图片、声音都是数据。先认清数据类型，才知道怎样采集、编码和存储。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

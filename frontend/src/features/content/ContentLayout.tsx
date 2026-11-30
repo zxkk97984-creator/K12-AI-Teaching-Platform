@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PageHeading } from "../../app/layout/pageChrome";
+import { BackLink } from "../../shared/ui/BackLink";
 import "./content.css";
 
 export function ContentLayout({
@@ -29,15 +30,13 @@ export function ContentLayout({
     <main className={`content-page content-page--${variant} ${className}`}>
       {variant === "catalog" ? <PageHeading title={title}>{toolbar}</PageHeading> : <header className="content-page__header">
         <div className="content-page__heading">
-          {variant === "reading" ? <a className="reader-library-back" href={returnTo}>← 返回教学资料</a> : eyebrow !== "霜铃 · 课程" ? <p className="eyebrow">{eyebrow}</p> : null}
+          {variant === "reading" ? <BackLink className="reader-library-back" href={returnTo} label="返回教学资料" /> : eyebrow !== "霜铃 · 课程" ? <p className="eyebrow">{eyebrow}</p> : null}
           {variant === "reading" ? <p className="reader-course-name">{title}</p> : <h1 className="content-page__title">{title}</h1>}
           {subtitle ? <p className="content-page__subtitle">{subtitle}</p> : null}
         </div>
         <div className="content-page__actions">
           {toolbar}
-          {variant !== "reading" ? <a className="content-link" href="/workbench">
-            返回工作台
-          </a> : null}
+          {variant !== "reading" ? <BackLink className="content-link" href="/workbench" label="返回工作台" /> : null}
         </div>
       </header>}
       <div

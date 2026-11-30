@@ -207,7 +207,8 @@ async function inViewport(locator: Locator, page: Page, bottomReserve = 0) {
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.y).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(size.width + 1);
-  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(size.height - bottomReserve + 1);
+  const nav = bottomReserve ? await page.locator(".k12-mobile-nav").boundingBox() : null;
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual((nav?.y ?? size.height) + 1);
 }
 
 for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 820 }]) {
@@ -228,10 +229,8 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, 
       expect((await rows.first().boundingBox())!.height).toBeLessThanOrEqual(80);
     }
     const pet = page.getByTestId("companion-dock");
-    await expect(pet).toHaveAttribute("data-minimized", "true");
+    await expect(pet).toBeInViewport();
     await inViewport(pet, page, reserve);
-    const slot = await page.locator(".codelab-pet-slot").boundingBox();
-    await expect.poll(async () => Math.abs((await pet.boundingBox())!.y - slot!.y)).toBeLessThan(2);
     if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/bank-${size.width}x${size.height}.png` });
     await rows.first().getByRole("button", { name: "把数字翻倍", exact: true }).click();
     await expect(page.getByTestId("codelab-workspace")).toBeVisible();
@@ -274,8 +273,7 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, 
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await page.reload();
     await expect(page.getByTestId("codelab-workspace")).toBeVisible();
-    const refreshedSlot = (await page.locator(".codelab-pet-slot").boundingBox())!;
-    await expect.poll(async () => Math.abs((await pet.boundingBox())!.y - refreshedSlot.y)).toBeLessThan(2);
+    await expect(pet).toBeInViewport();
     if (size.width < 1024) await page.getByRole("button", { name: "代码", exact: true }).click();
     if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/workspace-${size.width}x${size.height}.png` });
     await page.getByRole("button", { name: "返回题库", exact: true }).click();

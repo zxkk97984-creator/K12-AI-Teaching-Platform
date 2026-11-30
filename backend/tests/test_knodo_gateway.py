@@ -1,4 +1,4 @@
-"""T10: the four fixed operations, schema enforcement and honest fixture modes."""
+"""Gateway capability routing, schema enforcement and honest fixture modes."""
 
 from __future__ import annotations
 
@@ -82,13 +82,15 @@ def test_operation_roles_are_fixed() -> None:
         Operation.CODE_FEEDBACK,
         Operation.QUIZ_DRAFT,
         Operation.LESSON_PACKAGE_DRAFT,
+        Operation.MEMORY_EXTRACT,
     }
     assert TUTOR_OPERATIONS == {Operation.TEACH_TURN, Operation.CODE_FEEDBACK}
     assert DESIGNER_OPERATIONS == {Operation.QUIZ_DRAFT, Operation.LESSON_PACKAGE_DRAFT}
+    assert OPERATION_SPECS[Operation.MEMORY_EXTRACT].role == "memory"
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("operation", list(Operation))
+@pytest.mark.parametrize("operation", REQUEST_EXAMPLES)
 async def test_each_operation_has_a_positive_fixture_case(operation: Operation) -> None:
     gateway = build_gateway(make_settings())
     result = await gateway.invoke(operation.value, request_for(operation))
@@ -285,31 +287,52 @@ async def test_local_tutor_can_choose_one_skill_followup(monkeypatch, selection)
             }
         else:
             output = {"schema_version": "k12.teaching.turn.v1", "kind": "final", "response": final}
-        return httpx.Response(200, json={
-            "schema_version": "k12.agent.result.v1",
-            "invocation_id": sent["invocation_id"],
-            "operation": sent["operation"],
-            "status": "SUCCEEDED",
-            "meta": {"agent_key": sent["agent_key"], "asset_revision": sent["asset_revision"]},
-            "data": output,
-        })
+        return httpx.Response(
+            200,
+            json={
+                "schema_version": "k12.agent.result.v1",
+                "invocation_id": sent["invocation_id"],
+                "operation": sent["operation"],
+                "status": "SUCCEEDED",
+                "meta": {"agent_key": sent["agent_key"], "asset_revision": sent["asset_revision"]},
+                "data": output,
+            },
+        )
 
     client = LocalAgentClient(
-        base_url="http://127.0.0.1:18082", token="synthetic", timeout_seconds=2,
-        max_output_bytes=65536, transport=httpx.MockTransport(transport),
+        base_url="http://127.0.0.1:18082",
+        token="synthetic",
+        timeout_seconds=2,
+        max_output_bytes=65536,
+        transport=httpx.MockTransport(transport),
     )
     gateway = AgentGateway(
-        mode="local", registry=default_registry(), timeout_seconds=2, max_output_bytes=65536,
-        unavailable_reason="GATEWAY_DISABLED", local_backend=client,
+        mode="local",
+        registry=default_registry(),
+        timeout_seconds=2,
+        max_output_bytes=65536,
+        unavailable_reason="GATEWAY_DISABLED",
+        local_backend=client,
     )
     target = TargetSpec(provider="LOCAL", agent_key="tutor-primary", asset_revision="synthetic")
     monkeypatch.setattr(rounds, "_active", AsyncMock(return_value=True))
     try:
         first = await gateway.invoke(Operation.TEACH_TURN, payload, target=target)
         result, cards = await rounds.complete_lookup_round(
-            first, request=payload, gateway=gateway, factory=None, settings=make_settings(),
-            run_id="test-run", lease_token=None, owner_user_id=None, expected_stage="PRIMARY_UPPER",
-            signal=None, target=target, context={}, allowance=None, invoke_args={},
+            first,
+            request=payload,
+            gateway=gateway,
+            factory=None,
+            settings=make_settings(),
+            run_id="test-run",
+            lease_token=None,
+            owner_user_id=None,
+            expected_stage="PRIMARY_UPPER",
+            signal=None,
+            target=target,
+            context={},
+            allowance=None,
+            invoke_args={},
         )
     finally:
         await client.aclose()
@@ -331,44 +354,77 @@ async def test_local_tutor_can_choose_one_skill_followup(monkeypatch, selection)
 
 
 @pytest.mark.asyncio
-
-
-@pytest.mark.asyncio
 async def test_local_memory_checks_the_original_invocation_after_timeout():
     invocation_id = "memory-run-1"
-    operation = "MEMORY_EXTRACT"
-    result = {"schema_version": "k12.memory.extract.response.v1", "facts": [], "summaries": []}
+    operation = Operation.MEMORY_EXTRACT
+    request_payload = {
+        "schema_version": "k12.memory.extract.request.v1",
+        "request_id": "memory-request-1",
+        "sources": [],
+        "existing": [],
+    }
+    result = {
+        "schema_version": "k12.memory.extract.response.v1",
+        "request_id": request_payload["request_id"],
+        "facts": [],
+        "summaries": [],
+    }
     target = TargetSpec(provider="LOCAL", agent_key="memory-curator", asset_revision="synthetic")
     methods = []
 
     def transport(request):
         methods.append(request.method)
         if request.method == "POST":
-            assert json.loads(request.content)["operation"] == operation
+            sent = json.loads(request.content)
+            assert sent["operation"] == operation
+            assert sent["payload"] == request_payload
             raise httpx.ReadTimeout("response timed out", request=request)
         assert request.url.path == f"/v1/invocations/{invocation_id}"
-        return httpx.Response(200, json={
-            "schema_version": "k12.agent.result.v1",
-            "invocation_id": invocation_id,
-            "operation": operation,
-            "status": "SUCCEEDED",
-            "meta": {"agent_key": target.agent_key, "asset_revision": target.asset_revision},
-            "data": result,
-        })
+        return httpx.Response(
+            200,
+            json={
+                "schema_version": "k12.agent.result.v1",
+                "invocation_id": invocation_id,
+                "operation": operation,
+                "status": "SUCCEEDED",
+                "meta": {"agent_key": target.agent_key, "asset_revision": target.asset_revision},
+                "data": result,
+            },
+        )
 
     client = LocalAgentClient(
-        base_url="http://127.0.0.1:18082", token="synthetic", timeout_seconds=2,
-        max_output_bytes=65536, transport=httpx.MockTransport(transport),
+        base_url="http://127.0.0.1:18082",
+        token="synthetic",
+        timeout_seconds=2,
+        max_output_bytes=65536,
+        transport=httpx.MockTransport(transport),
+    )
+    gateway = AgentGateway(
+        mode="local",
+        registry=default_registry(),
+        timeout_seconds=2,
+        max_output_bytes=65536,
+        local_backend=client,
     )
     try:
-        outcome = await client.invoke(
-            operation, {}, target=target, timeout_seconds=2, invocation_id=invocation_id,
+        assert gateway.status.available
+        assert {"id": operation.value, "role": "memory"} in gateway.status.to_public()["operations"]
+        outcome = await gateway.invoke(
+            operation,
+            request_payload,
+            target=target,
+            timeout_seconds=2,
+            invocation_id=invocation_id,
         )
     finally:
-        await client.aclose()
+        await gateway.aclose()
     assert methods == ["POST", "GET"]
-    assert outcome.error is None and outcome.payload == result
-    assert outcome.upstream_calls == 1
+    assert outcome.status is GatewayStatus.OK and outcome.output == result
+    assert outcome.usage.upstream_calls == 1
+    fixture = build_gateway(make_settings())
+    rejected = await fixture.invoke(operation, request_payload)
+    assert rejected.error.reason_code == "OPERATION_REQUIRES_LOCAL"
+    assert rejected.usage.upstream_calls == 0
 
 
 @pytest.mark.asyncio
@@ -382,6 +438,6 @@ async def test_status_endpoint_reports_the_mode_honestly(client, app) -> None:
     assert body["available"] is False
     assert body["reason_code"] == "GATEWAY_DISABLED"
     assert body["fixture"] is False
-    assert [item["id"] for item in body["operations"]] == [op.value for op in Operation]
+    assert [item["id"] for item in body["operations"]] == [op.value for op in REQUEST_EXAMPLES]
     assert "http" not in response.text
     assert "token" not in response.text.lower()

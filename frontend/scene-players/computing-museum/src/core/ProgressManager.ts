@@ -78,6 +78,7 @@ export class ProgressManager {
   private listeners = new Set<(e: ProgressEvent) => void>();
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private storageAvailable = true;
+  private savedBeforePreview: ProgressData | null = null;
 
   constructor(private readonly storageKey: string) {
     this.load();
@@ -134,7 +135,7 @@ export class ProgressManager {
   }
 
   private scheduleSave(): void {
-    if (!this.storageAvailable) return;
+    if (!this.storageAvailable || this.savedBeforePreview) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.saveNow(), 250);
   }
@@ -143,7 +144,21 @@ export class ProgressManager {
     if (this.saveTimer !== null) this.saveNow();
   }
 
+  beginPreview(): void {
+    if (this.savedBeforePreview) return;
+    this.flush();
+    this.savedBeforePreview = this.data;
+    this.data = emptyData();
+  }
+
+  endPreview(): void {
+    if (!this.savedBeforePreview) return;
+    this.data = this.savedBeforePreview;
+    this.savedBeforePreview = null;
+  }
+
   saveNow(): void {
+    if (this.savedBeforePreview) return;
     if (this.saveTimer) {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;

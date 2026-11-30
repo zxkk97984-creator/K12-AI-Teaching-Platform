@@ -7,6 +7,7 @@ import { getResource } from "./api";
 import { ResourceCard } from "./ResourceCard";
 import { useLearningPageContext } from "../companion/useLearningPageContext";
 import { openCompanion } from "../companion/openCompanion";
+import { BackLink } from "../../shared/ui/BackLink";
 import type { ResourceSummary } from "./types";
 import "./resources.css";
 
@@ -67,9 +68,7 @@ export function ResourceDetailPage() {
   return (
     <main className="resource-library resource-detail-page" data-testid="resource-detail">
       <header className="resource-library-header">
-        <button type="button" className="secondary" onClick={() => navigate(returnPath)}>
-          ← 返回{returnLabel}
-        </button>
+        <BackLink label={`返回${returnLabel}`} onClick={() => navigate(returnPath)} />
         <h1>{resource?.title ?? "资源详情"}</h1>
         {resource ? <button type="button" className="secondary" onClick={() => openCompanion({
           page_type: "resource", activity_type: "reading", visible_section: resource.title,

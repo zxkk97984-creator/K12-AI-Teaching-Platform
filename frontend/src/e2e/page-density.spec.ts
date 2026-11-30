@@ -61,15 +61,13 @@ test("game catalogue does not fetch personal quiz or activity history", async ({
   expect(requests.filter(path => path.startsWith("/api/v1/quiz-sessions") || path === "/api/v1/interactive/sessions")).toEqual([]);
 });
 
-test("student catalogues share one chrome heading and stay usable across four stages", async ({ page }) => {
-  test.setTimeout(90000);
-  const data = await fixture(page, { interactive: true });
-  const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
-  await mkdir(evidence, { recursive: true });
-  for (const stage of ["PRIMARY_LOWER", "PRIMARY_UPPER", "JUNIOR", "SENIOR"] as const) {
-    data.account.profile.stage = stage;
-    data.account.profile.grade = { PRIMARY_LOWER: 2, PRIMARY_UPPER: 5, JUNIOR: 8, SENIOR: 11 }[stage];
+for (const stage of ["PRIMARY_LOWER", "PRIMARY_UPPER", "JUNIOR", "SENIOR"] as const) {
+  test(`${stage} catalogues share one chrome heading and stay usable`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await fixture(page, { interactive: true, stage });
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await mkdir(evidence, { recursive: true });
     for (const path of ["/workbench", "/resources", stage.startsWith("PRIMARY") ? "/animations" : "/activities", "/practice", "/history", "/growth", "/settings", "/more", "/study", "/courses", "/resources?type=course", "/learn/next", "/picturebooks", ...(stage.startsWith("PRIMARY") ? [] : ["/code", "/code?tab=history"])]) {
       await page.setViewportSize({ width: 1542, height: 718 });
       await page.goto(path);
@@ -114,9 +112,9 @@ test("student catalogues share one chrome heading and stay usable across four st
       await unobstructedChrome(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
 
 test("auth and remaining content details keep one title and readable narrow layouts", async ({ page }) => {
   test.setTimeout(60000);

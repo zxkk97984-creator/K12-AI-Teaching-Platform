@@ -17,6 +17,7 @@ import { ActivitySaveQueue, type ActivityPatch } from "./ActivitySaveQueue";
 import { NarrationControls } from "./LearningControls";
 import { practiceReturn, practiceDate } from "../../pages/practice/navigation";
 import { interactiveStatus, htmlTitle } from "./presentation";
+import { BackLink } from "../../shared/ui/BackLink";
 import "./interactive.css";
 
 type CommandRequest = { resolve: () => void; reject: (error: Error) => void; timer: number; sceneId?: unknown; narrate: boolean };
@@ -395,9 +396,9 @@ export function InteractivePlayerPage() {
   const panelModal = drawer && panelOpen;
 
   if (loading) return <main className="interactive-player" role="status">正在读取课件与账号中已保存的活动…</main>;
-  if (!detail || !manifest) return <main className="interactive-player"><h1>内容暂时不可用</h1><p role="alert">{error || '无法读取上次进度，请重试。'}</p><button onClick={() => setRetryIndex(value => value + 1)}>重试</button><Link to={catalogRoute}>返回目录</Link></main>;
+  if (!detail || !manifest) return <main className="interactive-player"><h1>内容暂时不可用</h1><p role="alert">{error || '无法读取上次进度，请重试。'}</p><button onClick={() => setRetryIndex(value => value + 1)}>重试</button><BackLink to={catalogRoute} label="返回目录" /></main>;
   if (recordView || (!active && detail.resource.purpose === "GAME")) return <main className="interactive-player interactive-record" data-testid="interactive-record">
-    <header><Link to={catalogRoute}>← {returnTo?.startsWith("/history") ? "返回历史记录" : detail.resource.purpose === "GAME" ? "返回找练习" : "返回目录"}</Link><h1>{detail.resource.purpose === "LESSON" ? htmlTitle(detail.resource.title) : detail.resource.title}</h1></header>
+    <header><BackLink to={catalogRoute} label={returnTo?.startsWith("/history") ? "返回历史记录" : detail.resource.purpose === "GAME" ? "返回找练习" : "返回目录"} /><h1>{detail.resource.purpose === "LESSON" ? htmlTitle(detail.resource.title) : detail.resource.title}</h1></header>
     <h2>{detail.session.status === "COMPLETED" ? "本次活动已完成" : detail.session.status === "ABANDONED" ? "本次活动已停止" : "活动记录"}</h2>
     <p>{interactiveStatus(detail.session)} · {practiceDate(detail.session.updated_at ?? detail.session.created_at)}</p>
     <p>本次停留在：{currentScene?.title ?? "开始环节"}</p>
@@ -407,7 +408,7 @@ export function InteractivePlayerPage() {
     {error ? <p role="alert">{error}</p> : null}
   </main>;
   return <main ref={root} className={`interactive-player${focused ? ' is-focused' : ''}${drawer ? ' has-drawer' : ''}`} data-testid="interactive-player" data-panel-open={panelOpen} data-playback={playback.status} data-playback-step={playback.index}>
-    <header className="interactive-player-header" data-pet-avoid><Link to={catalogRoute} onClick={event => { event.preventDefault(); void saveAndExit(); }}>← 返回</Link><div className="interactive-course-title"><h1>{detail.resource.purpose === "LESSON" ? htmlTitle(detail.resource.title) : detail.resource.title}</h1><div className="interactive-course-meta"><span>{currentScene?.title} · 环节 {sceneIndex + 1}/{manifest.scenes.length}</span>{detail.session.viewed_at ? <span className="interactive-status" data-testid="lesson-viewed">已看完 · 可继续实验</span> : null}<span className="interactive-status" role="status">{saveStatus === 'unsaved' ? '未保存 · 请重试' : checkpointDirty || saveStatus === 'saving' ? '正在保存…' : restored || saveStatus === 'saved' ? '已保存到账号' : '尚未记录操作'}</span></div></div><button ref={focusButton} type="button" className="secondary" aria-pressed={focused} onClick={toggleFocus}>{focused ? '退出专注' : '专注模式'}</button></header>
+    <header className="interactive-player-header" data-pet-avoid><BackLink to={catalogRoute} label="返回" onClick={event => { event.preventDefault(); void saveAndExit(); }} /><div className="interactive-course-title"><h1>{detail.resource.purpose === "LESSON" ? htmlTitle(detail.resource.title) : detail.resource.title}</h1><div className="interactive-course-meta"><span>{currentScene?.title} · 环节 {sceneIndex + 1}/{manifest.scenes.length}</span>{detail.session.viewed_at ? <span className="interactive-status" data-testid="lesson-viewed">已看完 · 可继续实验</span> : null}<span className="interactive-status" role="status">{saveStatus === 'unsaved' ? '未保存 · 请重试' : checkpointDirty || saveStatus === 'saving' ? '正在保存…' : restored || saveStatus === 'saved' ? '已保存到账号' : '尚未记录操作'}</span></div></div><button ref={focusButton} type="button" className="secondary" aria-pressed={focused} onClick={toggleFocus}>{focused ? '退出专注' : '专注模式'}</button></header>
     <nav className="interactive-scene-nav" aria-label="课程环节" data-pet-avoid>
       {started && commands.includes('scene') ? <><button type="button" className="secondary" disabled={sceneIndex === 0 || commandBusy} onClick={() => void runCommand('scene', {scene_id: manifest.scenes[sceneIndex - 1].id})}>上一环节</button><select aria-label="当前课程环节" value={currentScene?.id} disabled={commandBusy} onChange={event => void runCommand('scene', {scene_id: event.target.value})}>{manifest.scenes.map((scene, index) => <option key={scene.id} value={scene.id}>{index + 1}. {scene.title}</option>)}</select><button type="button" className="secondary" disabled={sceneIndex === manifest.scenes.length - 1 || commandBusy} onClick={() => void runCommand('scene', {scene_id: manifest.scenes[sceneIndex + 1].id})}>下一环节</button></> : <span>{started ? '原版课件 · 请使用画布内的环节与实验控件' : detail.resource.subject}</span>}
       <button ref={panelButton} type="button" className="secondary interactive-panel-toggle" aria-expanded={panelOpen} aria-controls="interactive-guide" onClick={openPanel}>{panelOpen ? '收起讲解' : '本步讲解'}</button><button type="button" className="secondary" onClick={() => askTeacher(currentPrompt?.id)}>问老师</button>

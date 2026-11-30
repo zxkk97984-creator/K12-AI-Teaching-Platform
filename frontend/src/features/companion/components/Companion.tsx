@@ -22,9 +22,9 @@ import { navigate } from "../../identity/session";
 // when its panel is actually opened, sharing the existing provider/controller.
 const ConversationContent = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationContent })), "对话").Page;
 const ConversationCompactOptions = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationCompactOptions })), "对话设置").Page;
-const COMPANION_AVOID_SELECTORS = ".app-topbar, .app-topbar-title, .app-topbar-account, .app-sidebar, .k12-mobile-nav, .k12-mobile-settings, [data-pet-avoid], .page-toolbar, .history-records, .practice-session, .practice-detail-header, .od-library-tools, .interactive-filters, .interactive-card, .library-book-card, .settings-panel, .memory-tabs, .conv-composer, .conv-quick-prompts, .codelab-workspace-toolbar, .codelab-workspace-actions, .codelab-result-panel";
+const COMPANION_AVOID_SELECTORS = ".app-topbar, .app-topbar-title, .app-topbar-account, .app-sidebar, .k12-mobile-nav, .k12-mobile-settings, [data-pet-avoid], .page-toolbar, .history-toolbar, .practice-question-navigation, .practice-steps, .quiz-actions, .practice-result-explanation, .practice-result-questions summary, .practice-detail-header, .practice-detail .practice-rail, .practice-detail .quiz-card, .practice-detail .quiz-player, .practice-detail .practice-error, .practice-detail .practice-result-heading, .practice-detail .practice-result-actions, .od-home-activity a, .od-library-tools, .interactive-filters, .interactive-card a, .library-book-card a, .settings-panel, .memory-tabs, .conv-composer, .conv-quick-prompts, .codelab-workspace-toolbar, .codelab-workspace-actions, .codelab-result-toggle, .codelab-mobile-panes, .codelab-filters, .codelab-tabs, .codelab-task-row button";
 
-export function Companion({ userId, guest = false }: { userId: string; guest?: boolean }) {
+export function Companion({ userId, guest = false, historyDockOpen = false }: { userId: string; guest?: boolean; historyDockOpen?: boolean }) {
   const visualTheme = useStudentVisualTheme();
   const [pet, selectPet] = useCompanionPet(userId);
   const [open, setOpen] = useState(false);
@@ -38,7 +38,10 @@ export function Companion({ userId, guest = false }: { userId: string; guest?: b
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  const minimized = displayMode === "compact" || (location.pathname === "/conversations" && narrowViewport);
+  const practiceSession = /^\/practice\/sessions(?:\/|$)/.test(location.pathname);
+  const prefersCompact = displayMode === "compact"
+    || (location.pathname === "/conversations" && (narrowViewport || historyDockOpen))
+    || (narrowViewport && practiceSession);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [petError, setPetError] = useState("");
@@ -50,18 +53,20 @@ export function Companion({ userId, guest = false }: { userId: string; guest?: b
   const interactiveSurface = location.pathname.startsWith("/interactive/");
   const publicSurface = location.pathname === "/" || location.pathname === "/about";
   const headerSurface = !interactiveSurface && !codeSurface && !publicSurface;
-  const compactAtHeader = minimized && headerSurface;
   const learningTeacher = useLearningTeacher();
   const [learningContext, setLearningContext] = useState("");
 
-  const parkingTarget = minimized ? codeSurface ? ".codelab-pet-slot" : headerSurface ? ".app-pet-slot" : undefined : undefined;
+  const parkingTarget = prefersCompact ? codeSurface ? ".codelab-pet-slot" : headerSurface ? ".app-pet-slot" : undefined : undefined;
   const position = useCompanionPosition(userId, {
     target: parkingTarget,
     size: parkingTarget ? (codeSurface ? appearance.code.slot : appearance.header.slot) : undefined,
     measureElement: dock,
+    compactFallback: !prefersCompact && (codeSurface || /^\/(?:practice|history)(?:\/|$)/.test(location.pathname)),
     avoidSelectors: COMPANION_AVOID_SELECTORS,
     avoidKey: `${location.pathname}${location.search}`,
   });
+  const minimized = prefersCompact || position.compact;
+  const compactAtHeader = prefersCompact && headerSurface;
   const panelPosition = useCompanionPanel(open, dock, position.position);
   const { rect } = panelPosition;
   const panelPointerEvents = { onPointerMove: panelPosition.pointerMove, onPointerUp: panelPosition.pointerEnd, onPointerCancel: panelPosition.pointerEnd, onLostPointerCapture: panelPosition.pointerEnd };
@@ -185,6 +190,7 @@ export function Companion({ userId, guest = false }: { userId: string; guest?: b
         className="companion-dock"
         data-testid="companion-dock"
         data-compact={compactAtHeader}
+        data-auto-compact={position.compact}
         data-minimized={minimized}
         data-companion-size={companionSize}
         style={{

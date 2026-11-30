@@ -10,6 +10,12 @@ import type { components as AdminComponents } from "../../shared/types/generated
 
 const API_BASE = "/api/v1";
 
+export type AuthoringGateway = {
+  mode: string;
+  available: boolean;
+  operations: { id: string; role: string }[];
+};
+
 type ErrorEnvelope = { error?: { code?: string; message?: string; request_id?: string } };
 
 export type AuthoringJob = {
@@ -115,6 +121,10 @@ export function createAuthoringJob(chapterRevisionId: string, idempotencyKey: st
     },
     true,
   );
+}
+
+export function getAuthoringGateway(signal: AbortSignal): Promise<AuthoringGateway> {
+  return request(`${API_BASE}/ai/gateway/status`, { signal });
 }
 
 export function listAuthoringRevisions(options: {

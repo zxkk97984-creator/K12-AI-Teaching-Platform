@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-upper-encode",
+  "title": "编码解码：把图案变成像素",
+  "purpose": "GAME",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "在 5×5 网格上还原字母 T、箭头和笑脸。",
+  "knowledge_points": [
+    "编码",
+    "像素",
+    "图像表示"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "先涂第一行，再涂中间一列。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "箭头的主干是中间一行，尖端在右侧。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "眼睛是两格，嘴巴是连续的三格。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "图片可以用像素格子表示，每个格子的颜色对应数字。格子越细，能表达的细节越多；编码让图片可以存储和计算。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "先涂第一行，再涂中间一列。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "箭头的主干是中间一行，尖端在右侧。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "眼睛是两格，嘴巴是连续的三格。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "图片可以用像素格子表示，每个格子的颜色对应数字。格子越细，能表达的细节越多；编码让图片可以存储和计算。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

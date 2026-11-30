@@ -1,0 +1,726 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>样例多样性实验：颜色会误导模型吗</title>
+<style>:root{--ink:#293545;--muted:#526473;--line:#dbe4e9;--accent:#2167b3;--soft:#e7f1fa;--paper:#f9fcff;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper);font-size:16px;line-height:1.7}*{box-sizing:border-box;min-width:0}body{margin:0;padding:clamp(16px,3vw,32px)}button,input,select{font:inherit}button{min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}button:hover{background:var(--soft);border-color:var(--accent);color:var(--ink);transform:translateY(-1px)}button[aria-pressed=true],button[aria-current=step]{background:var(--soft);border-color:var(--accent);color:var(--ink);font-weight:650}button:disabled{opacity:.55;cursor:not-allowed;transform:none}.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.primary:hover{background:var(--accent);color:#fff;filter:brightness(.93)}:is(button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1{font-size:clamp(24px,3vw,34px);line-height:1.5}h2{font-size:22px;line-height:1.6}h3{font-size:18px}header{display:flex;gap:24px;align-items:center;justify-content:space-between;margin:0 auto 20px;max-width:1060px}header p{font-size:14px;color:var(--muted);margin-top:8px}.eyebrow{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:8px}.brand-art{width:84px;height:84px;flex:none}.shell{max-width:1060px;margin:auto}.scenes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.scenes button{font-size:13px;flex:1}.task{display:flex;align-items:start;justify-content:space-between;gap:20px;padding:20px 24px;border:1px solid var(--line);border-radius:14px;background:#fff}.task p{font-size:14px;color:var(--muted);margin-top:8px}.badge{flex:none;padding:5px 12px;border-radius:8px;background:var(--soft);font-size:13px;color:var(--accent)}.board{margin-top:18px;padding:24px;border:1px solid var(--line);border-radius:14px;background:#fff}.board-intro{color:var(--muted);font-size:14px;margin-bottom:20px}.cluster{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.stack{display:grid;gap:12px}.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.tokens{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding:24px 12px;border-radius:12px;background:var(--soft);margin-bottom:20px}.glyph{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px}.glyph svg{width:52px;height:52px}.choices{justify-content:center}.choices button{padding:12px 20px;display:flex;align-items:center;gap:10px}.choices .glyph{width:36px;height:36px}.choices svg{width:30px;height:30px}.card-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.data-card{padding:18px 12px;border:1px solid var(--line);border-radius:10px;text-align:center}.data-card .glyph{margin-bottom:10px}.data-card p{font-size:13px;color:var(--muted);margin-bottom:12px}.data-card button{display:block;width:100%;padding:8px;margin-top:8px;font-size:13px}.route-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:auto}.route-cell{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:var(--soft);font-size:26px;border:1px solid var(--line)}.route-cell.wall{background:#e7e7e5}.route-cell.visited{border-color:var(--accent);background:#fff4d2}.command-strip{min-height:58px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px;margin-top:12px;background:var(--soft);border-radius:8px}.command-strip span{padding:2px 8px;background:#fff;border-radius:5px}.hint{color:var(--muted);font-size:13px}.controls{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}.feedback{min-height:34px;margin-top:18px;padding:12px;border-left:3px solid var(--accent);background:var(--soft);font-size:14px}.feedback:empty{display:none}.summary{padding:24px;background:var(--soft);border-radius:12px}.summary ul{padding-left:22px}.summary p{margin-top:12px;font-size:14px}.summary .cluster{margin-top:20px}.stat{display:grid;gap:3px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff}.stat strong{font-size:22px;color:var(--accent)}.stat span{font-size:12px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:16px}.sliders{display:grid;gap:18px}.sliders label{display:grid;gap:8px;font-size:14px}.sliders input{width:100%;accent-color:var(--accent);min-height:36px}.sliders output{font-weight:650;color:var(--accent)}.plot{width:100%;height:auto;display:block;background:#fafafa;border:1px solid var(--line);border-radius:10px}.plot text{font-family:inherit;font-size:11px}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}.legend span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--accent)}.legend span:nth-child(2)::before{background:#ac5946}.table-wrap{width:100%;overflow-x:auto;margin-top:16px}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:600;color:var(--muted)}.rank-list{display:grid;gap:10px;padding:0;list-style:none}.rank-list li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:8px}.rank-list li strong{font-size:14px}.rank-list li small{color:var(--muted)}.bits button{display:grid;gap:4px;min-width:64px;font-size:20px}.bits button small{font-size:12px;color:var(--muted)}.model-buttons button{font-size:13px}.checks{display:grid;gap:8px;list-style:none;padding:0;margin-top:16px}.checks li{display:flex;gap:10px;padding:8px 12px;background:#fff;border-radius:8px;font-size:14px}.note{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.9}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.toolbar small{font-size:12px;color:var(--muted)}.toolbar .cluster{justify-content:end}.error{color:#a32f27;background:#fff2ee;border-radius:8px;margin-top:12px;font-size:13px;padding:10px}.error:empty{display:none}[hidden]{display:none!important}.embedded header,.embedded .scenes,.embedded #ask{display:none}body.embedded{padding:16px}.embedded .board{margin-top:12px}.source-note{margin-top:16px;font-size:11px;color:var(--muted)}@media(max-width:700px){.two-col{grid-template-columns:minmax(0,1fr)}.board{padding:18px}.task{padding:16px}.task h2{font-size:19px}.task{flex-wrap:wrap}.card-list{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{align-items:start;flex-direction:column}.toolbar .cluster{justify-content:start}.scenes button{flex:1 1 40%}.brand-art{width:56px;height:56px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:8px}.stat strong{font-size:18px}.command-strip{gap:5px}.route-cell{font-size:22px}}@media(max-width:380px){.card-list{grid-template-columns:minmax(0,1fr)}.board{padding:16px}.choices button{padding:10px 14px}.tokens{gap:8px;padding:16px 8px}.glyph{width:48px;height:48px}.glyph svg{width:40px;height:40px}.bits button{min-width:48px;padding:8px}.toolbar button{font-size:13px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+:root{--accent:#805c20;--soft:#fff2d8;}</style></head><body>
+<header><div><span class="eyebrow">霜铃 · 初中 · 互动实验</span>
+<h1>样例多样性实验：颜色会误导模型吗</h1><p>改变样例多样性，观察测试正确率的变化。</p></div><svg class="brand-art" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="var(--soft)"/><path d="M50 15v12" stroke="var(--accent)" stroke-width="3"/><circle cx="50" cy="12" r="5" fill="#e5bc64"/><rect x="20" y="27" width="60" height="49" rx="16" fill="#fff" stroke="var(--accent)" stroke-width="3"/><circle cx="37" cy="48" r="5" fill="var(--accent)"/><circle cx="63" cy="48" r="5" fill="var(--accent)"/><path d="M38 63q12 10 24 0M30 80v9m40-9v9" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg></header>
+<main class="shell"><nav id="scenes" class="scenes" aria-label="活动环节"></nav>
+<section class="task"><div><h2 id="scene-title"></h2><p id="task-copy"></p></div>
+<span class="badge" id="progress"></span></section>
+<section id="board" class="board" aria-label="互动操作区"></section>
+<p class="note">样例单一会让模型抓住无关特征，比如颜色。补充不同颜色和形状的样例，能减轻这种偏见；本页数字是教学示意，真实模型还要检查更多因素。</p>
+<div class="controls"><button type="button" id="read">朗读本步讲解</button>
+<button type="button" id="ask">问问老师</button></div>
+<p id="error" class="error" role="alert"></p>
+<footer class="toolbar"><small id="save-status" role="status">正在准备活动…</small>
+<div class="cluster"><button type="button" id="retry" hidden>重试保存</button><button type="button" id="finish" class="primary">确认完成实验</button></div></footer>
+<p class="source-note">霜铃原创 · AI 辅助编写 · 合成教学数据 · 本地演示内容，未经人工教学审校。
+画布内计算为本地教学模拟；问老师由平台教师服务提供，不把模拟结果作为正式题目成绩。</p>
+</main><script>window.ACTIVITY={"key": "lab-junior-bias", "stage": "JUNIOR", "purpose": "EXPERIMENT", "title": "样例多样性实验：颜色会误导模型吗", "summary": "改变样例多样性，观察测试正确率的变化。", "knowledge": ["数据偏见", "样例多样性", "测试集"], "chapter": "ch-02-junior", "mode": "slider", "lab": {"prompt": "拖动“样例多样性”，看看补充不同颜色的样例后测试结果怎样变化。", "param": {"label": "样例多样性", "min": 1, "max": 5, "step": 1, "default": 2}, "table": [{"value": 1, "output": "测试正确率 50%", "note": "只有一种颜色，模型把颜色当成类别。", "visual": {"kind": "bars", "items": [{"label": "正确", "value": 5, "color": "#6f9ed0"}, {"label": "错误", "value": 5, "color": "#ac5946"}], "note": ""}}, {"value": 2, "output": "测试正确率 62%", "note": "补充少量颜色，仍不够。", "visual": {"kind": "bars", "items": [{"label": "正确", "value": 6.2, "color": "#6f9ed0"}, {"label": "错误", "value": 3.8, "color": "#ac5946"}], "note": ""}}, {"value": 3, "output": "测试正确率 75%", "note": "颜色和形状都出现变化。", "visual": {"kind": "bars", "items": [{"label": "正确", "value": 7.5, "color": "#6f9ed0"}, {"label": "错误", "value": 2.5, "color": "#ac5946"}], "note": ""}}, {"value": 4, "output": "测试正确率 86%", "note": "样例覆盖更多组合。", "visual": {"kind": "bars", "items": [{"label": "正确", "value": 8.6, "color": "#6f9ed0"}, {"label": "错误", "value": 1.4, "color": "#ac5946"}], "note": ""}}, {"value": 5, "output": "测试正确率 92%", "note": "多样样例让模型不再只抓颜色。", "visual": {"kind": "bars", "items": [{"label": "正确", "value": 9.2, "color": "#6f9ed0"}, {"label": "错误", "value": 0.8, "color": "#ac5946"}], "note": ""}}]}, "discovery": "样例单一会让模型抓住无关特征，比如颜色。补充不同颜色和形状的样例，能减轻这种偏见；本页数字是教学示意，真实模型还要检查更多因素。", "kind": "experiment", "scenes": [{"id": "step-1", "title": "观察问题", "summary": "改变样例多样性，观察测试正确率的变化。"}, {"id": "step-2", "title": "改变设置", "summary": "改变一个输入，观察实际计算的结果；可以记录当前设置。"}, {"id": "step-3", "title": "比较证据", "summary": "保留其他条件，再改变一个设置；记录至少两次不同观察。"}, {"id": "step-4", "title": "实验回顾", "summary": "样例单一会让模型抓住无关特征，比如颜色。补充不同颜色和形状的样例，能减轻这种偏见；本页数字是教学示意，真实模型还要检查更多因素。"}]};
+/* Bounded interaction runtime for the AI literacy studio.
+ *
+ * The page receives data only (activity definition, bounded rounds, slider
+ * tables). All calculations are deterministic lookups or simple comparisons;
+ * no network, no eval and no generated HTML from student input.
+ */
+(async function () {
+  'use strict';
+  const C = window.ACTIVITY;
+  const host = window.K12;
+  const $ = (id) => document.getElementById(id);
+  const e = (value) =>
+    String(value).replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[char]));
+  const num = (value, low, high, fallback) =>
+    Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback;
+  const button = (text, action, selected = null, cls = '') =>
+    `<button type="button" class="${cls}" data-action="${action}"${
+      typeof selected === 'boolean' ? ` aria-pressed="${selected}"` : ''
+    }>${text}<\/button>`;
+
+  const isLab = C.purpose === 'EXPERIMENT';
+  const rounds = isLab ? [C.lab] : C.rounds;
+  const sceneCount = 4;
+  const lastScene = sceneCount - 1;
+
+  function freshInput(index) {
+    const round = rounds[Math.min(index, rounds.length - 1)];
+    if (isLab) return null;
+    if (round.mode === 'multi' || round.mode === 'order') return [];
+    if (round.mode === 'match') return {};
+    if (round.mode === 'grid') {
+      return Array.from(
+        { length: round.rows * round.cols },
+        (_, index) => round.initial?.[index] || round.palette[0].id,
+      );
+    }
+    if (round.mode === 'number') return '';
+    return null;
+  }
+
+  function freshState() {
+    return {
+      state_version: 1,
+      content_key: C.key,
+      scene: 0,
+      solved: Array.from({ length: isLab ? 0 : rounds.length }, () => false),
+      inputs: Array.from({ length: isLab ? 0 : rounds.length }, (_, index) => freshInput(index)),
+      brush: C.rounds?.[0]?.palette?.[0]?.id ?? C.lab?.palette?.[0]?.id ?? null,
+      value: isLab ? C.lab.param.default : null,
+      history: [],
+    };
+  }
+
+  function cleanInput(index, raw) {
+    const round = rounds[Math.min(index, rounds.length - 1)];
+    if (!round) return null;
+    if (round.mode === 'multi' || round.mode === 'order') {
+      const allowed = new Set((round.options || round.items).map((item) => item.id));
+      return Array.isArray(raw)
+        ? raw.filter((id) => allowed.has(id)).slice(0, (round.options || round.items).length)
+        : [];
+    }
+    if (round.mode === 'match') {
+      const itemIds = new Set(round.items.map((item) => item.id));
+      const labelIds = new Set(round.labels.map((item) => item.id));
+      const output = {};
+      if (raw && typeof raw === 'object') {
+        for (const [item, label] of Object.entries(raw)) {
+          if (itemIds.has(item) && labelIds.has(label)) output[item] = label;
+        }
+      }
+      return output;
+    }
+    if (round.mode === 'grid') {
+      const palette = new Set(round.palette.map((item) => item.id));
+      const expected = Array.from(
+        { length: round.rows * round.cols },
+        (_, index) => round.initial?.[index] || round.palette[0].id,
+      );
+      if (!Array.isArray(raw)) return expected;
+      return expected.map((fallback, index) =>
+        palette.has(raw[index]) ? raw[index] : fallback,
+      );
+    }
+    if (round.mode === 'number') {
+      return typeof raw === 'number' || typeof raw === 'string' ? String(raw) : '';
+    }
+    return typeof raw === 'string' ? raw : null;
+  }
+
+  function cleanState(raw) {
+    const fresh = freshState();
+    if (!raw || raw.content_key !== C.key || raw.state_version !== 1) return fresh;
+    fresh.scene = Math.round(num(raw.scene, 0, lastScene, 0));
+    fresh.solved = fresh.solved.map((_, index) => raw.solved?.[index] === true);
+    fresh.inputs = fresh.inputs.map((_, index) => cleanInput(index, raw.inputs?.[index]));
+    fresh.brush = typeof raw.brush === 'string' ? raw.brush : fresh.brush;
+    fresh.value = isLab
+      ? Math.round(
+          num(raw.value, C.lab.param.min, C.lab.param.max, C.lab.param.default) /
+            C.lab.param.step,
+        ) * C.lab.param.step
+      : null;
+    fresh.history = Array.isArray(raw.history)
+      ? raw.history
+          .slice(-12)
+          .filter((item) => item && typeof item === 'object')
+          .map((item) => ({
+            value: num(item.value, C.lab?.param.min ?? 0, C.lab?.param.max ?? 0, 0),
+            output: typeof item.output === 'string' ? item.output : '',
+          }))
+      : [];
+    return fresh;
+  }
+
+  let context = { preview: false };
+  let state = freshState();
+  let submitted = false;
+  let finishing = false;
+  let navigationBusy = false;
+  let feedback = '';
+  let desired = 0;
+  let saved = 0;
+  let saveLoop = null;
+
+  function fail(reason) {
+    $('error').textContent = reason instanceof Error ? reason.message : String(reason);
+  }
+
+  try {
+    if (host) context = await host.ready();
+  } catch (reason) {
+    fail(reason);
+    return;
+  }
+  state = cleanState(context.gameState);
+  const contextScene = C.scenes.findIndex((scene) => scene.id === context.currentScene);
+  if (contextScene >= 0) state.scene = Math.min(contextScene, lastScene);
+
+  const snapshot = () => JSON.parse(JSON.stringify(state));
+  const currentRound = () => rounds[Math.min(state.scene, rounds.length - 1)];
+  const currentInput = () => {
+    if (isLab) return state.value;
+    return state.inputs[Math.min(state.scene, rounds.length - 1)];
+  };
+
+  async function persist() {
+    if (submitted) {
+      $('save-status').textContent = '本次已完成；后续查看不改变记录';
+      return;
+    }
+    desired += 1;
+    $('error').textContent = '';
+    $('retry').hidden = true;
+    if (!host) {
+      saved = desired;
+      $('save-status').textContent = '独立模式：进度只保留在当前页面';
+      return;
+    }
+    if (saveLoop) return saveLoop;
+    saveLoop = (async () => {
+      while (saved < desired) {
+        const version = desired;
+        const receipt = await host.checkpoint.save(snapshot());
+        saved = version;
+        $('save-status').textContent =
+          receipt.persisted === false ? '管理预览：没有写入学生记录' : '操作已保存';
+      }
+    })();
+    try {
+      await saveLoop;
+    } catch (reason) {
+      $('save-status').textContent = '操作仍在当前页面，尚未保存';
+      $('retry').hidden = false;
+      fail(reason);
+      throw reason;
+    } finally {
+      saveLoop = null;
+    }
+  }
+
+  function changed() {
+    void persist().catch(() => {});
+  }
+
+  async function go(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= C.scenes.length) {
+      throw new Error('活动环节不存在');
+    }
+    if (navigationBusy || finishing) return;
+    navigationBusy = true;
+    try {
+      if (host) await host.scene.enter(C.scenes[index].id);
+      state.scene = index;
+      feedback = '';
+      render();
+      await persist();
+    } catch (reason) {
+      fail(reason);
+    } finally {
+      navigationBusy = false;
+    }
+  }
+
+  function optionList(round) {
+    return round.options || round.items || [];
+  }
+
+  function renderVisual(visual) {
+    if (!visual || visual.kind === 'none') return '';
+    if (visual.kind === 'tokens') {
+      return `<div class="tokens">${visual.tokens
+        .map(
+          (token, index) =>
+            `<span class="badge ${visual.highlight?.includes(index) ? 'token-hot' : ''}">${e(token)}<\/span>`,
+        )
+        .join('')}<\/div>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
+    }
+    if (visual.kind === 'grid') {
+      return `<div class="pixel-grid" style="--cols:${visual.cols}">${visual.cells
+        .map(
+          (cell) =>
+            `<span class="pixel-cell" style="background:${cell.color || '#dbe7f2'}" title="${e(
+              cell.label || '',
+            )}">${cell.label ? e(cell.label) : ''}<\/span>`,
+        )
+        .join('')}<\/div>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
+    }
+    if (visual.kind === 'bars') {
+      const max = Math.max(1, ...visual.items.map((item) => Number(item.value) || 0));
+      return `<div class="bar-chart" role="img" aria-label="${e(visual.note || '数值对比图')}">${visual.items
+        .map(
+          (item) =>
+            `<div class="bar-row"><span>${e(item.label)}<\/span><div class="bar-track"><i style="width:${
+              (100 * (Number(item.value) || 0)) / max
+            }%;background:${item.color || 'var(--accent)'}"><\/i><\/div><strong>${e(item.value)}<\/strong><\/div>`,
+        )
+        .join('')}<\/div>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
+    }
+    if (visual.kind === 'flow') {
+      return `<ol class="flow-list">${visual.steps
+        .map(
+          (step, index) =>
+            `<li${visual.highlight === index ? ' class="flow-hot"' : ''}><strong>${e(
+              step.label,
+            )}<\/strong>${step.detail ? `<span>${e(step.detail)}<\/span>` : ''}<\/li>`,
+        )
+        .join('')}<\/ol>`;
+    }
+    if (visual.kind === 'compare') {
+      return `<div class="two-col"><div class="compare-card"><h4>${e(
+        visual.left.title,
+      )}<\/h4><ul>${visual.left.items.map((item) => `<li>${e(item)}<\/li>`).join('')}<\/ul><\/div><div class="compare-card"><h4>${e(
+        visual.right.title,
+      )}<\/h4><ul>${visual.right.items.map((item) => `<li>${e(item)}<\/li>`).join('')}<\/ul><\/div><\/div>`;
+    }
+    if (visual.kind === 'plot') {
+      const points = visual.points || [];
+      const xs = points.map((point) => point[0]);
+      const ys = points.map((point) => point[1]);
+      const minX = Math.min(...xs, 0);
+      const maxX = Math.max(...xs, 1);
+      const minY = Math.min(...ys, 0);
+      const maxY = Math.max(...ys, 1);
+      const x = (value) => 34 + ((value - minX) / Math.max(1, maxX - minX)) * 280;
+      const y = (value) => 240 - ((value - minY) / Math.max(1, maxY - minY)) * 200;
+      return `<svg class="plot" viewBox="0 0 340 270" role="img" aria-label="${e(
+        visual.note || '数据点分布图',
+      )}"><path d="M34 20V240H320" fill="none" stroke="#637687"/>${
+        visual.line
+          ? `<path d="${visual.line
+              .map((point, index) => `${index ? 'L' : 'M'}${x(point[0])} ${y(point[1])}`)
+              .join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`
+          : ''
+      }${points
+        .map(
+          (point) =>
+            `<circle cx="${x(point[0])}" cy="${y(point[1])}" r="5" fill="${
+              point[2] || 'var(--accent)'
+            }"/>`,
+        )
+        .join('')}<\/svg>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
+    }
+    if (visual.kind === 'network') {
+      return `<div class="network-view">${visual.layers
+        .map(
+          (layer, layerIndex) =>
+            `<div class="network-layer">${layer
+              .map(
+                (node) =>
+                  `<span class="network-node${node.hot ? ' flow-hot' : ''}">${e(node.label)}<\/span>`,
+              )
+              .join('')}<\/div>${layerIndex < visual.layers.length - 1 ? '<span class="network-arrow">→<\/span>' : ''}`,
+        )
+        .join('')}<\/div>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
+    }
+    return '';
+  }
+
+  function roundReady() {
+    const round = currentRound();
+    const value = currentInput();
+    if (round.mode === 'multi' || round.mode === 'order') return value.length > 0;
+    if (round.mode === 'match') return Object.keys(value).length === round.items.length;
+    if (round.mode === 'number') return String(value).trim() !== '';
+    if (round.mode === 'grid') return true;
+    return value !== null && value !== undefined && value !== '';
+  }
+
+  function isCorrect() {
+    const round = currentRound();
+    const value = currentInput();
+    if (round.mode === 'choice') return value === round.answer;
+    if (round.mode === 'multi') {
+      const expected = [...round.answer].sort().join(',');
+      return [...value].sort().join(',') === expected;
+    }
+    if (round.mode === 'order') return value.join(',') === round.answer.join(',');
+    if (round.mode === 'match') {
+      return round.items.every((item) => value[item.id] === round.answer[item.id]);
+    }
+    if (round.mode === 'grid') {
+      return round.target.flat().every((cell, index) => value[index] === cell);
+    }
+    if (round.mode === 'number') return String(value).trim() === String(round.answer);
+    return false;
+  }
+
+  function renderBoard() {
+    if (state.scene === lastScene) return renderSummary();
+    const round = currentRound();
+    const value = currentInput();
+    const visual = round.visual ? renderVisual(round.visual) : '';
+    let html = visual;
+
+    if (isLab) {
+      const param = C.lab.param;
+      const row = currentRow();
+      html += `<p class="board-intro">${e(C.lab.prompt)}<\/p>
+        <label for="lab-slider" class="lab-slider">${e(param.label)}：<output id="lab-value">${e(
+          state.value,
+        )}<\/output><input id="lab-slider" data-field="lab" type="range" min="${param.min}" max="${
+          param.max
+        }" step="${param.step}" value="${state.value}" /><\/label>
+        <div class="lab-output" id="lab-output">${row ? renderRow(row) : ''}<\/div>
+        <div class="controls">${button('记录这次观察', 'record', null, 'primary')}${
+          state.history.length >= 2 ? button('比较记录放在下方', 'noop') : ''
+        }<\/div>
+        <h3>这个实验的对照表<\/h3>${renderTable()}
+        <h3>我的比较记录<\/h3>${renderHistory()}
+        <p class="feedback" role="status">${e(feedback)}<\/p>`;
+      return html;
+    }
+
+    html += `<p class="board-intro">${e(round.prompt)}<\/p>`;
+    if (round.mode === 'choice') {
+      html += `<div class="choices">${round.options
+        .map((option) =>
+          button(
+            `${e(option.label)}${option.detail ? `<small>${e(option.detail)}<\/small>` : ''}`,
+            `choice:${option.id}`,
+            value === option.id,
+          ),
+        )
+        .join('')}<\/div>`;
+    } else if (round.mode === 'multi') {
+      html += `<p class="hint">可以选多个；选好后点击“检查这关”。<\/p><div class="choices">${round.options
+        .map((option) =>
+          button(e(option.label), `multi:${option.id}`, value.includes(option.id)),
+        )
+        .join('')}<\/div>`;
+    } else if (round.mode === 'order') {
+      html += `<p class="hint">按正确顺序点击；再点一次可以取消。<\/p><div class="choices">${round.items
+        .map((item) =>
+          button(e(item.label), `order:${item.id}`, value.includes(item.id)),
+        )
+        .join('')}<\/div><div class="command-strip">${
+        value.length
+          ? value
+              .map((id, index) => {
+                const item = round.items.find((entry) => entry.id === id);
+                return `<span>${index + 1}. ${e(item ? item.label : id)}<\/span>`;
+              })
+              .join('')
+          : '还没有排序'
+      }<\/div>`;
+    } else if (round.mode === 'match') {
+      html += `<div class="match-grid">${round.items
+        .map(
+          (item) =>
+            `<div class="data-card"><strong>${e(item.label)}<\/strong><div class="cluster">${round.labels
+              .map((label) =>
+                button(
+                  e(label.label),
+                  `match:${item.id}:${label.id}`,
+                  value[item.id] === label.id,
+                ),
+              )
+              .join('')}<\/div><\/div>`,
+        )
+        .join('')}<\/div>`;
+    } else if (round.mode === 'grid') {
+      html += `<div class="palette">${round.palette
+        .map((entry) =>
+          button(
+            `<span class="swatch" style="background:${entry.color}"><\/span>${e(entry.label)}`,
+            `paint:${entry.id}`,
+            state.brush === entry.id,
+          ),
+        )
+        .join('')}<\/div><p class="hint">先选颜色，再点下面的格子。目标图会用文字说明。<\/p><div class="pixel-grid" style="--cols:${
+          round.cols
+        }">${round.target
+          .flat()
+          .map((_, index) => {
+            const colour =
+              round.palette.find((entry) => entry.id === value[index]) || round.palette[0];
+            return `<button type="button" class="pixel-cell paint-cell" data-action="cell:${index}" style="background:${
+              colour.color
+            }" aria-label="第 ${index + 1} 格">${e(colour.label)}<\/button>`;
+          })
+          .join('')}<\/div>
+        <p class="hint">当前用「${e(
+          (round.palette.find((entry) => entry.id === state.brush) || round.palette[0]).label,
+        )}」作画；目标：${e(round.targetHint || '按提示完成图案')}。<\/p>`;
+    } else if (round.mode === 'number') {
+      html += `<label class="number-input">你的答案：<input id="number-answer" data-field="number" type="number" min="${
+        round.min
+      }" max="${round.max}" value="${e(value)}" /><\/label>`;
+    }
+
+    html += `<div class="controls">${button('检查这关', 'check', null, 'primary')}${
+      state.solved[state.scene] && state.scene < lastScene
+        ? button('下一关 →', `scene:${state.scene + 1}`)
+        : ''
+    }<\/div><p class="feedback" role="status">${e(feedback)}<\/p>`;
+    return html;
+  }
+
+  function currentRow() {
+    const rows = C.lab.table || [];
+    if (!rows.length) return null;
+    return rows.reduce((best, row) =>
+      Math.abs(row.value - state.value) < Math.abs(best.value - state.value) ? row : best,
+    );
+  }
+
+  function renderRow(row) {
+    return `<div class="stats"><div class="stat"><strong>${e(row.value)}<\/strong><span>${e(
+      C.lab.param.label,
+    )}<\/span><\/div><div class="stat"><strong>${e(row.output)}<\/strong><span>当前结果<\/span><\/div><\/div>${
+      row.note ? `<p class="hint">${e(row.note)}<\/p>` : ''
+    }${row.visual ? renderVisual(row.visual) : ''}`;
+  }
+
+  function renderTable() {
+    return `<div class="table-wrap"><table><caption>由课件预设的教学模型计算；每一行对应一个设置。<\/caption><thead><tr><th>${e(
+      C.lab.param.label,
+    )}<\/th><th>结果<\/th><th>说明<\/th><\/tr><\/thead><tbody>${(C.lab.table || [])
+      .map(
+        (row) =>
+          `<tr${row === currentRow() ? ' class="row-hot"' : ''}><td>${e(row.value)}<\/td><td>${e(
+            row.output,
+          )}<\/td><td>${e(row.note || '')}<\/td><\/tr>`,
+      )
+      .join('')}<\/tbody><\/table><\/div>`;
+  }
+
+  function renderHistory() {
+    if (!state.history.length) {
+      return '<p class="hint">还没有比较记录。改变设置，点击“记录这次观察”；至少记录两次不同设置。<\/p>';
+    }
+    return `<div class="table-wrap"><table><thead><tr><th>观察<\/th><th>设置<\/th><th>结果<\/th><\/tr><\/thead><tbody>${state.history
+      .map(
+        (item, index) =>
+          `<tr><td>${index + 1}<\/td><td>${e(item.value)}<\/td><td>${e(item.output)}<\/td><\/tr>`,
+      )
+      .join('')}<\/tbody><\/table><\/div>`;
+  }
+
+  function renderSummary() {
+    const done = state.solved.filter(Boolean).length;
+    const eligible = isLab ? state.history.length >= 2 : state.solved.every(Boolean);
+    return `<div class="summary"><h3>${isLab ? '实验回顾' : '发现徽章'}<\/h3><p>${e(
+      C.discovery,
+    )}<\/p><ul class="checks">${
+      isLab
+        ? `<li>${state.history.length ? '✓' : '○'} 已记录 ${state.history.length} 次观察，至少需要 2 次<\/li>`
+        : state.solved
+            .map(
+              (ok, index) => `<li>${ok ? '✓' : '○'} 第 ${index + 1} 关${ok ? '已完成' : '还可以继续尝试'}<\/li>`,
+            )
+            .join('')
+    }<\/ul><div class="controls">${button(
+      isLab ? '确认完成实验' : '领取发现徽章',
+      'finish',
+      null,
+      'primary',
+    )}${
+      !eligible
+        ? '<span class="hint">完成前请先满足上面的条件。<\/span>'
+        : ''
+    }<\/div><p class="note">完成需要你明确点击。活动结果只属于本课件，不是平台正式题目成绩，也不代表学习效果已验证。<\/p><\/div>`;
+  }
+
+  function render() {
+    const focus = document.activeElement?.dataset?.action;
+    const activeRound = currentRound();
+    if (activeRound.mode === 'grid' && !activeRound.palette.some((entry) => entry.id === state.brush)) {
+      state.brush = activeRound.palette[0].id;
+    }
+    $('scene-title').textContent = C.scenes[state.scene].title;
+    $('task-copy').textContent =
+      state.scene === lastScene
+        ? isLab
+          ? '回顾自己的比较记录，再明确确认完成。'
+          : '回顾三关的发现，再领取徽章。'
+        : C.scenes[state.scene].summary;
+    $('progress').textContent = isLab
+      ? `${state.history.length} 次观察`
+      : `${state.solved.filter(Boolean).length} / ${rounds.length} 关`;
+    $('scenes').innerHTML = C.scenes
+      .map(
+        (scene, index) =>
+          `<button type="button" data-action="scene:${index}" aria-current="${
+            index === state.scene ? 'step' : 'false'
+          }">${index + 1}. ${e(scene.title)}<\/button>`,
+      )
+      .join('');
+    $('board').innerHTML = renderBoard();
+    document.querySelectorAll('[data-action]').forEach((element) => {
+      element.onclick = () => void action(element.dataset.action).catch(fail);
+    });
+    const slider = $('lab-slider');
+    if (slider) {
+      slider.oninput = () => {
+        const param = C.lab.param;
+        state.value =
+          Math.round(num(slider.valueAsNumber, param.min, param.max, param.default) / param.step) *
+          param.step;
+        $('lab-value').textContent = String(state.value);
+        $('lab-output').innerHTML = renderRow(currentRow());
+      };
+      slider.onchange = changed;
+    }
+    const numberInput = $('number-answer');
+    if (numberInput) {
+      numberInput.oninput = () => {
+        state.inputs[Math.min(state.scene, rounds.length - 1)] = numberInput.value;
+      };
+      numberInput.onchange = changed;
+    }
+    if (focus) document.querySelector(`[data-action="${focus}"]`)?.focus();
+    $('board').inert = finishing;
+    const finish = $('finish');
+    if (finish) finish.disabled = finishing || submitted;
+  }
+
+  async function finish() {
+    if (finishing || submitted) return;
+    const eligible = isLab ? state.history.length >= 2 : state.solved.every(Boolean);
+    if (!eligible) {
+      throw new Error(isLab ? '请先记录至少两次不同设置的观察。' : '请先完成三关，再领取徽章。');
+    }
+    finishing = true;
+    $('board').inert = true;
+    try {
+      await persist();
+      if (host) {
+        await host.complete(
+          isLab
+            ? { observations: state.history.length, content_key: C.key }
+            : { score: state.solved.filter(Boolean).length, maxScore: rounds.length, content_key: C.key },
+        );
+      }
+      submitted = true;
+      $('save-status').textContent = host
+        ? context.preview
+          ? '预览已结束：未写学生完成记录'
+          : '本次活动已完成'
+        : '本次独立体验已完成';
+      feedback = '本次探索已确认完成。';
+      render();
+    } finally {
+      finishing = false;
+      $('board').inert = false;
+      const finishButton = $('finish');
+      if (finishButton) finishButton.disabled = submitted;
+    }
+  }
+
+  function recordObservation() {
+    const row = currentRow();
+    if (!row) return;
+    if (state.history.some((item) => item.value === row.value)) {
+      feedback = '这组设置已经记录过。改变一个设置再比较。';
+      return;
+    }
+    state.history = [...state.history, { value: row.value, output: row.output }].slice(-12);
+    feedback = '观察已记录。改变一个设置，再比较计算结果。';
+  }
+
+  async function action(key) {
+    if (finishing) return;
+    const [kind, id, extra] = key.split(':');
+    const round = currentRound();
+    const value = currentInput();
+    feedback = '';
+    $('error').textContent = '';
+    if (kind === 'scene') return go(Number(id));
+    if (kind === 'finish') return finish();
+    if (kind === 'noop') return;
+    if (kind === 'choice') {
+      state.inputs[state.scene] = id;
+    } else if (kind === 'multi') {
+      state.inputs[state.scene] = value.includes(id)
+        ? value.filter((entry) => entry !== id)
+        : [...value, id];
+    } else if (kind === 'order') {
+      state.inputs[state.scene] = value.includes(id)
+        ? value.filter((entry) => entry !== id)
+        : [...value, id];
+    } else if (kind === 'match') {
+      state.inputs[state.scene] = { ...value, [id]: extra };
+    } else if (kind === 'paint') {
+      state.brush = id;
+    } else if (kind === 'cell') {
+      state.inputs[state.scene][Number(id)] = state.brush;
+    } else if (kind === 'record') {
+      recordObservation();
+    } else if (kind === 'check') {
+      if (!roundReady()) {
+        feedback = '先完成当前操作，再检查。';
+      } else if (isCorrect()) {
+        state.solved[state.scene] = true;
+        feedback = '这一关完成了！';
+      } else {
+        feedback = round.hint || '还没达到目标，看看提示再试一次。';
+      }
+    }
+    if (!isLab && !['scene', 'finish', 'noop', 'check'].includes(kind)) {
+      // Clear stale "wrong" feedback as soon as the student edits the answer.
+      feedback = '';
+    }
+    render();
+    changed();
+  }
+
+  $('retry').onclick = () => void persist().catch(() => {});
+  $('read').onclick = () => {
+    if (host) void host.narration.play(C.scenes[state.scene].id + '-read').catch(fail);
+    else $('save-status').textContent = '独立模式可阅读任务文字；平台内可朗读预设讲解。';
+  };
+  $('ask').onclick = () => {
+    if (host) void host.askTeacher().catch(fail);
+    else $('save-status').textContent = '独立模式没有 AI 连接；平台内可使用问老师入口。';
+  };
+  $('finish').onclick = () => void finish().catch(fail);
+  $('save-status').textContent = host
+    ? context.preview
+      ? '管理预览：操作不写学生记录'
+      : '已恢复该账号的活动进度'
+    : '独立模式：进度只保留在当前页面';
+  render();
+
+  if (host?.workspace) {
+    host.workspace.onSession((value) => {
+      const index = C.scenes.findIndex((scene) => scene.id === value.scene_id);
+      if (index >= 0 && index !== state.scene) {
+        state.scene = index;
+        feedback = '';
+        render();
+      }
+    });
+    try {
+      const receipt = await host.workspace.register(
+        ['scene', 'reset', 'complete'],
+        async (command) => {
+          if (command.command === 'scene') {
+            await go(C.scenes.findIndex((scene) => scene.id === command.scene_id));
+          } else if (command.command === 'complete') {
+            await finish();
+          } else if (command.command === 'reset') {
+            if (finishing) throw new Error('正在确认完成，请稍候。');
+            if (isLab) {
+              state.value = C.lab.param.default;
+              state.history = [];
+            } else {
+              state.inputs[Math.min(state.scene, rounds.length - 1)] = freshInput(state.scene);
+              if (state.scene < rounds.length) state.solved[state.scene] = false;
+            }
+            feedback = '当前环节已重置，其他环节保留。';
+            render();
+            await persist();
+          }
+        },
+      );
+      if (receipt.embedded === true) document.body.classList.add('embedded');
+    } catch (reason) {
+      fail(reason);
+    }
+  }
+})();
+</script></body></html>

@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-lower-color-mix",
+  "title": "颜色混合实验：一种颜色由几个数字组成",
+  "purpose": "EXPERIMENT",
+  "stage": "PRIMARY_LOWER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "改变红色份数，观察屏幕颜色怎样变化。",
+  "knowledge_points": [
+    "颜色",
+    "像素",
+    "数字表示"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "观察问题",
+      "summary": "改变红色份数，观察屏幕颜色怎样变化。"
+    },
+    {
+      "id": "step-2",
+      "title": "改变设置",
+      "summary": "改变一个输入，观察实际计算的结果；可以记录当前设置。"
+    },
+    {
+      "id": "step-3",
+      "title": "比较证据",
+      "summary": "保留其他条件，再改变一个设置；记录至少两次不同观察。"
+    },
+    {
+      "id": "step-4",
+      "title": "实验回顾",
+      "summary": "屏幕上的颜色可以由红、绿、蓝三个数值组合而成。改变一个数值，颜色就会变化；像素就是携带这些数值的小格子。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "改变红色份数，观察屏幕颜色怎样变化。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "改变一个输入，观察实际计算的结果；可以记录当前设置。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "保留其他条件，再改变一个设置；记录至少两次不同观察。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "屏幕上的颜色可以由红、绿、蓝三个数值组合而成。改变一个数值，颜色就会变化；像素就是携带这些数值的小格子。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

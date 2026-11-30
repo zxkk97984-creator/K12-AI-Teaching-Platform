@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { ExhibitContext, PointerInfo } from '../core/Exhibit';
+import type { ExhibitContext, ExhibitDemonstration, PointerInfo } from '../core/Exhibit';
 import { Exhibit } from '../core/Exhibit';
+import { CINEMA_VOICE } from '../content/cinemaVoice';
 import { ZoneBuilder } from '../core/ZoneBuilder';
 import type { MuseumApp } from '../app';
 import { ZONE_BY_ID, type ExhibitZone } from '../world/layout';
@@ -507,6 +508,39 @@ class ENIACExhibit extends Exhibit {
       m.emissiveIntensity = this.connectedCount >= 3 ? 0.6 : 0.05;
       m.emissive.setHex(this.connectedCount >= 3 ? 0xff5544 : 0x000000);
     }
+  }
+
+  async demonstrate(demo: ExhibitDemonstration): Promise<void> {
+    const { connections, selectedSocket, connectedCount, stepWired, stepRun, result, completed } = this;
+    const connected = this.sockets.map((socket) => socket.connected);
+    demo.restore(() => {
+      for (const wire of this.connections.values()) {
+        wire.removeFromParent();
+        wire.geometry.dispose();
+        (wire.material as THREE.Material).dispose();
+      }
+      this.sockets.forEach((socket, index) => { socket.connected = connected[index]; });
+      for (const wire of connections.values()) this.socketsPanel?.add(wire);
+      Object.assign(this, { connections, selectedSocket, connectedCount, stepWired, stepRun, result, completed, running: false });
+      this.setNixie(result);
+      this.setupRunButtonState();
+      this.drawDisplay();
+      this.updateUI();
+    });
+    for (const wire of connections.values()) wire.removeFromParent();
+    this.connections = new Map();
+    this.resetWiring();
+    for (const [pair, narration] of Object.entries(CINEMA_VOICE.eniacWiring)) {
+      const source = this.sockets.find((socket) => socket.x < 0 && socket.pair === pair);
+      const target = this.sockets.find((socket) => socket.x > 0 && socket.pair === pair);
+      if (!source || !target) throw new Error(`讲解缺少 ENIAC 插孔组：${pair}`);
+      this.makeConnection(source, target);
+      await demo.narrate(narration);
+    }
+    this.startRun();
+    await demo.narrate(CINEMA_VOICE.eniacRun, 4.0);
+    await demo.waitUntil(() => !this.running);
+    await demo.narrate(CINEMA_VOICE.eniacResult);
   }
 
   private resetWiring(): void {

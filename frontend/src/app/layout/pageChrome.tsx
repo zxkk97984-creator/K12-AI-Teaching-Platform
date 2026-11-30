@@ -48,7 +48,7 @@ export function routeChrome(path: string, search: string, stage?: Stage | null):
   if (path === "/admin/ai") return { title: "AI 教师与能力", layout: "catalog" };
   if (path === "/admin/resources/interactive") return { title: "互动内容", layout: "catalog" };
   if (path === "/admin/resources") return { title: "资源管理", layout: "catalog" };
-  if (path === "/admin/authoring") return { title: "教学包历史", layout: "catalog" };
+  if (path === "/admin/authoring") return { title: "教学包", layout: "catalog" };
   if (path === "/picturebooks") return { title: "绘本书库", layout: "catalog" };
   if (path.startsWith("/learn/")) return { title: "学习建议", layout: "catalog" };
   if (path.startsWith("/books/") || path.startsWith("/picturebooks/")) return { title: "阅读", layout: "detail" };

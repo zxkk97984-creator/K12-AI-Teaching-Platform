@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-senior-next-token",
+  "title": "接龙预测：下一个词是什么",
+  "purpose": "GAME",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "根据上下文，从候选词中选出最常见的接法。",
+  "knowledge_points": [
+    "下一词预测",
+    "概率",
+    "大模型"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "语言模型学的是统计常见搭配；“好”在这个上下文里更常见。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "常见搭配是“人工智能是一门技术/学科”。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "“机器学习”是高频搭配；其他搭配也可能出现，但概率更低。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "大模型每一步都在预测下一个词。它学的是统计常见搭配，不是查事实数据库；所以接得顺不等于说得对。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "语言模型学的是统计常见搭配；“好”在这个上下文里更常见。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "常见搭配是“人工智能是一门技术/学科”。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "“机器学习”是高频搭配；其他搭配也可能出现，但概率更低。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "大模型每一步都在预测下一个词。它学的是统计常见搭配，不是查事实数据库；所以接得顺不等于说得对。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

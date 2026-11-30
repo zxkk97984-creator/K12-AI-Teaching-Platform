@@ -1,0 +1,94 @@
+/* Shared back affordance: compact outlined pill on desktop, icon on phones. */
+.k12-back-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: fit-content;
+  min-height: 30px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--visual-line, var(--sl-border-color, #e6e0d5));
+  border-radius: 999px;
+  background: var(--visual-surface, #fff);
+  color: var(--sl-text-muted, #5c6062);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px #17202f08;
+}
+
+.k12-back-link:hover {
+  border-color: var(--visual-accent-line, var(--sl-primary-soft, #d7b366));
+  background: var(--visual-soft, #f7f4ed);
+  color: var(--sl-text, #202124);
+}
+
+.k12-back-link:focus-visible {
+  outline: 3px solid var(--sl-focus, var(--sl-primary-ink, #25272a));
+  outline-offset: 2px;
+}
+
+.k12-back-link-icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+button.k12-back-link {
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Feature CSS often owns a page-level `.xxx-back` class. Keep the shared
+   affordance authoritative inside the authenticated shell. */
+body .app-shell:not(.prototype-app) .app-main .k12-back-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: fit-content;
+  min-height: 30px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--visual-line, var(--sl-border-color, #e6e0d5));
+  border-radius: 999px;
+  background: var(--visual-surface, #fff);
+  color: var(--sl-text-muted, #5c6062);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px #17202f08;
+}
+
+body .app-shell:not(.prototype-app) .app-main .k12-back-link:hover {
+  border-color: var(--visual-accent-line, var(--sl-primary-soft, #d7b366));
+  background: var(--visual-soft, #f7f4ed);
+  color: var(--sl-text, #202124);
+}
+
+body .app-shell:not(.prototype-app) .app-main button.k12-back-link {
+  appearance: none;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .k12-back-link,
+  body .app-shell:not(.prototype-app) .app-main .k12-back-link {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .k12-back-link-label {
+    display: none;
+  }
+}

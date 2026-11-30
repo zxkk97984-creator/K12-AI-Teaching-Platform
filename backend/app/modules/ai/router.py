@@ -2,6 +2,7 @@ import json
 import os
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -23,6 +24,45 @@ from app.modules.identity.dependencies import csrf_dependency, require_admin
 router = APIRouter(
     prefix="/admin/ai", tags=["ai-administration"], dependencies=[Depends(require_admin)]
 )
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
+DSH_ROOT = PROJECT_ROOT / "platform/dsh"
+
+
+def _registered_local_asset(agent: dict) -> dict:
+    try:
+        manifest = json.loads((DSH_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "无法读取本地 DSH 资产登记") from exc
+    asset = manifest["agents"].get(agent.get("agent_key"))
+    role = "tutor" if agent["role"] == "teacher" else agent["role"]
+    if (
+        not asset
+        or asset["role"] != role
+        or agent.get("asset_revision") != manifest["asset_revision"]
+    ):
+        raise HTTPException(422, "本地助手角色或资产修订与当前 DSH 登记不一致")
+    return asset
+
+
+def _local_prompt(asset: dict) -> str:
+    spec = asset["prompt"]
+    files = [
+        *spec["shared"],
+        spec["role"],
+        *spec["stages"].values(),
+        *spec["operations"].values(),
+    ]
+    prompt_root = (DSH_ROOT / "prompts").resolve()
+    parts = []
+    try:
+        for filename in dict.fromkeys(filter(None, files)):
+            path = (PROJECT_ROOT / filename).resolve()
+            if not path.is_relative_to(prompt_root):
+                raise ValueError("prompt path is outside the DSH bundle")
+            parts.append(path.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "无法读取本地 DSH 提示词资产") from exc
+    return "\n\n---\n\n".join(parts)
 
 
 @router.get("/configuration", response_model=RegistryView)
@@ -148,13 +188,16 @@ async def prompt_template(
     agent_id: str, request: Request, db: AsyncSession = Depends(get_session)
 ) -> dict:
     """Explicit local assets only; no user-supplied path or remote fetch."""
-    from pathlib import Path
-
     config = await registry(db, request.app.state.settings)
     agent = next((a for a in config["data"]["agents"] if a["id"] == agent_id), None)
     if agent is None:
         raise HTTPException(404, "助手不存在")
-    root = Path(__file__).resolve().parents[4] / "platform/knodo"
+    if agent.get("provider") == "LOCAL":
+        return {
+            "prompt": _local_prompt(_registered_local_asset(agent)),
+            "notice": "这里显示该资产修订中登记的本地 DSH 提示词。运行时会按学段和任务选用。",
+        }
+    root = PROJECT_ROOT / "platform/knodo"
     if agent["role"] == "memory":
         path = root / "memory/v1/system-prompt.md"
     elif agent["role"] == "designer":
@@ -164,7 +207,7 @@ async def prompt_template(
     else:
         path = root / "tutor/v1/system-prompt.md"
     return {
-        "prompt": path.read_text(),
+        "prompt": path.read_text(encoding="utf-8"),
         "notice": ("这是本地配置模板，请粘贴到 Knodo 对应助手的系统提示词。它不表示远端当前内容。"),
     }
 
@@ -173,8 +216,6 @@ async def prompt_template(
 async def probe_agent(
     agent_id: str, request: Request, db: AsyncSession = Depends(get_session)
 ) -> dict:
-    from pathlib import Path
-
     from app.integrations.knodo.wire import KnodoTarget
     from app.modules.ai.extraction import ExtractionFailure, extract
     from app.modules.memory.contracts import ExtractionRequest, SourceMessage
@@ -185,14 +226,13 @@ async def probe_agent(
         raise HTTPException(422, "请先保存助手配置后再测试")
     settings = request.app.state.settings
     provider = agent.get("provider") or "KNODO"
+    local_asset = None
     if provider == "LOCAL":
         if not agent.get("agent_key") or not agent.get("asset_revision"):
             raise HTTPException(422, "本地助手需要角色键与资产修订")
         if settings.gateway_mode != "local":
             return {"status": "NOT_VERIFIED", "reason": "当前不是本地模式；模拟调用不算远端验证"}
-        if agent["role"] == "memory":
-            return {"status": "NOT_VERIFIED", "reason": "本地记忆角色尚未开放验证"}
-        memory = {"both_explicitly_disabled": False}
+        local_asset = _registered_local_asset(agent)
     else:
         if not agent.get("bot_id") or not agent.get("workspace_id"):
             raise HTTPException(422, "请先填写并保存 Bot ID 和工作空间 ID")
@@ -202,6 +242,7 @@ async def probe_agent(
         if agent["role"] != "designer" and not memory.get("both_explicitly_disabled"):
             raise HTTPException(422, "请先将工作空间的两套远端记忆都明确禁用")
     signature = target_signature(agent)
+    mode_label = "local" if provider == "LOCAL" else "knodo"
     await db.commit()  # Never keep a database transaction open during inference.
     reason = None
     passed = False
@@ -227,23 +268,26 @@ async def probe_agent(
         except ExtractionFailure as exc:
             reason = exc.reason
     else:
-        root = Path(__file__).resolve().parents[4] / "contracts/examples"
+        root = PROJECT_ROOT / "contracts/examples"
         filename = (
             "teaching-request.json" if agent["role"] == "teacher" else "designer-request.json"
         )
-        payload = json.loads((root / filename).read_text())
+        payload = json.loads((root / filename).read_text(encoding="utf-8"))
         payload["request_id"] = probe_id
         if agent["role"] == "teacher":
+            stage = (
+                local_asset["stages"][0]
+                if local_asset
+                else {"junior": "JUNIOR", "senior": "SENIOR"}.get(agent_id, "PRIMARY_LOWER")
+            )
             payload["learner"].update(
                 {
-                    "stage": {"junior": "JUNIOR", "senior": "SENIOR"}.get(
-                        agent_id, "PRIMARY_LOWER"
-                    ),
-                    "grade": {"junior": 8, "senior": 11}.get(agent_id, 2),
+                    "stage": stage,
+                    "grade": {"PRIMARY_UPPER": 5, "JUNIOR": 8, "SENIOR": 11}.get(stage, 2),
                 }
             )
         operation = "TEACH_TURN" if agent["role"] == "teacher" else "QUIZ_DRAFT"
-        if (agent.get("provider") or "KNODO") == "LOCAL":
+        if provider == "LOCAL":
             from app.integrations.knodo.types import TargetSpec
 
             target = TargetSpec(
@@ -253,10 +297,8 @@ async def probe_agent(
                 configuration_revision=config["revision"],
                 signature=signature,
             )
-            mode_label = "local"
         else:
             target = KnodoTarget(bot_id=agent["bot_id"], workspace_id=agent["workspace_id"])
-            mode_label = "knodo"
         outcome = await request.app.state.gateway.invoke(operation, payload, target=target)
         passed = outcome.status.value == "OK" and outcome.output is not None
         reason = outcome.error.reason_code if outcome.error else None

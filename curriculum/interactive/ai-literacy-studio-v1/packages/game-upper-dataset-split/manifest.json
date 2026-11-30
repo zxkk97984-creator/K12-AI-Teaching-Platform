@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-upper-dataset-split",
+  "title": "数据集分拣：训练、测试还是泄漏",
+  "purpose": "GAME",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "判断每组样例应该放在哪里，识别同源泄漏。",
+  "knowledge_points": [
+    "训练集",
+    "测试集",
+    "数据泄漏"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "重复样本和时间倒置都会让测试集提前泄露答案。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "同一用户的记录高度相关，分到两边容易泄漏。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "时间序列要按时间切分，不能把未来混进训练。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "训练集用来学，测试集用来考，测试集不能参与训练。重复样本、同源记录和时间倒置都会造成泄漏，让成绩虚高。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "重复样本和时间倒置都会让测试集提前泄露答案。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "同一用户的记录高度相关，分到两边容易泄漏。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "时间序列要按时间切分，不能把未来混进训练。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "训练集用来学，测试集用来考，测试集不能参与训练。重复样本、同源记录和时间倒置都会造成泄漏，让成绩虚高。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

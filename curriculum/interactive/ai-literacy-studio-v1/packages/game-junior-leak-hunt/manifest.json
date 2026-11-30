@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-junior-leak-hunt",
+  "title": "数据泄漏狙击：哪一组划分有问题",
+  "purpose": "GAME",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "从三种划分方案中找出会泄漏的那一个。",
+  "knowledge_points": [
+    "数据划分",
+    "数据泄漏",
+    "评估"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "同一用户的记录高度相关，分到两边等于让模型提前见过测试样本。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "随机打乱会把未来信息混进训练，造成时间泄漏。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "重复样本让模型在测试时再次遇到“见过的题”。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "同源样本、重复样本和时间倒置都会造成数据泄漏。划分时要按用户、来源或时间分组，测试集不能以任何方式参与训练。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "同一用户的记录高度相关，分到两边等于让模型提前见过测试样本。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "随机打乱会把未来信息混进训练，造成时间泄漏。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "重复样本让模型在测试时再次遇到“见过的题”。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "同源样本、重复样本和时间倒置都会造成数据泄漏。划分时要按用户、来源或时间分组，测试集不能以任何方式参与训练。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

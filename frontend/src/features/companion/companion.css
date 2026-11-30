@@ -205,3 +205,12 @@ body .companion-dock .companion-minimize:not(:disabled):is(:hover,:focus-visible
 .companion-panel[data-student-visual] .companion-panel-header { border-bottom:1px solid var(--student-line); }
 .companion-panel[data-student-visual] .companion-panel-header strong { font-weight:650; }
 .companion-panel[data-student-visual] .companion-panel-tools button:focus-visible { outline:2px solid var(--student-action); outline-offset:2px; }
+
+body .app-shell .companion-dock[data-auto-compact="true"] {
+  position: fixed;
+  top: var(--interactive-pet-top) !important;
+  left: var(--interactive-pet-left) !important;
+  right: auto;
+  bottom: auto !important;
+  width: 64px;
+}

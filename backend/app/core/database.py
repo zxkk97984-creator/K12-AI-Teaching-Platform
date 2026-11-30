@@ -25,7 +25,7 @@ def get_engine(database_url: str, app_env: str) -> AsyncEngine:
         kwargs.update({"pool_size": 2, "max_overflow": 0})
     return create_async_engine(
         database_url,
-        connect_args={"timeout": 2},
+        connect_args={"timeout": 10 if app_env == "test" else 2},
         **kwargs,
     )
 

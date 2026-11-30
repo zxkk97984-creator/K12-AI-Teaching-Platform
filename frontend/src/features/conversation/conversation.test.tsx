@@ -283,7 +283,8 @@ describe("ConversationPage", () => {
     await waitFor(() =>
       expect(vi.mocked(api.getSession).mock.calls.length).toBeGreaterThanOrEqual(2),
     );
-    await waitFor(() => expect(screen.getByTestId("run-status").textContent).toContain("已完成"));
+    await waitFor(() => expect(screen.queryByTestId("run-status")).toBeNull());
+    expect(screen.getByTestId("assistant-card")).toBeTruthy();
     expect(screen.queryByTestId("cancel-run")).toBeNull();
   });
 

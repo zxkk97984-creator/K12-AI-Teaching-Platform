@@ -377,3 +377,16 @@ def validate_trusted_manifest(task_id: str, *, expected_count: int, expected_sha
     actual = trusted_cases_sha256(task_id)
     if len(cases) != expected_count or actual != expected_sha256:
         raise ValueError(f"trusted case manifest mismatch for {task_id}")
+
+# Project-authored AI literacy tasks. The oracles and cases live in a separate
+# module so this registry stays readable; expected outputs are still computed
+# here at grading time, never supplied by the student process.
+from app.modules.codelab.project_tasks import CASES as _PROJECT_CASES  # noqa: E402
+from app.modules.codelab.project_tasks import ORACLES as _PROJECT_ORACLES  # noqa: E402
+
+_ORACLES.update(_PROJECT_ORACLES)
+for _project_task_id, _project_cases in _PROJECT_CASES.items():
+    _CASES[_project_task_id] = tuple(
+        TrustedCase(case_id, group_id, input_value)
+        for case_id, group_id, input_value in _project_cases
+    )

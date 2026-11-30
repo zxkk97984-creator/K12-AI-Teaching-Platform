@@ -5,6 +5,7 @@ import { ContentLayout } from "../../features/content/ContentLayout";
 import { useReader } from "../../features/content/useReader";
 import { getCourse } from "../../features/content/api";
 import type { CourseSummaryDTO } from "../../features/content/types";
+import { BackLink } from "../../shared/ui/BackLink";
 import { ErrorState, LoadingState } from "../../shared/ui/state";
 import { useLearningPageContext } from "../../features/companion/useLearningPageContext";
 import { openCompanion } from "../../features/companion/openCompanion";
@@ -89,7 +90,7 @@ export function ChapterReaderPage() {
       chapter_revision:state.chapter.revision, suggestedQuestion:requested === "practice" ? "请根据本章生成练习" : undefined });
   }, [state.kind, chapterId]);
   if (state.kind === "loading") return <ContentLayout title="章节"><LoadingState label="正在读取章节…" /></ContentLayout>;
-  if (state.kind === "error") return <ContentLayout title="章节" toolbar={<a className="content-link" href={libraryReturn()}>返回资料库</a>}>
+  if (state.kind === "error") return <ContentLayout title="章节" toolbar={<BackLink className="content-link" href={libraryReturn()} label="返回资料库" />}>
     <ErrorState title={state.status === 404 ? "章节不可用" : "暂时无法打开章节"} message={state.status === 404 ? scope ? "这个章节不存在、未发布或已撤回。" : "这个章节未发布、已撤回，或不属于你的学段。" : state.message} requestId={state.requestId} />
   </ContentLayout>;
 

@@ -1,9 +1,4 @@
-"""The four fixed agent operations (T03 semantic contract).
-
-Tutor executes TEACH_TURN / CODE_FEEDBACK; Designer executes QUIZ_DRAFT /
-LESSON_PACKAGE_DRAFT. Any other value is fail-closed: the gateway rejects it
-instead of guessing an operation or falling back to another provider.
-"""
+"""The fixed agent operations supported by the K12 gateway."""
 
 from __future__ import annotations
 
@@ -11,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Literal
 
-Role = Literal["tutor", "designer"]
+Role = Literal["tutor", "designer", "memory"]
 
 
 class Operation(StrEnum):
@@ -19,10 +14,11 @@ class Operation(StrEnum):
     CODE_FEEDBACK = "CODE_FEEDBACK"
     QUIZ_DRAFT = "QUIZ_DRAFT"
     LESSON_PACKAGE_DRAFT = "LESSON_PACKAGE_DRAFT"
+    MEMORY_EXTRACT = "MEMORY_EXTRACT"
 
 
 class UnknownOperation(ValueError):
-    """Raised when a caller asks for an operation outside the fixed four."""
+    """Raised when a caller asks for an unknown operation."""
 
 
 @dataclass(frozen=True)
@@ -46,6 +42,9 @@ OPERATION_SPECS: dict[Operation, OperationSpec] = {
     Operation.LESSON_PACKAGE_DRAFT: OperationSpec(
         Operation.LESSON_PACKAGE_DRAFT, "designer", "designer-request", "lesson-package-draft"
     ),
+    Operation.MEMORY_EXTRACT: OperationSpec(
+        Operation.MEMORY_EXTRACT, "memory", "memory-extract-request", "memory-extract-response"
+    ),
 }
 
 TUTOR_OPERATIONS = frozenset(op for op, spec in OPERATION_SPECS.items() if spec.role == "tutor")
@@ -60,7 +59,7 @@ def parse_operation(value: object) -> Operation:
     if isinstance(value, Operation):
         return value
     if not isinstance(value, str):
-        raise UnknownOperation("operation must be one of the four fixed ids")
+        raise UnknownOperation("operation must be one of the supported ids")
     try:
         return Operation(value)
     except ValueError as exc:

@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-junior-learning-match",
+  "title": "学习方式匹配：监督、无监督还是强化",
+  "purpose": "GAME",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "把三个任务放进正确的学习方式。",
+  "knowledge_points": [
+    "监督学习",
+    "无监督学习",
+    "强化学习"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "有标签是监督，无标签找结构是无监督，试错奖励是强化。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "房价有标签，聚类没有标签，游戏靠奖励。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "异常检测若没有标签，通常先从无监督找结构开始。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "有带标签的样例，优先考虑监督学习；只有数据、没有标签，可以考虑无监督学习；需要在环境中连续决策、能定义奖励，才适合强化学习。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "有标签是监督，无标签找结构是无监督，试错奖励是强化。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "房价有标签，聚类没有标签，游戏靠奖励。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "异常检测若没有标签，通常先从无监督找结构开始。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "有带标签的样例，优先考虑监督学习；只有数据、没有标签，可以考虑无监督学习；需要在环境中连续决策、能定义奖励，才适合强化学习。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

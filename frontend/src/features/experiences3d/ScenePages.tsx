@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { PageHeading } from "../../app/layout/pageChrome";
+import { BackLink } from "../../shared/ui/BackLink";
 import { useAccount } from "../identity/AccountContext";
 import type { Stage } from "../identity/types";
 import { SCENE_CATALOG_PATH, scenes, type Scene } from "./catalog";
@@ -55,12 +56,12 @@ export function ScenePlayerPage() {
 function ReturnToScenes() {
   const { state } = useLocation();
   const navigate = useNavigate();
-  return <Link to={SCENE_CATALOG_PATH} replace onClick={(event) => {
+  return <BackLink to={SCENE_CATALOG_PATH} label="返回 3D 体验" onClick={(event) => {
     if (state?.fromSceneCatalog && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       void navigate(-1);
     }
-  }}>返回 3D 体验</Link>;
+  }} />;
 }
 
 function SceneFrame({ scene, audience, accountId, onRetry }: {

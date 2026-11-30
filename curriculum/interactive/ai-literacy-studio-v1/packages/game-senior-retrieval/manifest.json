@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-senior-retrieval",
+  "title": "检索排序：哪段资料最相关",
+  "purpose": "GAME",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "把三个资料片段按与问题的相关度排序。",
+  "knowledge_points": [
+    "检索",
+    "RAG",
+    "排序"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "问题问的是周末开放时间，开放时间片段最直接。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "申请流程最直接，收费次之，熄灯时间无关。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "菜单直接回答问题，营业时间相关，充值点无关。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "检索先找与问题最相关的片段，再交给模型生成。排序看的是“能不能回答问题”，不是片段长短或看起来是否专业。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "问题问的是周末开放时间，开放时间片段最直接。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "申请流程最直接，收费次之，熄灯时间无关。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "菜单直接回答问题，营业时间相关，充值点无关。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "检索先找与问题最相关的片段，再交给模型生成。排序看的是“能不能回答问题”，不是片段长短或看起来是否专业。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

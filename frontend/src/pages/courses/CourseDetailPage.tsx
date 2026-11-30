@@ -4,6 +4,7 @@ import { ContentLayout } from "../../features/content/ContentLayout";
 import { getCourse } from "../../features/content/api";
 import type { CourseSummaryDTO } from "../../features/content/types";
 import { ApiError } from "../../features/identity/api";
+import { BackLink } from "../../shared/ui/BackLink";
 import { ErrorState, LoadingState, StatePanel } from "../../shared/ui/state";
 import { InteractiveLearningLinks } from "../../features/interactive/InteractiveLearningLinks";
 import "../../features/content/reading.css";
@@ -64,9 +65,7 @@ export function CourseDetailPage() {
       title={state.kind === "ready" ? state.course.title : "课程详情"}
       subtitle={state.kind === "ready" ? state.course.description : undefined}
       toolbar={
-        <a className="content-link" href={libraryReturn()}>
-          ← 返回教学资料
-        </a>
+        <BackLink className="content-link" href={libraryReturn()} label="返回教学资料" />
       }
     >
       {state.kind === "loading" ? <LoadingState label="正在读取课程…" /> : null}

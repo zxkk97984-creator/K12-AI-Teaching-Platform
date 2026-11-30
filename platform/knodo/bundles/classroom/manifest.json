@@ -9,7 +9,7 @@
       "source_id": "chapter:ai-learning-foundations/ch-junior",
       "revision": 1,
       "stage": "JUNIOR",
-      "sha256": "b48cf0e4cd892136c58412c58fe44250ddf55618d660ccdc7a3fd793563bacad",
+      "sha256": "b4b1d6b8e6a633dd3bdd621218dec4e732434060b121b9b21a01857d0158c8a9",
       "path": "platform/knodo/bundles/classroom/content/ai-learning-foundations/ch-junior-r1.json",
       "is_test_fixture": true
     },
@@ -17,7 +17,7 @@
       "source_id": "chapter:ai-learning-foundations/ch-primary-lower",
       "revision": 1,
       "stage": "PRIMARY_LOWER",
-      "sha256": "48c865e160ea3f13b05f277804ab580e5d3a39ecc9681319051b81b24633a94d",
+      "sha256": "cadf3d39da455116d28e0817879d9ed3eeb5c4b41788cc190735ea7f49c01806",
       "path": "platform/knodo/bundles/classroom/content/ai-learning-foundations/ch-primary-lower-r1.json",
       "is_test_fixture": true
     },
@@ -25,7 +25,7 @@
       "source_id": "chapter:ai-learning-foundations/ch-primary-upper",
       "revision": 1,
       "stage": "PRIMARY_UPPER",
-      "sha256": "2e0c3744d3a8760cf816abb3e8e4c69205c0832a06b0bcc179f811d807054431",
+      "sha256": "f6a0ef438afcbef2e26104e24e5482c4a3a0f73f85f9baa7406ee770d43ec290",
       "path": "platform/knodo/bundles/classroom/content/ai-learning-foundations/ch-primary-upper-r1.json",
       "is_test_fixture": true
     },
@@ -33,7 +33,7 @@
       "source_id": "chapter:ai-learning-foundations/ch-senior",
       "revision": 1,
       "stage": "SENIOR",
-      "sha256": "64497902bc1d9fc24d5624a35ef91c03f9073b8b9ac3f8c5e82b69a4dd091396",
+      "sha256": "72e53a8631f791c73ab0489aceeaccf9dfc82a6acde1d2675ef26f0ade92f213",
       "path": "platform/knodo/bundles/classroom/content/ai-learning-foundations/ch-senior-r1.json",
       "is_test_fixture": true
     },
@@ -41,7 +41,7 @@
       "source_id": "chapter:t06-fixture-course/ch01",
       "revision": 1,
       "stage": "PRIMARY_LOWER",
-      "sha256": "6d113923d1bbc7d45d7052593e6b3dcefa81213e7ff292224d8942ec649d8f20",
+      "sha256": "fe341d02ed94cd55c3e4279574995ce81000de4e8703cc0a2fbdc5d766507fce",
       "path": "platform/knodo/bundles/classroom/content/t06-fixture-course/ch01-r1.json",
       "is_test_fixture": true
     },
@@ -49,7 +49,7 @@
       "source_id": "chapter:t06-fixture-course/ch02",
       "revision": 1,
       "stage": "JUNIOR",
-      "sha256": "ea0434a7c21c5796899602c696e95244ca56e37da8c0a99c26827fd4c9287c6f",
+      "sha256": "e748d3de54f0b1752badc03b71f0cba38cd769769f19f812aff5570023520ec2",
       "path": "platform/knodo/bundles/classroom/content/t06-fixture-course/ch02-r1.json",
       "is_test_fixture": true
     }

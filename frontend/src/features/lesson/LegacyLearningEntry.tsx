@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { getSession } from "../conversation/api";
+import { BackLink } from "../../shared/ui/BackLink";
 
 /** Resolve old bookmarks without creating a lesson, a run or a quiz. */
 export function LegacyLearningEntry() {
@@ -22,5 +23,5 @@ export function LegacyLearningEntry() {
   if (chapter) return <Navigate to={`/chapters/${encodeURIComponent(chapter)}?assistant=${mode}`} replace />;
   if (target) return <Navigate to={target} replace />;
   if (!session) return <Navigate to="/conversations" replace />;
-  return <main><p role={error ? "alert" : "status"}>{error || "正在打开学习内容…"}</p>{error && <a href="/resources">返回资料库</a>}</main>;
+  return <main><p role={error ? "alert" : "status"}>{error || "正在打开学习内容…"}</p>{error && <BackLink href="/resources" label="返回资料库" />}</main>;
 }

@@ -1,0 +1,364 @@
+{
+  "items": [
+    {
+      "folder": "packages/lesson-lower-ai-around",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lesson-lower-senses",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lesson-lower-samples",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lesson-lower-mistakes",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lesson-lower-privacy",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lesson-upper-three-treasures",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lesson-upper-encoding",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lesson-upper-train-test",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lesson-upper-classify-regress",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lesson-upper-generation",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lesson-junior-learning-types",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lesson-junior-data-split",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lesson-junior-neural",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lesson-junior-convolution",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lesson-junior-industry",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lesson-senior-next-token",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lesson-senior-attention",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lesson-senior-rag",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lesson-senior-agent",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lesson-senior-safety",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/game-lower-ai-or-program",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/game-lower-pixel-picture",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/game-lower-label-fix",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/game-lower-privacy-gate",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/game-lower-sound-sample",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/game-upper-data-sort",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/game-upper-encode",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/game-upper-dataset-split",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/game-upper-task-match",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/game-upper-source-check",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/game-junior-learning-match",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/game-junior-leak-hunt",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/game-junior-neural-wire",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/game-junior-convolution",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/game-junior-industry-match",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/game-senior-next-token",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/game-senior-retrieval",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/game-senior-prompt",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/game-senior-tool-choice",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/game-senior-red-team",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-lower-color-mix",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-lower-pixel-size",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-lower-sound-sample",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-lower-sample-count",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-lower-label-error",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-upper-resolution",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-upper-sampling",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-upper-data-ratio",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-upper-threshold",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-upper-generation",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-junior-split",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-junior-learning-rate",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-junior-convolution",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-junior-imbalance",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-junior-bias",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-senior-temperature",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-01-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-senior-similarity",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-senior-chunk",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-senior-agent",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-senior-injection",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-04-senior",
+      "stage": "SENIOR"
+    }
+  ]
+}

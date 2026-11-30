@@ -1,3 +1,4 @@
+import { BackLink } from "../../shared/ui/BackLink";
 import { ReadableTitle } from "../../shared/ui/ReadableTitle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -27,6 +28,7 @@ import { DIFFICULTY_LABEL, quizChapterRevision } from "../../features/quiz/types
 import { PracticeResult } from "./PracticeResult";
 import { practiceReturn, quizTitle } from "./navigation";
 import "./practice.css";
+import "./practice-detail.css";
 
 /**
  * Practice page (T17).
@@ -471,10 +473,12 @@ export function PracticePage({ pathname, search }: PracticeRoute = {}) {
     }
   };
 
+  const backLabel = returnTo === "/workbench" ? "返回学习首页" : returnTo === "/study" ? "返回学习中心" : returnTo?.startsWith("/history") ? "返回历史记录" : returnTo?.startsWith("/practice") ? "返回找练习" : "返回学习内容";
+
   return (
     <main className={`practice-page practice-detail${showResult && finished ? " is-result-view" : ""}`} data-testid="practice-page">
       <header className="practice-detail-header" data-pet-avoid>
-        <a className="practice-back" href={backHref}>← {returnTo === "/workbench" ? "返回学习首页" : returnTo === "/study" ? "返回学习中心" : returnTo?.startsWith("/history") ? "返回历史记录" : returnTo?.startsWith("/practice") ? "返回找练习" : "返回学习内容"}</a>
+        <BackLink className="practice-back" href={backHref} label={backLabel} />
         <div className="practice-detail-title"><h1 aria-label={session ? quizTitle(session) : chapter?.title ?? "准备练习"}><ReadableTitle text={session ? quizTitle(session) : chapter?.title ?? "准备练习"} /></h1><span className="practice-view-label">{!session ? phase === "creating" ? "正在准备" : "准备练习" : showResult && finished ? "练习结果" : finished ? "本次作答已完成" : "作答中"}</span></div>
         {session ? <button type="button" className="secondary" aria-pressed={Boolean(session.is_favorite)} disabled={favoritePending === session.id} onClick={() => void toggleFavorite(session.id, Boolean(session.is_favorite))}>{session.is_favorite ? "已收藏 · 取消" : "收藏这次记录"}</button> : null}
       </header>
@@ -483,17 +487,41 @@ export function PracticePage({ pathname, search }: PracticeRoute = {}) {
       {(phase === "idle" || phase === "error" && chapter && !quizIdFromPath && !generationJobId) ? <section className="practice-starter" data-testid="practice-starter"><h2>{chapterId ? "开始这一章的练习" : "选择内容开始练习"}</h2><p>打开已有题目，或请 AI 根据本章内容生成一组新题。</p><div className="practice-actions">{chapterId ? <><button type="button" data-testid="start-quiz" onClick={() => void beginCreate()}>开始练习</button><button type="button" className="secondary" data-testid="generate-quiz" onClick={() => void generateNewQuiz()}>AI 生成一组</button></> : <a href="/practice">去找练习 →</a>}</div></section> : null}
       {phase === "creating" ? <p role="status" data-testid="quiz-pending">正在准备题目…</p> : null}
       {session ? <section className="practice-session" data-testid="practice-session" data-quiz-id={session.id} data-quiz-status={session.status}>
-        <div className="practice-meta"><p className="practice-source" data-testid="quiz-source">{session.source_kind === "AI_DRAFT" ? <span data-testid="quiz-notice">AI 生成草稿，未人工审校，仅供个人练习。</span> : session.source_label}</p><span>{DIFFICULTY_LABEL[session.difficulty] ?? session.difficulty}</span></div>
-        {showResult && finished ? <PracticeResult session={session} result={result} review={review} error={resultError} selectedPosition={initial.has("q") ? index : null} continueHref={continueHref} repeating={repeating} onRepeat={() => void startNewSet()} onAsk={questionId => askTeacher(questionId, true)} /> : <>
-          <div className="practice-question-status"><div className="practice-progress-strip"><p className="practice-progress" data-testid="quiz-progress"><span>{finished ? "✓ 本次作答已完成" : "作答进度"}</span><strong>已作答 {session.progress.answered}/{session.progress.total} 题</strong>{finished ? ` · 答对 ${session.progress.correct} 题` : ""}</p><progress value={session.progress.answered} max={Math.max(session.progress.total, 1)} aria-label="本组作答进度" /></div>
-          {session.questions.length > 1 ? <nav className="practice-steps" aria-label="题目导航">{session.questions.map((question, position) => <button key={question.id} type="button" className={position === index ? "practice-step practice-step--current" : "practice-step"} data-testid={`goto-question-${position}`} aria-current={position === index ? "step" : undefined} onClick={() => goTo(position)}><span>第 {position + 1} 题</span><small>{question.feedback ? question.feedback.is_correct ? "✓" : "✗" : "· 未答"}</small></button>)}</nav> : null}</div>
-          {current ? current.type === "CODE" ? <CodeQuestionCard question={current} quizId={session.id} value={typeof drafts[current.id] === "string" ? String(drafts[current.id]) : String(current.code_snapshot?.starter_code ?? "")} onChange={code => changeAnswer(current.id, code)} onSubmitted={onCodeSubmitted} disabled={finished} /> : <>
-            {gameMode && !finished ? <><IsolatedQuestionPlayer key={`${session.id}:${current.id}:${current.attempts_used}:${current.hints_used}`} question={current} sessionId={session.id} value={drafts[current.id]} disabled={submitting === current.id || current.feedback?.is_correct === true || current.attempts_used >= current.max_attempts} hintDisabled={hintPending === current.id || current.hints_used >= current.hint_limit} onChange={answer => changeAnswer(current.id, answer)} onSubmit={answer => void submit(current.id, answer)} onHint={() => void askHint(current.id)} />{current.hints.length ? <aside className="quiz-hints"><h3>老师给的提示</h3><ol>{current.hints.map(hint => <li key={hint}>{hint}</li>)}</ol></aside> : null}{errors[current.id] ? <p role="alert">{errors[current.id]}</p> : null}{current.feedback ? <p role="status">{current.feedback.is_correct ? "答对了！" : "这次没答对。"} {current.feedback.explanation}</p> : null}</> : <QuizCard question={current} index={index} total={session.questions.length} value={drafts[current.id] ?? session.last_submitted_answers?.[current.id]} onChange={answer => changeAnswer(current.id, answer)} onSubmit={() => void submit(current.id)} onHint={() => void askHint(current.id)} submitting={submitting === current.id} hintPending={hintPending === current.id} disabled={finished} error={errors[current.id] ?? null} />}
+        {showResult && finished ? <>
+          <div className="practice-meta"><p className="practice-source" data-testid="quiz-source">{session.source_kind === "AI_DRAFT" ? <span data-testid="quiz-notice">AI 生成草稿，未人工审校，仅供个人练习。</span> : session.source_label}</p><span className="practice-difficulty">{DIFFICULTY_LABEL[session.difficulty] ?? session.difficulty}</span></div>
+          <PracticeResult session={session} result={result} review={review} error={resultError} selectedPosition={initial.has("q") ? index : null} continueHref={continueHref} repeating={repeating} onRepeat={() => void startNewSet()} onAsk={questionId => askTeacher(questionId, true)} />
+        </> : <div className="practice-workspace">
+          <aside className="practice-rail" aria-label="答题卡与练习设置">
+            <div className="practice-rail-heading"><span>答题卡</span><strong>{session.progress.answered}<small> / {session.progress.total}</small></strong></div>
+            <div className="practice-progress-strip">
+              <progress value={session.progress.answered} max={Math.max(session.progress.total, 1)} aria-label="本组作答进度" />
+              <p className="practice-progress" data-testid="quiz-progress">{finished ? `已完成 · 答对 ${session.progress.correct} 题` : `已答 ${session.progress.answered} 题 · 答对 ${session.progress.correct} 题`}</p>
+            </div>
+            {session.questions.length > 1 ? <nav className="practice-steps" aria-label="题目导航">{session.questions.map((question, position) => {
+              const state = question.feedback ? question.feedback.is_correct ? "correct" : "wrong" : "unanswered";
+              const mark = question.feedback ? question.feedback.is_correct ? "✓" : "✗" : "·";
+              const stateLabel = state === "correct" ? "答对" : state === "wrong" ? "答错" : "未答";
+              return <button key={question.id} type="button" className={position === index ? "practice-step practice-step--current" : "practice-step"} data-state={state} data-testid={`goto-question-${position}`} aria-current={position === index ? "step" : undefined} aria-label={`第 ${position + 1} 题，${stateLabel}`} onClick={() => goTo(position)}><span>{position + 1}</span><small aria-hidden="true">{mark}</small></button>;
+            })}</nav> : null}
+            <dl className="practice-rail-meta"><div><dt>难度</dt><dd>{DIFFICULTY_LABEL[session.difficulty] ?? session.difficulty}</dd></div><div><dt>题量</dt><dd>{session.questions.length} 题</dd></div></dl>
             {!finished ? <details className="practice-display-options"><summary>切换作答方式</summary><div className="practice-player-switch"><button type="button" className="secondary" aria-pressed={!gameMode} onClick={() => setGameMode(false)}>标准作答</button><button type="button" className="secondary" aria-pressed={gameMode} onClick={() => setGameMode(true)} data-testid="open-quiz-player">互动玩法</button></div><p className="practice-muted">同一道题的互动呈现，沿用当前答案与判分。</p></details> : null}
-          </> : null}
-          {session.questions.length > 1 ? <div className="practice-actions practice-question-navigation"><button type="button" className="secondary" data-testid="quiz-prev" disabled={index === 0} onClick={() => goTo(index - 1)}>上一题</button><button type="button" className="secondary" data-testid="quiz-next" disabled={index >= session.questions.length - 1} onClick={() => goTo(index + 1)}>下一题</button></div> : null}
-          {finished ? <div className="practice-actions practice-finish-actions" data-pet-avoid><button type="button" data-testid="quiz-show-result" onClick={() => { const next = new URLSearchParams({ view: "result", q: String(index) }); if (lessonSessionId) next.set("session", lessonSessionId); if (returnTo) next.set("returnTo", returnTo); navigate(`/practice/sessions/${encodeURIComponent(session.id)}?${next}`); window.scrollTo(0, 0); }}>查看本次结果</button><a href="/workbench" data-testid="quiz-next-step">回首页查看学习建议 →</a></div> : <div className="practice-actions practice-support-actions" data-pet-avoid><button type="button" className="secondary" data-testid="quiz-save-exit" onClick={() => void saveAndExit()}>保存并退出</button>{current ? <button type="button" className="secondary" data-testid="quiz-ask-teacher" onClick={() => askTeacher(current.id)}>问问 AI 老师</button> : null}</div>}
-        </>}
+          </aside>
+          <div className="practice-question-column">
+            <div className="practice-meta"><p className="practice-source" data-testid="quiz-source">{session.source_kind === "AI_DRAFT" ? <span data-testid="quiz-notice">AI 生成草稿，未人工审校，仅供个人练习。</span> : session.source_label}</p></div>
+            {current ? current.type === "CODE" ? <CodeQuestionCard question={current} quizId={session.id} value={typeof drafts[current.id] === "string" ? String(drafts[current.id]) : String(current.code_snapshot?.starter_code ?? "")} onChange={code => changeAnswer(current.id, code)} onSubmitted={onCodeSubmitted} disabled={finished} /> : <>
+              {gameMode && !finished ? <><IsolatedQuestionPlayer key={`${session.id}:${current.id}:${current.attempts_used}:${current.hints_used}`} question={current} sessionId={session.id} value={drafts[current.id]} disabled={submitting === current.id || current.feedback?.is_correct === true || current.attempts_used >= current.max_attempts} hintDisabled={hintPending === current.id || current.hints_used >= current.hint_limit} onChange={answer => changeAnswer(current.id, answer)} onSubmit={answer => void submit(current.id, answer)} onHint={() => void askHint(current.id)} />{current.hints.length ? <aside className="quiz-hints"><h3>老师给的提示</h3><ol>{current.hints.map(hint => <li key={hint}>{hint}</li>)}</ol></aside> : null}{errors[current.id] ? <p role="alert">{errors[current.id]}</p> : null}{current.feedback ? <p role="status">{current.feedback.is_correct ? "答对了！" : "这次没答对。"} {current.feedback.explanation}</p> : null}</> : <QuizCard question={current} index={index} total={session.questions.length} value={drafts[current.id] ?? session.last_submitted_answers?.[current.id]} onChange={answer => changeAnswer(current.id, answer)} onSubmit={() => void submit(current.id)} onHint={() => void askHint(current.id)} submitting={submitting === current.id} hintPending={hintPending === current.id} disabled={finished} error={errors[current.id] ?? null} />}
+            </> : null}
+            {current ? <div className="practice-question-navigation practice-question-bar" data-pet-avoid>
+              {session.questions.length > 1 ? <button type="button" className="secondary" data-testid="quiz-prev" disabled={index === 0} onClick={() => goTo(index - 1)}>← 上一题</button> : null}
+              <div className="practice-question-bar__actions">
+                {!finished ? <button type="button" className="practice-text-action" data-testid="quiz-save-exit" onClick={() => void saveAndExit()}>保存并退出</button> : null}
+                <button type="button" className="practice-text-action" data-testid="quiz-ask-teacher" onClick={() => askTeacher(current.id)}>问问 AI 老师</button>
+              </div>
+              {session.questions.length > 1 ? <button type="button" className="secondary" data-testid="quiz-next" disabled={index >= session.questions.length - 1} onClick={() => goTo(index + 1)}>下一题 →</button> : null}
+            </div> : null}
+            {finished ? <div className="practice-actions practice-finish-actions" data-pet-avoid><button type="button" data-testid="quiz-show-result" onClick={() => { const next = new URLSearchParams({ view: "result", q: String(index) }); if (lessonSessionId) next.set("session", lessonSessionId); if (returnTo) next.set("returnTo", returnTo); navigate(`/practice/sessions/${encodeURIComponent(session.id)}?${next}`); window.scrollTo(0, 0); }}>查看本次结果</button><a href="/workbench" data-testid="quiz-next-step">回首页查看学习建议 →</a></div> : null}
+          </div>
+        </div>}
       </section> : null}
       {phase === "error" && !session ? <div className="practice-actions"><button type="button" className="secondary" onClick={() => window.location.reload()}>重新读取</button>{chapterId ? <button type="button" data-testid="quiz-retry" onClick={() => void beginCreate()}>重试开始练习</button> : null}<a href="/practice">返回找练习 →</a></div> : null}
     </main>

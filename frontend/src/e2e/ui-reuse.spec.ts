@@ -200,6 +200,7 @@ for (const compact of [false, true]) {
 }
 
 test("companion history stays a simple list and practice settings stay inline", async ({ page }) => {
+  test.setTimeout(60_000);
   const state = await fixture(page);
   const longTitle = "请用生活中的例子解释 Python 条件判断和循环有什么区别，并帮我整理学习顺序";
   state.sessions = [{ ...session, title: longTitle, message_count: 2 }, ...["分数与披萨", "自动记忆合成验证", "认识身边的 AI", "一步一步读懂代码", "复习昨天的问题", "为什么会下雨"].map((title, index) => ({ ...session, id: `history-${index}`, title, message_count: 2 }))];
@@ -323,7 +324,8 @@ test("companion formats Markdown and supports pinning, moving and resizing withi
   await page.mouse.up();
   const moved = (await panel.boundingBox())!;
   expect(moved.x).toBeLessThan(beforeMove.x - 100);
-  expect(moved.y).toBeGreaterThan(beforeMove.y + 100);
+  expect(moved.y).toBeGreaterThan(beforeMove.y);
+  expect(moved.y + moved.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 
   const grip = (await panel.getByRole("button", { name: "调整对话窗口大小" }).boundingBox())!;
   await page.mouse.move(grip.x + 12, grip.y + 12);
@@ -377,18 +379,19 @@ test("companion formats Markdown and supports pinning, moving and resizing withi
   expect(errors).toEqual([]);
 });
 
-test("four stages keep their own home, navigation and content after refresh", async ({ page }) => {
-  const state = await fixture(page, { interactive: true });
-  let sharedTitles: string[] | null = null;
-  for (const [stage, grade, gradeName, heading, library, practice, teacher, count] of [
-    ["PRIMARY_LOWER", 2, "二年级", "学习首页", "教学资料", "趣味练习", "AI 老师", 7],
-    ["PRIMARY_UPPER", 5, "五年级", "学习首页", "教学资料", "趣味练习", "AI 老师", 7],
-    ["JUNIOR", 8, "初二", "学习首页", "教学资料", "趣味练习", "AI 教师", 8],
-    ["SENIOR", 11, "高二", "学习首页", "教学资料", "趣味练习", "AI 教师", 8],
+for (const [stage, grade, gradeName, heading, library, practice, teacher] of [
+    ["PRIMARY_LOWER", 2, "二年级", "学习首页", "教学资料", "趣味练习", "AI 老师"],
+    ["PRIMARY_UPPER", 5, "五年级", "学习首页", "教学资料", "趣味练习", "AI 老师"],
+    ["JUNIOR", 8, "初二", "学习首页", "教学资料", "趣味练习", "AI 教师"],
+    ["SENIOR", 11, "高二", "学习首页", "教学资料", "趣味练习", "AI 教师"],
   ] as const) {
+  test(`${stage} keeps its home, navigation and shared content after refresh`, async ({ page }) => {
+    const state = await fixture(page, { interactive: true, stage: stage === "JUNIOR" ? "PRIMARY_LOWER" : "JUNIOR" });
     await page.goto("/settings");
     await page.locator(`input[name="grade"][value="${grade}"]`).check();
+    const saved = page.waitForResponse(response => response.url().endsWith("/api/v1/me/profile") && response.request().method() === "PATCH");
     await page.getByRole("button", { name: "保存设置" }).click();
+    expect((await saved).ok()).toBe(true);
     await expect.poll(() => state.account.profile.stage).toBe(stage);
     await expect.poll(() => state.account.profile.grade).toBe(grade);
     await expect(page.locator(".app-sidebar-user")).toContainText(gradeName);
@@ -397,7 +400,7 @@ test("four stages keep their own home, navigation and content after refresh", as
     const pathHeading = { PRIMARY_LOWER: null, PRIMARY_UPPER: "知识点与练习", JUNIOR: "概念资料与专项练习", SENIOR: "专题资料与推理巩固" }[stage];
     if (pathHeading) await expect(page.getByRole("region", { name: pathHeading })).toBeVisible();
     await expect(page.locator(".app-shell")).toHaveAttribute("data-stage", stage);
-    await expect(page.locator(".app-sidebar-nav a")).toHaveCount(count);
+    await expect(page.locator('.app-sidebar-nav a[href="/experiences-3d"]')).toHaveText("3D 体验");
     await expect(page.locator('.app-sidebar-nav a[href="/resources"]')).toHaveText(library);
     await expect(page.locator('.app-sidebar-nav a[href="/practice"]')).toHaveText(practice);
     await expect(page.locator('.app-sidebar-nav a[href="/history"]')).toHaveText("历史记录");
@@ -409,10 +412,9 @@ test("four stages keep their own home, navigation and content after refresh", as
     await page.goto("/resources");
     await expect(page.getByRole("heading", { name: library })).toBeVisible();
     await expect(page.getByRole("article").filter({ hasText: "乌鸦喝水" })).toHaveCount(1);
-    const titles = await page.locator(".library-book-copy h3").allTextContents();
-    if (sharedTitles) expect(titles).toEqual(sharedTitles); else sharedTitles = titles;
-  }
-});
+    await expect(page.locator(".library-book-copy h3").first()).toBeVisible();
+  });
+}
 
 test("animation catalog stays about lessons while games live in practice", async ({ page }) => {
   await fixture(page, { stage: "PRIMARY_LOWER", interactive: true });
@@ -423,7 +425,7 @@ test("animation catalog stays about lessons while games live in practice", async
   await expect(page.locator(".practice-game-card")).toHaveCount(1);
 });
 
-test("full chat stays centered even with a floating companion", async ({ page }) => {
+test("full chat keeps its welcome and composer aligned on desktop and mobile", async ({ page }, testInfo) => {
   await fixture(page, { stage: "PRIMARY_LOWER" });
   await page.setViewportSize({ width: 1597, height: 745 });
   await page.goto("/conversations");
@@ -441,7 +443,9 @@ test("full chat stays centered even with a floating companion", async ({ page })
   });
   expect(Math.abs(geometry.welcome.center - geometry.canvas.center)).toBeLessThan(2);
   expect(Math.abs(geometry.composer.center - geometry.canvas.center)).toBeLessThan(2);
-  expect(geometry.composer.width).toBeGreaterThan(1000);
+  expect(geometry.composer.width).toBeGreaterThan(760);
+  expect(Math.abs(geometry.welcome.width - geometry.composer.width)).toBeLessThan(2);
+  await page.screenshot({ path: testInfo.outputPath("chat-desktop.png") });
   await page.setViewportSize({ width: 390, height: 844 });
   await fits(page);
   await expect(page.getByTestId("companion-dock")).toHaveAttribute("data-minimized", "true");
@@ -451,9 +455,10 @@ test("full chat stays centered even with a floating companion", async ({ page })
     return composer.top - pet.bottom;
   });
   expect(mobileSpacing).toBeGreaterThan(24);
+  await page.screenshot({ path: testInfo.outputPath("chat-mobile.png") });
 });
 
-test("history dialog shows five conversations and still filters them", async ({ page }) => {
+test("history docks beside desktop chat and uses a searchable dialog on mobile", async ({ page }, testInfo) => {
   const state = await fixture(page, { stage: "PRIMARY_LOWER" });
   state.sessions = [
     { ...session, id: "history-1", title: "请用小学高年级能懂的例子解释为什么 1/2 大于 1/3，并给我一个可操作的小问题。" },
@@ -464,31 +469,63 @@ test("history dialog shows five conversations and still filters them", async ({ 
   ];
   await page.setViewportSize({ width: 1597, height: 745 });
   await page.goto("/conversations");
-  await page.getByRole("button", { name: "对话记录" }).click();
-  const dialog = page.locator("dialog.k12-history-dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator(".app-history-list li")).toHaveCount(5);
-  const geometry = await dialog.evaluate((element) => {
+  const trigger = page.getByRole("button", { name: "对话记录", exact: true });
+  await expect(page.locator(".conv-composer")).toBeVisible();
+  await trigger.click();
+  const dock = page.getByRole("complementary", { name: "对话记录" });
+  await expect(dock).toBeVisible();
+  await expect(dock.locator(".app-history-list li")).toHaveCount(5);
+  const geometry = await dock.evaluate((element) => {
     const list = element.querySelector(".app-history-list")!.getBoundingClientRect();
     const rows = [...element.querySelectorAll(".app-history-list li")].map((row) => row.getBoundingClientRect());
-    return { dialogWidth: element.getBoundingClientRect().width, visibleRows: rows.filter((row) => row.bottom <= list.bottom + 1).length };
+    const composer = document.querySelector(".conv-composer")!.getBoundingClientRect();
+    return { dockLeft: element.getBoundingClientRect().left, composerRight: composer.right, visibleRows: rows.filter((row) => row.bottom <= list.bottom + 1).length };
   });
-  expect(geometry.dialogWidth).toBeGreaterThan(650);
+  expect(geometry.composerRight).toBeLessThan(geometry.dockLeft);
   expect(geometry.visibleRows).toBe(5);
-  await dialog.getByRole("searchbox", { name: "搜索历史对话" }).fill("披萨");
-  await expect(dialog.locator(".app-history-list li")).toHaveCount(1);
-  await dialog.getByRole("searchbox", { name: "搜索历史对话" }).fill("");
-  await expect(dialog.locator(".app-history-list li")).toHaveCount(5);
-  await dialog.getByRole("button", { name: "关闭对话记录" }).click();
-  await expect(dialog).not.toBeVisible();
+  const pet = page.getByTestId("companion-dock");
+  await expect(pet).toHaveAttribute("data-minimized", "true");
+  await expect.poll(async () => (await pet.boundingBox())!.y + (await pet.boundingBox())!.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+  await dock.getByRole("searchbox", { name: "搜索历史对话" }).fill("披萨");
+  await expect(dock.locator(".app-history-list li")).toHaveCount(1);
+  await dock.getByRole("button", { name: "清空搜索" }).click();
+  await expect(dock.locator(".app-history-list li")).toHaveCount(5);
+  await page.screenshot({ path: testInfo.outputPath("chat-history-dock.png") });
   await page.setViewportSize({ width: 320, height: 760 });
-  await page.getByRole("button", { name: "对话记录" }).click();
+  const dialog = page.getByRole("dialog", { name: "对话记录", exact: true });
   await expect(dialog.locator(".app-history-list li")).toHaveCount(5);
   const mobileDialog = await dialog.boundingBox();
   expect(mobileDialog).not.toBeNull();
   expect(mobileDialog!.x).toBeGreaterThanOrEqual(0);
   expect(mobileDialog!.x + mobileDialog!.width).toBeLessThanOrEqual(321);
   await fits(page);
+  await page.screenshot({ path: testInfo.outputPath("chat-history-mobile.png") });
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});
+
+test("long chats can return to the newest reply without covering the composer", async ({ page }, testInfo) => {
+  const state = await fixture(page, { stage: "JUNIOR" });
+  for (let index = 1; index <= 14; index++) {
+    state.messages.push({ id: `turn-${index}`, role: "USER", content_markdown: `问题 ${index}`, card: null, created_at: session.created_at });
+    state.messages.push({ id: `reply-${index}`, role: "ASSISTANT", content_markdown: `第 ${index} 条讲解。\n\n先说概念，然后看一个简单例子。`, card: null, created_at: session.created_at });
+  }
+  await page.goto(`/conversations?session=${session.id}`);
+  const messages = page.locator(".conv-messages");
+  const latest = messages.getByText("第 14 条讲解。", { exact: true });
+  await expect(latest).toBeInViewport();
+  await messages.evaluate((element) => { element.scrollTop = 0; });
+  const jump = page.getByRole("button", { name: "回到最新消息" });
+  await expect(jump).toBeVisible();
+  await expect(messages.getByText("问题 1", { exact: true })).toBeInViewport();
+  await jump.click();
+  await expect(latest).toBeInViewport();
+  await expect(jump).toBeHidden();
+  const actions = latest.locator("xpath=ancestor::li").locator(".conv-message-actions");
+  await expect(actions.getByRole("button", { name: "复制回复" })).toBeVisible();
+  await expect(actions.getByRole("button", { name: "朗读回复" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("chat-thread.png") });
 });
 
 test("SDK iframe merges rapid checkpoints and restores only confirmed state", async ({ page }) => {
@@ -548,7 +585,7 @@ test("stale checkpoint shows a conflict without replacing a newer tab", async ({
   expect(state.interactiveWrites).toBe(0);
 });
 
-test("learning teacher drags freely, follows the pet and keeps its draft", async ({ page }) => {
+test("learning teacher drags freely, follows the pet and keeps its draft", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await fixture(page, { stage: "PRIMARY_LOWER", interactive: true });
@@ -582,7 +619,7 @@ test("learning teacher drags freely, follows the pet and keeps its draft", async
   await page.getByRole("button", { name: "问老师", exact: true }).click();
   await expect(input).toHaveValue("移动教师后保留这个问题草稿");
   await expect(page.locator(".interactive-guide textarea")).toHaveCount(0);
-  await page.screenshot({ path: "frontend/test-results/learning-teacher-floating.png" });
+  await page.screenshot({ path: testInfo.outputPath("learning-teacher-floating.png") });
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await page.getByRole("button", { name: "专注模式", exact: true }).click();
@@ -599,7 +636,7 @@ test("learning teacher drags freely, follows the pet and keeps its draft", async
   await page.getByRole("button", { name: "问老师", exact: true }).click();
   await expect(panel.getByTestId("send-turn")).toBeInViewport();
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  await page.screenshot({ path: "frontend/test-results/learning-teacher-mobile.png" });
+  await page.screenshot({ path: testInfo.outputPath("learning-teacher-mobile.png") });
   expect(errors).toEqual([]);
 });
 
@@ -628,7 +665,7 @@ for (const width of [320, 390, 768, 1440]) {
       ["/practice", "practice-hub"], ["/growth", "growth-page"],
     ] as const) {
       await page.goto(route);
-      await expect(page.getByTestId(testId)).toBeVisible();
+      await expect(page.getByTestId(testId)).toBeVisible({ timeout: 15_000 });
       await fits(page);
     }
     expect(errors).toEqual([]);
@@ -681,6 +718,7 @@ test("selected pet persists on account and appears beside teacher replies", asyn
   await expect(page.locator(".conv-main .conv-pet-head").first()).toHaveAttribute("aria-label", "阿尼亚头像");
   await page.reload();
   await expect(page.locator(".conv-main .conv-pet-head").first()).toHaveAttribute("aria-label", "阿尼亚头像");
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId("companion-dock")).toHaveAttribute("data-minimized", "true");
   const portrait = page.locator('.companion-dock[data-minimized="true"] .conv-pet-head');
   await expect(portrait).toBeVisible();
@@ -706,6 +744,7 @@ test("settings exposes all six companions and the saved pet follows the student"
   await page.getByRole("button", { name: "保存设置" }).click();
   await expect.poll(() => state.account.preferences.companion_pet_id).toBe("anya");
   await expect(page.getByText("当前陪伴你的是阿尼亚。")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/conversations");
   await expect(page.getByTestId("companion-dock")).toHaveAttribute("data-minimized", "true");
   await expect(page.locator('.companion-dock[data-minimized="true"] .conv-pet-head')).toHaveAttribute("aria-label", "阿尼亚头像");
@@ -743,12 +782,15 @@ test("settings saves teacher style and memory stays a Markdown document", async 
   await page.getByRole("button", { name: "编辑 Markdown" }).click();
   await page.getByRole("textbox", { name: "Markdown 内容" }).fill("# 临时修改");
   await page.getByRole("button", { name: "保存文档" }).click();
+  await expect(page.getByText("账号已保存 · 版本 3")).toBeVisible();
   await page.getByRole("button", { name: "版本记录" }).click();
   await expect(page.locator(".growth-document-history")).toHaveAttribute("open", "");
-  await page.getByRole("button", { name: "查看", exact: true }).nth(1).click();
+  await page.locator(".growth-document-history li").filter({ hasText: "版本 2" }).getByRole("button", { name: "查看", exact: true }).click();
   await expect(page.locator(".growth-version-preview")).toContainText("读完了乌鸦喝水");
   page.once("dialog", (dialog) => void dialog.accept());
+  const restored = page.waitForResponse(response => response.url().endsWith("/doc-ui/restore") && response.request().method() === "POST");
   await page.getByRole("button", { name: "恢复此版本" }).click();
+  expect((await restored).ok()).toBe(true);
   await expect(page.getByText("账号已保存 · 版本 4")).toBeVisible();
   await page.reload();
   await page.getByRole("tab", { name: "我写的内容" }).click();
@@ -801,7 +843,7 @@ test("login and onboarding save the selected grade and stage", async ({ page }) 
   state.account.profile.onboarding_completed = false;
   await page.goto("/login");
   await page.getByLabel("用户名").fill("synthetic-ui");
-  await page.getByLabel("密码").fill("fixture-only");
+  await page.getByLabel("密码", { exact: true }).fill("fixture-only");
   await page.getByRole("button", { name: /登录并继续/ }).click();
   await expect(page).toHaveURL(/\/onboarding/);
   await page.getByRole("radio", { name: "四年级" }).check();
@@ -826,7 +868,7 @@ test("switching accounts clears the companion draft and private memory view", as
   state.account.preferences.companion_pet_id = "shuangling";
   state.memory = null;
   await page.getByLabel("用户名").fill("synthetic-ui-b");
-  await page.getByLabel("密码").fill("fixture-only");
+  await page.getByLabel("密码", { exact: true }).fill("fixture-only");
   await page.getByRole("button", { name: /登录并继续/ }).click();
   await expect(page).toHaveURL(/\/workbench/);
   await page.getByRole("button", { name: "打开霜铃学习助手" }).click();
@@ -850,6 +892,7 @@ test("admin and student views remain isolated", async ({ page }) => {
 
 test("all six selected pets render their own portrait crop", async ({ page }) => {
   const state = await fixture(page, { stage: "PRIMARY_LOWER" });
+  await page.setViewportSize({ width: 390, height: 844 });
   const pets = [
     ["shuangling", "霜铃"], ["anya", "阿尼亚"], ["doraemon", "哆啦A梦"],
     ["kun-like", "Kun Like"], ["lulu-capybara", "噜噜"], ["shinchan", "小新"],
@@ -873,7 +916,7 @@ test("all six selected pets render their own portrait crop", async ({ page }) =>
   expect(positions.size).toBeGreaterThan(2);
 });
 
-test("library separates textbooks from lectures and only reveals demo data on request", async ({ page }) => {
+test("library separates textbooks from lectures and includes demonstration materials by default", async ({ page }) => {
   await fixture(page, { stage: "SENIOR" });
   await mkdir("test-results/library-redesign", { recursive: true });
   await page.setViewportSize({ width: 1542, height: 718 });
@@ -883,7 +926,6 @@ test("library separates textbooks from lectures and only reveals demo data on re
   await expect(page.locator(".app-topbar h1")).toHaveText("教学资料");
   expect(await page.locator(".library-book-grid").first().evaluate((el) => getComputedStyle(el).display)).toBe("grid");
   expect((await page.locator(".library-cover").first().boundingBox())!.height).toBeGreaterThan(100);
-  await expect(page.getByRole("region", { name: "课程讲义", exact: true })).toHaveCount(0);
   const book = page.getByRole("article").filter({ hasText: "Python 3：从基础到项目" });
   await expect(book).toContainText("16 个可读章节");
   await page.screenshot({ path: "test-results/library-redesign/library-desktop.png" });

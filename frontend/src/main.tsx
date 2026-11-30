@@ -17,6 +17,7 @@ import "./app/layout/design-system.css";
 import "./app/layout/k12-redesign.css";
 import "./app/layout/student-pages.css";
 import { navigate } from "./features/identity/session";
+import { BackLink } from "./shared/ui/BackLink";
 import { SCENE_CATALOG_PATH, SCENE_ROUTE } from "./features/experiences3d/catalog";
 
 function Page() {
@@ -62,7 +63,7 @@ function Page() {
   return (
     <main className="not-found">
       <h1>页面不存在</h1>
-      <a href="/workbench">返回学习首页</a>
+      <BackLink href="/workbench" label="返回学习首页" />
     </main>
   );
 }

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { MuseumApp } from '../app';
 import type { Exhibit } from './Exhibit';
-import { GUIDE_ROUTE } from './GuideManager';
-import { ZONE_BY_ID, zoneLocalToWorld, type ZoneInfo } from '../world/layout';
+import { GUIDE_STORY_ROUTE } from './GuideManager';
+import { ZONES, zoneLocalToWorld, type ZoneInfo } from '../world/layout';
 import { CINEMA_VOICE } from '../content/cinemaVoice';
 
 interface CinemaNarration {
@@ -23,24 +23,28 @@ export class CinematicTour {
   private narration: CinemaNarration | null = null;
 
   constructor(private readonly app: MuseumApp) {
-    document.addEventListener('visibilitychange', () => {
-      if (!this.isActive) return;
-      if (document.hidden && !this.paused) {
-        this.pausedForVisibility = true;
-        this.setPaused(true);
-      } else if (!document.hidden && this.pausedForVisibility) {
-        this.pausedForVisibility = false;
-        this.setPaused(false);
-      }
-    });
+    document.addEventListener('visibilitychange', this.onVisibility);
   }
+
+  private onVisibility = (): void => {
+    if (!this.isActive) return;
+    if (document.hidden && !this.paused) {
+      this.pausedForVisibility = true;
+      this.setPaused(true);
+    } else if (!document.hidden && this.pausedForVisibility) {
+      this.pausedForVisibility = false;
+      this.setPaused(false);
+    }
+  };
 
   get isActive(): boolean { return this.controller !== null; }
   get isPaused(): boolean { return this.paused; }
 
   async start(): Promise<void> {
     if (this.isActive || this.app.mode !== 'intro') return;
-    this.controller = new AbortController();
+    const controller = new AbortController();
+    this.controller = controller;
+    this.app.progress.beginPreview();
     this.app.ui.setCinema(true);
     this.app.ui.setCinemaChapter('讲解模式', '从算盘到人工智能');
     try {
@@ -51,16 +55,16 @@ export class CinematicTour {
       const player = this.app.player;
       await this.walkTo(player.x + 2.6, player.z, 0.95);
       await this.waitForNarration(2.5);
-      for (const [index, station] of GUIDE_ROUTE.entries()) {
-        const exhibit = this.app.getExhibit(station.exhibitId);
-        if (!exhibit) throw new Error(`缺少导览展品：${station.exhibitId}`);
-        await this.visit(exhibit, index);
+      for (const [index, id] of GUIDE_STORY_ROUTE.entries()) {
+        const exhibit = this.app.getExhibit(id);
+        if (!exhibit) throw new Error(`缺少导览展品：${id}`);
+        await this.visit(exhibit, index, CINEMA_VOICE.transitions[id]);
       }
       this.startNarration('讲解结束', CINEMA_VOICE.closing);
       await this.waitForNarration(2.5);
       this.app.ui.toast('七站讲解已播完，可以继续自由探索。', 'good', '讲解结束');
     } catch (error) {
-      if (!this.controller.signal.aborted) {
+      if (!controller.signal.aborted) {
         console.error('[cinema] 播放失败', error);
         this.app.ui.toast('讲解暂时中断，已返回自由探索。', 'warn');
       }
@@ -68,11 +72,14 @@ export class CinematicTour {
       this.clearNarration();
       try {
         this.restoreDemo();
+      } catch (error) {
+        console.error('[cinema] 无法恢复展台状态', error);
       } finally {
         this.playingChapter = false;
         this.paused = false;
         this.pausedForVisibility = false;
         this.controller = null;
+        this.app.progress.endPreview();
         this.app.ui.setCinema(false);
         this.app.endCinema();
       }
@@ -80,10 +87,16 @@ export class CinematicTour {
   }
 
   stop(): void {
-    this.controller?.abort();
+    if (!this.controller) return;
+    this.controller.abort();
     this.app.ui.pauseStory();
     this.clearNarration();
     this.wake?.();
+  }
+
+  dispose(): void {
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.stop();
   }
 
   togglePause(): void {
@@ -102,7 +115,7 @@ export class CinematicTour {
         narration.resumeAt = this.app.narrator.currentTime;
         this.app.narrator.cancel('cinema');
       }
-    } else if (this.playingChapter) {
+    } else if (this.playingChapter && !this.app.ui.hasStoryEnded()) {
       this.app.ui.resumeStory();
     } else if (narration && narration.resumeAt !== null) {
       this.playNarration(narration);
@@ -113,12 +126,11 @@ export class CinematicTour {
     if (!this.paused) this.advanceFrame?.(dt);
   }
 
-  private async visit(exhibit: Exhibit, index: number): Promise<void> {
-    const chapter = `第 ${index + 1} / ${GUIDE_ROUTE.length} 站 · ${exhibit.name}`;
-    const transition = CINEMA_VOICE.transitions[exhibit.id as keyof typeof CINEMA_VOICE.transitions];
+  private async visit(exhibit: Exhibit, index: number, transition: string): Promise<void> {
+    const chapter = `第 ${index + 1} / ${GUIDE_STORY_ROUTE.length} 站 · ${exhibit.name}`;
     this.app.ui.setCinemaChapter(chapter, '');
     const target = this.app.guide.exhibitViewAnchor(exhibit);
-    const zone = ZONE_BY_ID[exhibit.zone.id as keyof typeof ZONE_BY_ID];
+    const zone = ZONES.find((entry) => entry.id === exhibit.zone.id);
     await this.app.ui.fadeOut();
     try {
       this.ensureRunning();
@@ -140,13 +152,16 @@ export class CinematicTour {
     }
     await this.walkTo(target.x, target.z, 1.6);
     const player = this.app.player;
-    this.app.enterGuidedExhibit(exhibit, player.x, player.z, player.yaw);
+    const world = exhibit.worldPosition();
+    player.teleport(player.x, player.z, Math.atan2(player.x - world.x, player.z - world.z));
+    this.app.focusExhibit(exhibit);
     if (this.app.focusController.active !== exhibit) throw new Error(`无法进入展台：${exhibit.name}`);
     await this.until(() => !this.app.focusController.isBusy);
     await this.waitForNarration();
     if (exhibit.demonstrate) {
       await exhibit.demonstrate({
         wait: (seconds) => this.wait(seconds),
+        waitUntil: (condition) => this.until(condition),
         narrate: (text, minimumSeconds = 0) => {
           this.startNarration(chapter, text);
           const readingTime = Math.min(4.5, text.length / 9);
@@ -229,9 +244,12 @@ export class CinematicTour {
     await this.frames((dt) => {
       const step = Math.min(dt, seconds - elapsed);
       elapsed += step;
-      const point = this.app.collision.move(player.x, player.z, dx * step, dz * step);
       const turn = THREE.MathUtils.smoothstep(elapsed, 0, 0.55);
-      player.teleport(point.x, point.z, startYaw + yawDelta * turn);
+      const subdivisions = Math.max(1, Math.ceil(Math.hypot(dx, dz) * step / 0.3));
+      for (let index = 0; index < subdivisions; index++) {
+        const point = this.app.collision.move(player.x, player.z, dx * step / subdivisions, dz * step / subdivisions);
+        player.teleport(point.x, point.z, startYaw + yawDelta * turn);
+      }
       return elapsed >= seconds;
     });
   }

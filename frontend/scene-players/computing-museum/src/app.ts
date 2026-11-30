@@ -5,6 +5,7 @@ import { ProgressManager, type ProgressEvent } from './core/ProgressManager';
 import { AudioManager } from './core/AudioManager';
 import { Narrator } from './core/Narrator';
 import { GuideManager } from './core/GuideManager';
+import { CinematicTour } from './core/CinematicTour';
 import { PlayerController } from './core/PlayerController';
 import { FocusController } from './core/FocusController';
 import { InteractionManager } from './core/InteractionManager';
@@ -19,6 +20,7 @@ import {
   type ZoneInfo,
 } from './world/layout';
 import type { TierLevel, ZoneId } from './content/types';
+import { KNOWLEDGE } from './content/exhibits';
 import { UIManager, type RewardPayload } from './ui/UIManager';
 import { buildCentral } from './zones/central';
 import { buildZoneOrigins } from './zones/origins';
@@ -71,6 +73,7 @@ export class MuseumApp {
   readonly ui: UIManager;
   readonly environment: MuseumEnvironment;
   readonly guide: GuideManager;
+  readonly cinema: CinematicTour;
   readonly tweens = new TweenManager();
   readonly registry: Exhibit[] = [];
 
@@ -85,6 +88,8 @@ export class MuseumApp {
   private titleTimer = 0;
   private errors: string[] = [];
   private started = false;
+  private disposed = false;
+  private preparingExhibit = false;
   private targetFogColor = new THREE.Color(0x0b1117);
   private targetBgColor = new THREE.Color(0x0b1117);
   private targetFogNear = 17;
@@ -102,6 +107,7 @@ export class MuseumApp {
     this.interaction = new InteractionManager(this);
     this.environment = new MuseumEnvironment(this);
     this.guide = new GuideManager(this);
+    this.cinema = new CinematicTour(this);
 
     this.captureErrors();
     this.bindEvents();
@@ -109,6 +115,9 @@ export class MuseumApp {
     this.focusController.onExited = () => this.finishCloseFocus();
     this.ui.syncAudioControls();
     this.engine.addUpdate(this.update);
+    this.engine.onContextLost = () => {
+      if (this.cinema.isActive) this.cinema.stop();
+    };
     if (import.meta.env.DEV) this.exposeDebugApi();
   }
 
@@ -165,6 +174,9 @@ export class MuseumApp {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.cinema.dispose();
+    this.ui.dispose();
     this.progress.flush();
     this.narrator.cancel();
     this.player.dispose();
@@ -214,51 +226,64 @@ export class MuseumApp {
   /* 开场到探索                                                             */
   /* ====================================================================== */
 
-  async startExperience(freeExplore = false): Promise<void> {
+  async startExperience(entry: 'guide' | 'free' | 'cinema' = 'guide'): Promise<void> {
     if (this.mode === 'explore' || this.mode === 'focus' || this.mode === 'transitioning') return;
+    const cinema = entry === 'cinema';
     this.mode = 'transitioning';
     this.audio.init();
     this.audio.setZone(null);
-    this.progress.setGuideEnabled(!freeExplore);
+    if (!cinema) this.progress.setGuideEnabled(entry === 'guide');
     // 指针锁定必须发生在用户手势的同步调用栈里
-    if (freeExplore) this.player.requestLock();
+    if (entry === 'free') this.player.requestLock();
     try {
       await this.ui.fadeOut();
+      if (this.disposed) return;
       this.ui.hideIntro();
       this.ui.hideFinale();
       this.camera.fov = 62;
       this.camera.updateProjectionMatrix();
       this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
-      this.player.setEnabled(true);
+      this.player.setEnabled(!cinema);
       this.resetFocusViewOffset();
       this.mode = 'explore';
       this.lastZoneId = null;
       this.currentZoneInfo = null;
       this.ui.setZone(null);
-      this.ui.showHud();
-      this.ui.showLockHint(!this.player.locked);
-      this.ui.setCrosshair(this.player.locked, false);
+      if (!cinema) {
+        this.ui.showHud();
+        this.ui.showLockHint(!this.player.locked);
+        this.ui.setCrosshair(this.player.locked, false);
+      }
       this.setAtmosphereTarget(null);
       this.ui.updateProgressHUD();
-      if (this.progress.guideEnabled) this.guide.start();
+      if (entry === 'guide') this.guide.start();
       this.engine.start();
       await this.ui.fadeIn();
-      this.ui.toast('使用 W A S D 移动，靠近展品按 E 互动', 'info', '欢迎来到计算机文明探索馆');
-      window.setTimeout(() => {
-        if (this.mode === 'explore' && !this.player.locked) this.ui.showLockHint(true);
-      }, 1200);
+      if (!cinema && !this.disposed) this.ui.toast('使用 W A S D 移动，靠近展品按 E 互动', 'info', '欢迎来到计算机文明探索馆');
     } catch (err) {
       console.error('[app] 进入场馆失败', err);
       this.engine.stop();
       this.mode = 'intro';
       this.ui.showIntro();
+      await this.ui.fadeIn();
+    }
+  }
+
+  endCinema(): void {
+    if (this.disposed) return;
+    if (this.mode === 'focus') this.closeFocus();
+    if (this.mode === 'explore') {
+      this.player.setEnabled(true);
+      this.ui.showHud();
+      this.ui.showLockHint(!this.player.locked);
+    } else if (this.mode === 'intro') {
+      document.getElementById('btn-start-cinema')?.focus();
     }
   }
 
   requestExploreLock(): void {
-    if (this.mode !== 'explore') return;
+    if (this.mode !== 'explore' || this.cinema.isActive) return;
     this.player.requestLock();
-    this.ui.showLockHint(false);
   }
 
   /* ====================================================================== */
@@ -268,7 +293,8 @@ export class MuseumApp {
   focusExhibit(exhibit: Exhibit): void {
     if (this.mode !== 'explore') return;
     if (this.focusController.isBusy || this.focusController.active) return;
-    this.progress.visitZone(exhibit.zone.id);
+    const zone = ZONES.find((item) => item.id === exhibit.zone.id);
+    if (zone && !this.cinema.isActive) this.progress.visitZone(zone.id);
     if (!exhibit.focusPose) {
       this.ui.toast('这件展品的观察视角还没有准备好', 'warn');
       return;
@@ -284,13 +310,21 @@ export class MuseumApp {
     this.interaction.onFocusChanged(exhibit);
     this.audio.open();
     this.setAtmosphereTarget(this.currentZoneInfo);
+    this.preparingExhibit = true;
     try {
       exhibit.onFocus();
     } catch (err) {
       console.error('[app] 展品聚焦回调失败：', exhibit.id, err);
       this.errors.push(`focus(${exhibit.id}): ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      this.preparingExhibit = false;
     }
-    this.guide.onExhibitFocus(exhibit);
+    if (!this.cinema.isActive) this.guide.onExhibitFocus(exhibit);
+  }
+
+  canAutoPlayExperimentStory(exhibit: Exhibit): boolean {
+    return !this.preparingExhibit && !this.cinema.isActive && this.mode === 'focus' &&
+      this.focusController.active === exhibit && !!KNOWLEDGE[exhibit.knowledgeId];
   }
 
   closeFocus(): void {
@@ -313,15 +347,16 @@ export class MuseumApp {
   private finishCloseFocus(): void {
     if (this.mode !== 'closing') return;
     this.mode = 'explore';
-    this.player.setEnabled(true);
+    this.player.setEnabled(!this.cinema.isActive);
     this.player.syncCamera();
     this.clearFocusViewOffset();
-    this.ui.showHud();
-    this.ui.showLockHint(!this.player.locked);
-    this.ui.setCrosshair(this.player.locked, !!this.interaction.getNearest());
     this.ui.setZone(this.currentZoneInfo);
     this.engine.camera.fov = 62;
     this.engine.camera.updateProjectionMatrix();
+    if (this.cinema.isActive) return;
+    this.ui.showHud();
+    this.ui.showLockHint(!this.player.locked);
+    this.ui.setCrosshair(this.player.locked, !!this.interaction.getNearest());
     this.ui.updateMinimap(true);
     this.guide.onFocusClosed();
     this.maybeShowTitleFinale();
@@ -335,7 +370,7 @@ export class MuseumApp {
   private applyFocusViewOffset(): void {
     const w = window.innerWidth;
     const dock = this.ui.getFocusDockWidth();
-    this.viewOffsetTarget = w < 900 || dock <= 0 ? 0 : dock * 0.5;
+    this.viewOffsetTarget = this.cinema.isActive || w < 900 || dock <= 0 ? 0 : dock * 0.5;
   }
 
   /** 退出聚焦时平滑恢复完整画面 */
@@ -378,7 +413,7 @@ export class MuseumApp {
     name: 'quiz' | 'challenge' | 'progress' | 'map' | 'help' | 'reward',
     render: () => void,
   ): void {
-    if (this.mode === 'boot' || this.mode === 'transitioning') return;
+    if (this.cinema.isActive || this.mode === 'boot' || this.mode === 'transitioning') return;
     if (this.mode !== 'overlay') {
       this.overlayReturnMode = this.mode;
     }
@@ -454,6 +489,7 @@ export class MuseumApp {
   /* ====================================================================== */
 
   private handleProgress(e: ProgressEvent): void {
+    if (this.cinema.isActive) return;
     switch (e.type) {
       case 'zone-visited': {
         const zone = ZONE_BY_ID[e.zoneId];
@@ -465,7 +501,11 @@ export class MuseumApp {
       case 'zone-completed': {
         const zone = ZONE_BY_ID[e.zoneId];
         this.ui.updateProgressHUD();
-        window.setTimeout(() => this.presentZoneReward(zone), 700);
+        const exhibit = this.focusController.active;
+        if (exhibit?.zone.id === zone.id && this.canAutoPlayExperimentStory(exhibit)) {
+          this.ui.toast(`已点亮「${zone.badgeName}」徽章`, 'good');
+          this.audio.badge();
+        } else window.setTimeout(() => this.presentZoneReward(zone), 700);
         break;
       }
       case 'task-step': {
@@ -586,6 +626,7 @@ export class MuseumApp {
 
   /** 供小智在 AI 简史完成后调用 */
   showTitleFinaleIfReady(): void {
+    if (this.cinema.isActive) return;
     this.pendingTitleFinale = true;
     this.maybeShowTitleFinale();
   }
@@ -709,6 +750,16 @@ export class MuseumApp {
 
   private onKeyDown = (e: KeyboardEvent): void => {
     const target = e.target as HTMLElement | null;
+    if (this.cinema.isActive) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.cinema.stop();
+      } else if (e.code === 'Space' && !e.repeat && !target?.closest('button, a, input, textarea, select, [contenteditable]')) {
+        e.preventDefault();
+        this.cinema.togglePause();
+      }
+      return;
+    }
     const editable =
       !!target &&
       (target.tagName === 'INPUT' ||
@@ -774,7 +825,7 @@ export class MuseumApp {
   };
 
   private onKeyUp = (e: KeyboardEvent): void => {
-    if (this.mode === 'focus') this.interaction.handleKeyUp(e);
+    if (this.mode === 'focus' && !this.cinema.isActive) this.interaction.handleKeyUp(e);
   };
 
   private onCanvasClick = (): void => {
@@ -784,19 +835,19 @@ export class MuseumApp {
   };
 
   private onPointerDown = (e: PointerEvent): void => {
-    if (this.mode === 'focus') this.interaction.handlePointerDown(e);
+    if (this.mode === 'focus' && !this.cinema.isActive && !this.ui.isStoryExpanded()) this.interaction.handlePointerDown(e);
   };
 
   private onPointerMove = (e: PointerEvent): void => {
-    if (this.mode === 'focus') this.interaction.handlePointerMove(e);
+    if (this.mode === 'focus' && !this.cinema.isActive && !this.ui.isStoryExpanded()) this.interaction.handlePointerMove(e);
   };
 
   private onPointerUp = (e: PointerEvent): void => {
-    if (this.mode === 'focus') this.interaction.handlePointerUp(e);
+    if (this.mode === 'focus' && !this.cinema.isActive && !this.ui.isStoryExpanded()) this.interaction.handlePointerUp(e);
   };
 
   private onWheel = (e: WheelEvent): void => {
-    if (this.mode !== 'focus') return;
+    if (this.mode !== 'focus' || this.cinema.isActive || this.ui.isStoryExpanded()) return;
     if (this.interaction.handleWheel(e)) e.preventDefault();
   };
 
@@ -837,7 +888,9 @@ export class MuseumApp {
   private viewOffsetCurrent = 0;
   private viewOffsetTarget = 0;
 
-  private update = (dt: number, elapsed: number): void => {
+  private update = (dt: number, elapsed: number, frameSeconds: number): void => {
+    if (this.cinema.isPaused) return;
+    if (this.cinema.isActive) dt = Math.min(frameSeconds, 0.35);
     this.updateFocusViewOffset(dt);
     this.focusController.update(dt);
     this.player.update(dt);
@@ -848,8 +901,11 @@ export class MuseumApp {
         console.error('[app] 展品更新失败：', exhibit.id, err);
       }
     }
-    this.interaction.update(dt, elapsed);
-    this.guide.update(dt);
+    if (this.cinema.isActive) this.cinema.update(frameSeconds);
+    else {
+      this.interaction.update(dt, elapsed);
+      this.guide.update(dt);
+    }
     this.environment.update(dt, elapsed);
     this.updateAtmosphere(dt);
 
@@ -857,9 +913,9 @@ export class MuseumApp {
     if (this.mode === 'explore' && this.zoneCheckTimer > 0.16) {
       this.zoneCheckTimer = 0;
       this.checkZone();
-      this.ui.updateMinimap();
+      if (!this.cinema.isActive) this.ui.updateMinimap();
     }
-    if (this.mode === 'focus' || this.mode === 'overlay') {
+    if (!this.cinema.isActive && (this.mode === 'focus' || this.mode === 'overlay')) {
       this.ui.updateMinimap();
     }
   };
@@ -872,7 +928,7 @@ export class MuseumApp {
     this.ui.setZone(zone);
     this.audio.setZone(zone);
     this.setAtmosphereTarget(zone);
-    if (zone) {
+    if (zone && !this.cinema.isActive) {
       this.progress.visitZone(zone.id);
     }
   }

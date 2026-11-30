@@ -1,5 +1,6 @@
 import { libraryReturn } from "../../features/study/libraryNavigation";
 import { PageHeading } from "../../app/layout/pageChrome";
+import { BackLink } from "../../shared/ui/BackLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   adminCreateResource,
@@ -470,7 +471,7 @@ export function AdminInteractivePage() {
             : "";
   return (
     <main className="admin-interactive">
-      <PageHeading title="互动内容">{previewResource ? <a href={libraryReturn()}>← 返回教学资料</a> : null}
+      <PageHeading title="互动内容">{previewResource ? <BackLink href={libraryReturn()} label="返回教学资料" /> : null}
 
         <div className="admin-header-actions">
           <span className="admin-page-count">

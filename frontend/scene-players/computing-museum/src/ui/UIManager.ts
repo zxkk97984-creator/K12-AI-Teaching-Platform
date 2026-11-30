@@ -228,6 +228,8 @@ export class UIManager {
   private storyPlayer: StoryPlayer;
   private storyLoadedId = '';
   private storyLoadedTier = '';
+  private autoStoryTimer = 0;
+  private autoStoryExhibit: Exhibit | null = null;
   private guideFocused = false;
   private guideHintUntil = 0;
   private audioMixerOpen = false;
@@ -363,7 +365,11 @@ export class UIManager {
   }
 
   private bindEvents(): void {
-    this.els.btnStart.addEventListener('click', () => this.app.startExperience(true));
+    this.els.btnStart.addEventListener('click', () => void this.app.startExperience('free'));
+    byId('btn-start-guided').addEventListener('click', () => void this.app.startExperience('guide'));
+    byId('btn-start-cinema').addEventListener('click', () => void this.app.cinema.start());
+    byId('btn-cinema-pause').addEventListener('click', () => this.app.cinema.togglePause());
+    byId('btn-cinema-stop').addEventListener('click', () => this.app.cinema.stop());
     byId('btn-intro-guide').addEventListener('click', () => this.app.openHelp());
     byId('btn-progress').addEventListener('click', () => this.app.openProgress());
     byId('btn-map').addEventListener('click', () => this.app.openMap());
@@ -466,10 +472,7 @@ export class UIManager {
     const p = this.app.progress;
     const known = Object.keys(KNOWLEDGE).length;
     const visited = p.visitedZones.length;
-    this.els.btnStart.innerHTML =
-      visited > 0 || p.learnedCount > 0
-        ? '继续导览 <span class="arrow">→</span>'
-        : '自由探索 <span class="arrow">→</span>';
+    byId('btn-start-guided').textContent = visited > 0 || p.learnedCount > 0 ? '继续导览' : '跟随小智';
     this.els.introStats.innerHTML = `
       <span><b>6</b> 大历史展区</span>
       <span><b>${known}</b> 件馆藏展品</span>
@@ -761,15 +764,26 @@ export class UIManager {
     this.storyLoadedTier = key;
     this.storyPlayer.load(
       story,
-      (finished) => {
+      (finished, skipped) => {
+        if (this.app.cinema.isActive) return;
         if (finished.id === 'ai-history') {
-          this.app.progress.markAIHistoryDone();
-          this.app.audio.badge();
-          this.toast('AI 简史已看完，可以回到中央大厅准备结业。', 'good', '最后的拼图');
+          this.app.progress.markAIHistoryDone(skipped);
+          if (!skipped) {
+            this.app.audio.badge();
+            this.toast('AI 简史已看完，可以回到中央大厅准备结业。', 'good', '最后的拼图');
+          }
+        } else if (skipped) {
+          this.app.progress.markStorySkipped(finished.id);
         } else {
           this.app.progress.markKnowledge(finished.id, finished.tier as TierLevel);
           this.app.progress.markStorySeen(finished.id);
           this.app.audio.step();
+        }
+        if (this.autoStoryExhibit === ex && this.storyPlayer.isExpanded) {
+          window.clearTimeout(this.autoStoryTimer);
+          this.autoStoryTimer = window.setTimeout(() => {
+            if (this.currentExhibit === ex && this.storyPlayer.hasEnded) this.collapseStory();
+          }, skipped ? 0 : 1000);
         }
       },
       autoPlay,
@@ -778,6 +792,51 @@ export class UIManager {
 
   pauseStory(): void {
     this.storyPlayer.pause();
+  }
+
+  dispose(): void {
+    window.clearTimeout(this.autoStoryTimer);
+    this.storyPlayer.dispose();
+  }
+
+  resumeStory(): void {
+    if (this.storyPlayer.hasStory && !this.storyPlayer.hasEnded) this.storyPlayer.play();
+  }
+
+  hasStoryEnded(): boolean {
+    return this.storyPlayer.hasEnded;
+  }
+
+  playStoryFullscreen(): boolean {
+    this.setDockTab('knowledge', false);
+    if (!this.storyPlayer.hasStory) return false;
+    this.expandStory();
+    this.storyPlayer.play();
+    return true;
+  }
+
+  setCinema(active: boolean): void {
+    document.body.classList.toggle('cinema-on', active);
+    byId('cinema-controls').classList.toggle('hidden', !active);
+    this.els.intro.inert = active;
+    this.els.screenOverlay.inert = active;
+    this.syncStoryOpenClass();
+    this.setCinemaPaused(false);
+    if (active) byId('cinema-chapter').focus();
+  }
+
+  setCinemaPaused(paused: boolean): void {
+    const button = byId('btn-cinema-pause');
+    button.textContent = paused ? '继续播放' : '暂停';
+    button.setAttribute('aria-pressed', String(paused));
+  }
+
+  setCinemaChapter(title: string, caption: string): void {
+    const heading = byId('cinema-chapter');
+    if (heading.textContent !== title) heading.textContent = title;
+    const subtitle = byId('cinema-caption');
+    subtitle.textContent = caption;
+    subtitle.classList.toggle('hidden', !caption);
   }
 
   isStoryExpanded(): boolean {
@@ -793,7 +852,11 @@ export class UIManager {
   }
 
   private syncStoryOpenClass(): void {
-    document.body.classList.toggle('story-expanded-open', this.storyPlayer.isExpanded);
+    const expanded = this.storyPlayer.isExpanded;
+    const cinema = this.app.cinema.isActive;
+    document.body.classList.toggle('story-expanded-open', expanded);
+    this.els.focusUi.inert = cinema || expanded;
+    this.app.engine.setRenderingEnabled(!expanded);
   }
 
   getStoryInfo(): { playing: boolean; expanded: boolean; hasStory: boolean } {
@@ -986,6 +1049,8 @@ export class UIManager {
   }
 
   exitFocus(): void {
+    window.clearTimeout(this.autoStoryTimer);
+    this.autoStoryExhibit = null;
     this.closeScreenOverlay();
     this.storyPlayer.clear();
     this.storyLoadedId = '';
@@ -1001,7 +1066,7 @@ export class UIManager {
     if (this.currentZoneInfo) this.setAccent(this.currentZoneInfo.accentCss);
   }
 
-  setDockTab(tab: 'experiment' | 'knowledge'): void {
+  setDockTab(tab: 'experiment' | 'knowledge', autoPlay = true): void {
     const isKnowledge = tab === 'knowledge';
     this.els.focusTabExp.classList.toggle('active', !isKnowledge);
     this.els.focusTabKn.classList.toggle('active', isKnowledge);
@@ -1010,14 +1075,10 @@ export class UIManager {
     this.els.storyRoot.classList.toggle('hidden', !isKnowledge);
     if (isKnowledge) {
       this.renderKnowledge();
-      this.ensureStory(true);
+      this.ensureStory(autoPlay);
     } else {
       this.pauseStory();
     }
-  }
-
-  private markKnowledgeViewed(): void {
-    // 学习进度改为“动画看完/跳过后”再记录，避免打开知识页就自动算学会
   }
 
   private setKnowledgeTier(tier: TierLevel): void {
@@ -1101,6 +1162,7 @@ export class UIManager {
   /* ====================================================================== */
 
   private resetMissionUI(): void {
+    window.clearTimeout(this.autoStoryTimer);
     this.missionSteps = [];
     this.missionDone = [];
     this.missionHintText = '';
@@ -1160,14 +1222,26 @@ export class UIManager {
   }
 
   setMissionSteps(done: boolean[]): void {
-    this.missionDone = done;
+    const finished = this.missionSteps.length > 0 && this.missionSteps.every((_, index) => done[index]);
+    const wasFinished = this.missionSteps.every((_, index) => this.missionDone[index]);
+    this.missionDone = [...done];
     this.renderMissionSteps();
+    const exhibit = this.currentExhibit;
+    if (!finished || wasFinished || !exhibit || this.autoStoryExhibit || !this.app.canAutoPlayExperimentStory(exhibit)) return;
+    window.clearTimeout(this.autoStoryTimer);
+    this.autoStoryTimer = window.setTimeout(() => {
+      if (document.hidden || this.currentExhibit !== exhibit || this.els.focusTabKn.classList.contains('active') ||
+        !this.app.canAutoPlayExperimentStory(exhibit) || !this.missionSteps.every((_, index) => this.missionDone[index])) return;
+      this.closeScreenOverlay();
+      if (this.playStoryFullscreen()) this.autoStoryExhibit = exhibit;
+    }, 1300);
   }
 
   completeMissionStep(index: number): void {
     if (index < 0 || index >= this.missionDone.length) return;
-    this.missionDone[index] = true;
-    this.renderMissionSteps();
+    const done = [...this.missionDone];
+    done[index] = true;
+    this.setMissionSteps(done);
   }
 
   private renderMissionSteps(): void {

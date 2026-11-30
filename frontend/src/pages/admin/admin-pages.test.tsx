@@ -23,6 +23,7 @@ vi.mock("./authoring-api", async (importOriginal) => {
     ...actual,
     listAuthoringRevisions: vi.fn(),
     listAuthoringJobs: vi.fn(),
+    getAuthoringGateway: vi.fn(),
     getAuthoringJob: vi.fn(),
     getAuthoringPackage: vi.fn(),
   };
@@ -75,6 +76,9 @@ beforeEach(() => {
   });
   vi.mocked(authoringApi.getAuthoringJob).mockReset();
   vi.mocked(authoringApi.getAuthoringPackage).mockReset();
+  vi.mocked(authoringApi.getAuthoringGateway).mockReset().mockResolvedValue({
+    mode: "disabled", available: false, operations: [],
+  });
 });
 afterEach(cleanup);
 
@@ -110,6 +114,15 @@ describe("admin resources", () => {
 });
 
 describe("admin authoring", () => {
+  it("opens the draft form when the local Designer capability is available", async () => {
+    vi.mocked(authoringApi.getAuthoringGateway).mockResolvedValue({
+      mode: "local", available: true, operations: [{ id: "LESSON_PACKAGE_DRAFT", role: "designer" }],
+    });
+    render(<MemoryRouter><AdminAuthoringPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", { name: "新建草稿任务" }));
+    expect(await screen.findByRole("heading", { name: "创建教学草稿" })).toBeTruthy();
+  });
+
   it("restores a selected task and package from the URL after a refresh", async () => {
     const jobId = "22222222-2222-2222-2222-222222222222";
     const packageId = "33333333-3333-3333-3333-333333333333";

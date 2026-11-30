@@ -1,0 +1,69 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "game-junior-convolution",
+  "title": "卷积找边缘：标出亮暗变化",
+  "purpose": "GAME",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "在 5×5 网格上标出竖向边缘所在的位置。",
+  "knowledge_points": [
+    "卷积",
+    "边缘检测",
+    "特征图"
+  ],
+  "capabilities": [
+    "SCENES",
+    "CHECKPOINTS",
+    "COMPLETION"
+  ],
+  "scenes": [
+    {
+      "id": "step-1",
+      "title": "第 1 关",
+      "summary": "边缘在亮暗交界处，也就是中间那一列。"
+    },
+    {
+      "id": "step-2",
+      "title": "第 2 关",
+      "summary": "横向边缘在上下交界处，也就是中间那一行。"
+    },
+    {
+      "id": "step-3",
+      "title": "第 3 关",
+      "summary": "轮廓是方块和背景交界的地方，不是方块内部。"
+    },
+    {
+      "id": "step-4",
+      "title": "发现徽章",
+      "summary": "卷积核在图片上滑动，对局部像素加权求和。带正负权重的卷积核能检测亮暗边界，生成特征图；边缘是图像的重要基础特征。"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "step-1-read",
+      "scene_id": "step-1",
+      "text": "边缘在亮暗交界处，也就是中间那一列。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-2-read",
+      "scene_id": "step-2",
+      "text": "横向边缘在上下交界处，也就是中间那一行。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-3-read",
+      "scene_id": "step-3",
+      "text": "轮廓是方块和背景交界的地方，不是方块内部。",
+      "trigger": "SCENE_ENTER"
+    },
+    {
+      "id": "step-4-read",
+      "scene_id": "step-4",
+      "text": "卷积核在图片上滑动，对局部像素加权求和。带正负权重的卷积核能检测亮暗边界，生成特征图；边缘是图像的重要基础特征。",
+      "trigger": "SCENE_ENTER"
+    }
+  ]
+}

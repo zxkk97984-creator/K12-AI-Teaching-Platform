@@ -154,29 +154,11 @@ export class PlayerController {
 
   requestLock(): void {
     if (this.locked) return;
-    const el = this.canvas as HTMLCanvasElement & {
-      requestPointerLock: (options?: { unadjustedMovement?: boolean }) => Promise<void> | void;
-    };
     try {
-      const result = el.requestPointerLock({ unadjustedMovement: true });
-      if (result && typeof (result as Promise<void>).catch === 'function') {
-        (result as Promise<void>).catch(() => {
-          try {
-            const r2 = el.requestPointerLock();
-            if (r2 && typeof (r2 as Promise<void>).catch === 'function') {
-              (r2 as Promise<void>).catch(() => this.handlePointerLockError());
-            }
-          } catch {
-            this.handlePointerLockError();
-          }
-        });
-      }
+      const result = this.canvas.requestPointerLock();
+      if (result) void result.catch(this.handlePointerLockError);
     } catch {
-      try {
-        el.requestPointerLock();
-      } catch {
-        this.handlePointerLockError();
-      }
+      this.handlePointerLockError();
     }
   }
 

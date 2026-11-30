@@ -43,9 +43,11 @@
               每件展品都有可以动手的实验，以及配字幕的自然人声动画讲解。最后一站「AI 年轮」会把整条 AI 发展史串起来。
             </p>
             <div class="intro-actions">
-              <button id="btn-start" class="btn-primary">自由探索 <span class="arrow">→</span></button>
+              <button id="btn-start-cinema" type="button" class="btn-primary">讲解模式 <span class="arrow" aria-hidden="true">→</span></button>
+              <button id="btn-start-guided" type="button" class="btn-ghost">跟随小智</button>
+              <button id="btn-start" type="button" class="btn-ghost">自由探索</button>
               <button id="btn-intro-guide" class="btn-ghost">操作指南</button>
-                <button type="button" class="btn-ghost" data-scene-exit>返回 3D 体验</button>
+              <button type="button" class="btn-ghost" data-scene-exit>返回 3D 体验</button>
             </div>
             <div class="intro-stats" id="intro-stats"></div>
             <div class="intro-eras" id="intro-eras"></div>
@@ -380,6 +382,18 @@
         <div id="fade" class="fade"></div>
       </div>
     </div>
+
+    <section id="cinema-controls" class="cinema-controls hidden" aria-label="讲解模式">
+      <div class="cinema-heading">
+        <h2 id="cinema-chapter" aria-live="polite" tabindex="-1"></h2>
+        <div class="cinema-buttons">
+          <button id="btn-cinema-pause" type="button">暂停</button>
+          <button id="btn-cinema-stop" type="button">退出讲解</button>
+          <button type="button" data-scene-exit>返回 3D 体验</button>
+        </div>
+      </div>
+      <p id="cinema-caption" class="cinema-caption" aria-live="polite"></p>
+    </section>
 
     <script type="module" src="./src/main.ts"></script>
   </body>

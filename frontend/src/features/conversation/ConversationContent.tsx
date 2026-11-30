@@ -1,6 +1,4 @@
-import { createPortal } from "react-dom";
-import "../growth/automatic-memory.css";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useConversation } from "./ConversationProvider";
 import { isTerminal, runStatusText } from "./controller";
 import { MessageView, StreamingMessageView } from "./MessageView";
@@ -10,7 +8,9 @@ import { QuizGenerationCard } from "./QuizGenerationCard";
 import "./conversation.css";
 import { navigate } from "../identity/session";
 import { useAccount } from "../identity/AccountContext";
-import { useStudentVisualTheme } from "../../app/layout/studentVisualTheme";
+import { SearchField } from "../../shared/SearchField";
+import { CompanionHeadAvatar, useCompanionName } from "../companion/CompanionAvatar";
+import { SessionActions } from "./SessionActions";
 import { ConversationComposer } from "./ConversationComposer";
 import { useReplyAutoNarration } from "../voice/useReplyAutoNarration";
 
@@ -84,7 +84,7 @@ export function ConversationCompactOptions({ chapterId, onSelect, partnerSetting
       }}>{tab.label}</button>)}</div>
     <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${view}`}>
       {view === "history" ? <section className="conv-history" aria-label="对话记录">
-        <div className="conv-history-heading"><input type="search" placeholder="搜索对话" aria-label="搜索宠物对话记录" value={query} onChange={(event) => setQuery(event.target.value)} /><button type="button" className="secondary" data-testid="start-free-session" onClick={() => { void controller.start().then((sessionId) => { if (sessionId) onSelect?.(); }); }} disabled={busy}><span aria-hidden="true">＋</span>新对话</button></div>
+        <div className="conv-history-heading"><SearchField label="搜索宠物对话记录" placeholder="搜索对话" value={query} onChange={setQuery} /><button type="button" className="secondary" data-testid="start-free-session" onClick={() => { void controller.start().then((sessionId) => { if (sessionId) onSelect?.(); }); }} disabled={busy}><span aria-hidden="true">＋</span>新对话</button></div>
         {filtered.length === 0 ? <p className="conv-muted" data-testid="history-empty">{query.trim() ? "没有找到这个对话。" : "还没有对话记录，先问一个问题吧。"}</p> :
           <ul>{filtered.map((session) => {
             const title = session.title ?? session.chapter_title ?? "新对话";
@@ -98,6 +98,7 @@ export function ConversationCompactOptions({ chapterId, onSelect, partnerSetting
 
 export function ConversationContent({ chapterId, compact = false, showCompatibilityHistory = false, requestedSessionId, beforeSend, learningWorkspace = false }: { chapterId?: string; compact?: boolean; showCompatibilityHistory?: boolean; requestedSessionId?: string | null; beforeSend?: () => Promise<void>; learningWorkspace?: boolean }) {
   const stage = useAccount()?.profile?.stage;
+  const companionName = useCompanionName();
   const replyVoice = useReplyAutoNarration();
   const welcomePrompts = stage === "PRIMARY_LOWER" ? YOUNG_PROMPTS : stage === "PRIMARY_UPPER" ? UPPER_PROMPTS : WELCOME_PROMPTS;
   const miniPrompts = stage === "PRIMARY_LOWER" ? YOUNG_PROMPTS : stage === "PRIMARY_UPPER" ? UPPER_PROMPTS : MINI_PROMPTS;
@@ -113,7 +114,6 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
     catch (caught) { setPrepareError(caught instanceof Error ? caught.message : "当前操作未保存，请重试。问题草稿已保留。"); }
     finally { preparingRef.current = false; setPreparingSend(false); }
   };
-  const [historyQuery, setHistoryQuery] = useState("");
   const [draftNotice, setDraftNotice] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { void controller.initialize(); }, [controller]);
@@ -121,10 +121,6 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
   const availableChapters = chapterId ? chapters.filter((chapter) => chapter.chapter_id === chapterId) : chapters;
   const featuredChapter = availableChapters[0];
   const otherChapters = availableChapters.slice(1);
-  const filteredSessions = sessions.filter((session) => {
-    const label = session.title ?? session.chapter_title ?? "新对话";
-    return !historyQuery.trim() || label.toLowerCase().includes(historyQuery.trim().toLowerCase());
-  });
   const updateDraftFromVoice = (text: string) => {
     controller.setDraft(text);
     input.current?.focus();
@@ -153,7 +149,7 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
     {prepareError ? <p className="conv-error" role="alert">{prepareError} 问题草稿已保留。</p> : null}
     {error ? <div className="conv-error" role="alert">{error}<button className="secondary" onClick={() => void controller.reconnect()}>重试</button></div> : null}
     {loading ? <p role="status" className="conv-mini-loading">正在读取对话…</p> : null}
-    {detail ? <ConversationThread compact learningWorkspace={learningWorkspace} detail={detail} run={run} transport={transport} draft={draft} inputId={inputId} inputRef={input} busy={busy} sending={sending}
+    {detail ? <ConversationThread key={detail.id} compact learningWorkspace={learningWorkspace} detail={detail} run={run} transport={transport} draft={draft} inputId={inputId} inputRef={input} busy={busy} sending={sending}
       onDraft={updateDraft} onVoice={updateDraftFromVoice} onSend={() => void send()} onCancel={() => void controller.cancel()} /> : <>
       <section className="conv-mini-welcome">{quizRequest ? <PracticeRequestCard /> : <><h2>今天想聊点什么？</h2><p>{stage === "PRIMARY_LOWER" ? "一个故事、一个发现，都可以。" : "一个知识点、一段思路，都可以。"}</p><div className="conv-mini-prompts od-stack" aria-label="快捷提问">{miniPrompts.map((prompt) => <button type="button" key={prompt.title} className="conv-mini-prompt od-row" onClick={() => applySuggestion(prompt.value)}><span className="conv-mini-prompt-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={prompt.path} /></svg></span><span className="od-field od-fill"><strong>{prompt.title}</strong><span>{prompt.value}</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>)}</div>{draftNotice ? <p className="conv-draft-notice" role="status">{draftNotice}</p> : null}</>}</section>
       <ConversationComposer compact inputId={inputId} inputRef={input} draft={draft} busy={busy} sending={sending} onDraft={updateDraft} onVoice={updateDraftFromVoice} onSend={() => void send()} />
@@ -162,27 +158,26 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
 
   return <div className="conversation-content conversation-content--full" data-welcome={detail ? undefined : "true"}>
     {replyVoice.notice ? <p className="conv-voice-note conv-reply-voice-status" role="status">{replyVoice.notice}</p> : null}
-    {/* The calm backdrop belongs to the welcome surface only. A populated
-        thread is long reading matter, which chapter 07 steers away from a
-        moving background. */}
-
     {error ? <div className="conv-error" role="alert" data-testid="conversation-error"><span>{error}</span>
       <button className="secondary" onClick={() => void (waitingForRequestedSession && requestedSessionId ? controller.select(requestedSessionId) : controller.reconnect())}>重新读取状态</button></div> : null}
     {loading ? <p role="status">正在加载…</p> : null}
     {showCompatibilityHistory ? <nav className="sr-only" aria-label="对话历史">
-      {filteredSessions.length === 0 ? <p data-testid="history-empty">还没有对话记录，先问一个问题吧。</p> : <ul>{filteredSessions.map((session) => <li key={session.id}><button data-testid="history-item" type="button">{session.title ?? session.chapter_title ?? "新对话"} · {session.message_count} 条消息</button></li>)}</ul>}
+      {sessions.length === 0 ? <p data-testid="history-empty">还没有对话记录，先问一个问题吧。</p> : <ul>{sessions.map((session) => <li key={session.id}><button data-testid="history-item" type="button">{session.title ?? session.chapter_title ?? "新对话"} · {session.message_count} 条消息</button></li>)}</ul>}
     </nav> : null}
     <div className="conv-workspace">
       <section className="conv-main" aria-label="霜铃对话">
 
         {selecting && !waitingForRequestedSession ? <p role="status" className="conv-loading">正在读取对话…</p> : null}
-        {waitingForRequestedSession ? <p role="status" className="conv-route-loading">{error ? "无法打开这段对话，请重试。" : "正在打开对话…"}</p> : detail ? <ConversationThread detail={detail} run={run} transport={transport} draft={draft} inputId={inputId} inputRef={input} busy={busy} sending={sending}
+        {waitingForRequestedSession ? <p role="status" className="conv-route-loading">{error ? "无法打开这段对话，请重试。" : "正在打开对话…"}</p> : detail ? <ConversationThread key={detail.id} detail={detail} run={run} transport={transport} draft={draft} inputId={inputId} inputRef={input} busy={busy} sending={sending}
           onDraft={updateDraft} onVoice={updateDraftFromVoice} onSend={() => void send()} onCancel={() => void controller.cancel()} /> :
           <>
             <div className="conv-welcome-scroll">
             <header className="conv-welcome" data-pet-avoid>
-              <h2>今天想学点什么？</h2>
-              <p>说说你不懂的地方，霜铃陪你一步步想明白。</p>
+              <CompanionHeadAvatar size={48} />
+              <div>
+                <h2>今天想学点什么？</h2>
+                <p>卡在什么地方？{companionName}陪你一起想。</p>
+              </div>
             </header>
             <section className="conv-prompt-section" aria-label="推荐问题">
               <div className="conv-quick-prompts" role="group" aria-label="推荐问题">
@@ -230,6 +225,7 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
 }) {
   const { controller,quizJobs,reference,quizRequest } = useConversation();
   const messagesRef = useRef<HTMLOListElement>(null);
+  const [showLatest, setShowLatest] = useState(false);
   const followBottom = useRef(true);
   const previousScrollSignature = useRef("");
   // Chapter-bound teaching can contain protected exercise material. Only a
@@ -241,6 +237,16 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
     run?.session_id === detail.id && run.status === "SUCCEEDED" && run.card &&
     run.result_message_id && !detail.messages.some((message) => message.id === run.result_message_id),
   );
+  const showRunStatus = run && run.status !== "SUCCEEDED";
+  const questionByReply = useMemo(() => {
+    const questions = new Map<string, string>();
+    let lastQuestion = "";
+    for (const message of detail.messages) {
+      if (message.role === "USER") lastQuestion = message.content_markdown;
+      else if (lastQuestion) questions.set(message.id, lastQuestion);
+    }
+    return questions;
+  }, [detail.messages]);
   // A failed or interrupted run has already stored its question. Match its run id
   // so another tab's later question cannot be mistaken for this run's input.
   const lastMessage = detail.messages.at(-1);
@@ -263,9 +269,10 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
       }
     }
   }, [detail.messages.length, learningWorkspace, run?.draft_markdown, run?.status, quizRequest, quizJobs]);
-  return <div className="conv-thread">{reference && <p className="conv-current-reference">当前参考：{reference}</p>}<ol ref={messagesRef} className="conv-messages" aria-live="polite" aria-label="对话消息" onScroll={(event) => {
+  return <div className="conv-thread">{reference && <p className="conv-current-reference">当前参考：{reference}</p>}<ol ref={messagesRef} className="conv-messages" aria-live="polite" aria-label="对话消息" tabIndex={0} onScroll={(event) => {
     const element = event.currentTarget;
     followBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+    if (!learningWorkspace) setShowLatest(!followBottom.current);
   }}>
     {detail.messages.length === 0 ? <li className="conv-thread-starter">
       <span>新的对话</span>
@@ -273,16 +280,16 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
       <h2>{detail.chapter_id && detail.chapter_title ? `一起读懂「${detail.chapter_title}」` : "今天想弄懂什么？"}</h2>
       <p>{detail.chapter_id ? "霜铃会参考这章课程内容。先在下方写下你的问题吧。" : "从一个问题开始，霜铃会和你一起找思路。"}</p>
     </li> : null}
-    {detail.messages.map((message, index) => {
-      const previousQuestion = [...detail.messages.slice(0, index)].reverse().find((item) => item.role === "USER");
+    {detail.messages.map((message) => {
+      const previousQuestion = questionByReply.get(message.id);
       const job = quizJobs.find((item) => item.source_message_id === message.id);
       const extra = message.role === "ASSISTANT" && message.card ? <QuizGenerationCard
         conversationId={detail.id} messageId={message.id} sourceStage={detail.stage}
-        suggestedTopic={(detail.chapter_title || previousQuestion?.content_markdown || message.content_markdown).slice(0, 160)}
+        suggestedTopic={(detail.chapter_title || previousQuestion || message.content_markdown).slice(0, 160)}
         job={job} onJob={() => void controller.refreshQuizJobs()}
       /> : null;
       return <MessageView key={message.id} message={message} extra={message.role === "USER" && job ? <PracticeJobCard job={job} /> : extra} onRetryLookup={!busy && previousQuestion ? () => {
-        onDraft(previousQuestion.content_markdown);
+        onDraft(previousQuestion);
         inputRef.current?.focus();
       } : undefined} />;
     })}
@@ -296,7 +303,15 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
       created_at: run.completed_at ?? run.created_at,
     }} /> : null}
     {quizRequest ? <li className="conv-message-assistant"><PracticeRequestCard /></li> : null}</ol>
-    {run ? <div className="conv-run" role="status" data-testid="run-status"><span>{run.status === "FAILED" ? failureText(run.error_category) : runStatusText(run)}{run.session_id !== detail.id ? "（另一节课）" : ""}</span>
+    {showLatest ? <button type="button" className="secondary conv-jump-latest" onClick={() => {
+      const target = messagesRef.current;
+      if (!target) return;
+      followBottom.current = true;
+      target.scrollTop = target.scrollHeight;
+      setShowLatest(false);
+      target.focus({ preventScroll: true });
+    }}>回到最新消息</button> : null}
+    {showRunStatus ? <div className="conv-run" role="status" data-testid="run-status"><span>{run.status === "FAILED" ? failureText(run.error_category) : runStatusText(run)}{run.session_id !== detail.id ? "（另一节课）" : ""}</span>
       {transport === "polling" && !isTerminal(run) ? <span className="conv-run-connection">连接不稳，继续读取中…</span> : null}
       {failedQuestion && !questionInDraft ? <button type="button" className="secondary" disabled={Boolean(draft.trim())} onClick={() => {
         onDraft(failedQuestion);
@@ -306,71 +321,4 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
       {!isTerminal(run) ? <button className="secondary" data-testid="cancel-run" onClick={onCancel}>取消</button> : null}</div> : null}
     <ConversationComposer compact={compact} inputId={inputId} inputRef={inputRef} draft={draft} busy={busy} sending={sending} contextLabel={detail.chapter_id ? `当前参考：${detail.chapter_title}` : undefined} onDraft={onDraft} onVoice={onVoice} onSend={onSend} />
   </div>;
-}
-
-function SessionActions({ sessionId, title, controller }: { sessionId: string; title: string; controller: ReturnType<typeof useConversation>["controller"] }) {
-  const visualTheme = useStudentVisualTheme();
-  // R30: renaming and archiving are not idempotent from the UI's point of view,
-  // so a second click while one is in flight must be refused rather than
-  // firing a duplicate request.
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [menuPosition, setMenuPosition] = useState<{ left: number; top: number } | null>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-  useEffect(() => {
-    const element = menu.current;
-    if (!menuPosition || !element) return;
-    element.showPopover?.();
-    element.querySelector<HTMLButtonElement>("button")?.focus();
-    const closeOnScroll = () => setMenuPosition(null);
-    window.addEventListener("scroll", closeOnScroll, true);
-    window.addEventListener("resize", closeOnScroll);
-    return () => {
-      window.removeEventListener("scroll", closeOnScroll, true);
-      window.removeEventListener("resize", closeOnScroll);
-      if (element.hidePopover && element.matches(":popover-open")) element.hidePopover();
-      if (trigger.current?.isConnected) trigger.current.focus();
-    };
-  }, [menuPosition]);
-  const menuKeys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setMenuPosition(null); return; }
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-    items[next]?.focus();
-  };
-  const run = async (action: () => Promise<void>) => {
-    if (busyAction) return;
-    setBusyAction("pending");
-    try { await action(); }
-    catch (error) { window.alert(error instanceof Error ? error.message : "操作失败，请重试"); }
-    finally { setBusyAction(null); }
-  };
-  return <><button ref={trigger} type="button" className="secondary conv-session-more" aria-label={`更多操作：${title}`} title="更多操作" aria-haspopup="menu" aria-expanded={Boolean(menuPosition)} aria-controls={menuPosition ? menuId : undefined} disabled={busyAction !== null} onClick={() => {
-    if (menuPosition) { setMenuPosition(null); return; }
-    const bounds = trigger.current!.getBoundingClientRect();
-    setMenuPosition({ left: Math.max(12, Math.min(bounds.right - 172, window.innerWidth - 184)), top: Math.max(12, Math.min(bounds.bottom + 4, window.innerHeight - 144)) });
-  }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg></button>
-    {menuPosition ? createPortal(<div ref={menu} id={menuId} popover="auto" className="conv-session-menu" data-student-visual={visualTheme} role="menu" aria-label={`对话操作：${title}`} style={menuPosition} onKeyDown={menuKeys} onToggle={(event) => { if ((event.nativeEvent as ToggleEvent).newState === "closed") setMenuPosition(null); }}>
-      <button type="button" role="menuitem" className="secondary" disabled={busyAction !== null} onClick={() => {
-        setMenuPosition(null);
-        const next = window.prompt("给这段对话取个名字", title);
-        if (next?.trim()) void run(() => controller.rename(sessionId, next.trim()));
-      }}>重命名</button>
-      <button type="button" role="menuitem" className="secondary" disabled={busyAction !== null} onClick={() => { setMenuPosition(null); void run(() => controller.archive(sessionId)); }}>归档</button>
-      <button type="button" role="menuitem" className="secondary" disabled={busyAction !== null} onClick={() => { setMenuPosition(null); setDeleteOpen(true); }}>删除</button>
-    </div>, document.body) : null}
-    {deleteOpen && <DeleteConversationDialog busy={busyAction !== null} onClose={() => setDeleteOpen(false)} onDelete={(forget) => void run(async () => { await controller.remove(sessionId, forget); setDeleteOpen(false); })} />}</>;
-}
-
-function DeleteConversationDialog({ busy, onClose, onDelete }: { busy: boolean; onClose: () => void; onDelete: (forget: boolean) => void }) {
-  const visualTheme = useStudentVisualTheme();
-  const ref = useRef<HTMLDialogElement>(null);
-  const [forget, setForget] = useState(false);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  return createPortal(<dialog className="memory-native-dialog" data-student-visual={visualTheme} ref={ref} onCancel={onClose} aria-labelledby="delete-conversation-title"><h2 id="delete-conversation-title">删除这段对话？</h2><p>聊天记录删除后不可恢复。默认保留已整理的个人记忆。</p><label><input type="checkbox" checked={forget} onChange={(e) => setForget(e.target.checked)} /> 同时遗忘相关自动记忆（保留手写内容）</label><div className="memory-actions"><button type="button" disabled={busy} onClick={onClose}>取消</button><button type="button" disabled={busy} onClick={() => onDelete(forget)}>确认删除</button></div></dialog>, document.body);
 }
