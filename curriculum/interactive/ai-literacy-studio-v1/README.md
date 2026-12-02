@@ -1,17 +1,17 @@
 # 霜铃 AI 通识课配套工坊 v1
 
-面向《人工智能通识课》四学段的 60 份原创离线内容：**20 份动画讲解、20 个趣味游戏、20 个互动实验**。
-每份内容绑定 `ai-literacy-k12` 的一个章节；章节页会出现「看一看，动一动」，`/animations`、`/practice`、
+面向《人工智能通识课》四学段的 40 份原创离线内容：**20 个趣味游戏、20 个互动实验**（旧版 HTML 动画讲解已下线，动画讲解由课程视频承担）。
+每份内容绑定 `ai-literacy-k12` 的一个章节；章节页会出现「看一看，动一动」，`/practice` 与
 `/activities` 按学段展示。
 
-| 学段 | 动画讲解 | 趣味游戏 | 互动实验 | 小计 |
-| --- | ---: | ---: | ---: | ---: |
-| 小学低段 | 5 | 5 | 5 | 15 |
-| 小学高段 | 5 | 5 | 5 | 15 |
-| 初中 | 5 | 5 | 5 | 15 |
-| 高中 | 5 | 5 | 5 | 15 |
+| 学段 | 趣味游戏 | 互动实验 | 小计 |
+| --- | ---: | ---: | ---: |
+| 小学低段 | 5 | 5 | 10 |
+| 小学高段 | 5 | 5 | 10 |
+| 初中 | 5 | 5 | 10 |
+| 高中 | 5 | 5 | 10 |
 
-内容由 `source/catalogue_lessons*.py`、`source/catalogue_games.py`、
+内容由 `source/catalogue_games.py`（及 `source/lower_games/`）、
 `source/catalogue_labs.py` 定义，`source/build.py` 确定性生成 `packages/<key>/` 下的
 `manifest.json`、`index.html`、`cover.svg` 和根目录 `catalog.json`。HTML 内联 CSS、JavaScript
 与 SVG，可离线打开；平台内通过现有 `K12` SDK 保存检查点、朗读和完成，不连接外部服务。

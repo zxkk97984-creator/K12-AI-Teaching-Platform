@@ -240,7 +240,6 @@ run_setup() {
       uv run --locked python -m app.modules.identity.demo
     fi
     if [ "${APP_ENV:-development}" != production ]; then
-      uv run --locked python -m app.scripts.import_learning_activities
       uv run --locked python -m app.scripts.import_learning_activities \
         --content-root ../curriculum/interactive/ai-playgrounds-v1
       uv run --locked python -m app.scripts.import_learning_activities \

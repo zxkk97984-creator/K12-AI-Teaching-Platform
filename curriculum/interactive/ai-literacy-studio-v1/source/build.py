@@ -4,6 +4,7 @@ Each activity is a self-contained HTML document with a manifest, cover and
 inline CSS/JS. The course binding points at the AI literacy course chapters;
 the importer creates resources and chapter links from catalog.json.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -12,6 +13,7 @@ import json
 from pathlib import Path
 
 from catalogue import ACTIVITIES, COURSE, STAGES
+from lower_games import LOWER_GAME_BUILDERS
 
 SOURCE = Path(__file__).resolve().parent
 ROOT = SOURCE.parent
@@ -27,67 +29,47 @@ ROBOT = (
     '<path d="M38 63q12 10 24 0M30 80v9m40-9v9" fill="none" stroke="var(--accent)" '
     'stroke-width="3" stroke-linecap="round"/></svg>'
 )
-PURPOSE_LABEL = {"LESSON": "动画讲解", "GAME": "趣味游戏", "EXPERIMENT": "互动实验"}
+PURPOSE_LABEL = {"GAME": "趣味游戏", "EXPERIMENT": "互动实验"}
 
 
 def compile_activity(activity: dict) -> tuple[dict, str, str, dict]:
     data = dict(activity)
+    if data["purpose"] == "GAME" and data.get("mode") == "custom":
+        builder = LOWER_GAME_BUILDERS[data["builder"]]
+        return builder(data)
     stage_label, accent, soft = STAGES[data["stage"]]
     purpose = data["purpose"]
 
-    if purpose == "LESSON":
-        scenes = []
-        for index, scene in enumerate(data["scenes"], 1):
-            scenes.append(
-                {
-                    "id": f"scene-{index:02d}",
-                    "title": scene["title"],
-                    "summary": scene["text"],
-                }
-            )
-        prompts = [
-            {
-                "id": scene["id"] + "-read",
-                "scene_id": scene["id"],
-                "text": scene["summary"],
-                "trigger": "SCENE_ENTER",
-            }
-            for scene in scenes
+    rounds = data.get("rounds", [])
+    if purpose == "GAME":
+        titles = [f"第 {index + 1} 关" for index in range(len(rounds))] + ["发现徽章"]
+        summaries = [round_.get("hint", data["summary"]) for round_ in rounds] + [
+            data["discovery"]
         ]
-        capabilities = ["SCENES", "CHECKPOINTS"]
-        script = (SOURCE / "lesson_runtime.js").read_text(encoding="utf-8")
-        footer_button = ""
     else:
-        rounds = data.get("rounds", [])
-        if purpose == "GAME":
-            titles = [f"第 {index + 1} 关" for index in range(len(rounds))] + ["发现徽章"]
-            summaries = [
-                round_.get("hint", data["summary"]) for round_ in rounds
-            ] + [data["discovery"]]
-        else:
-            titles = ["观察问题", "改变设置", "比较证据", "实验回顾"]
-            summaries = [
-                data["summary"],
-                "改变一个输入，观察实际计算的结果；可以记录当前设置。",
-                "保留其他条件，再改变一个设置；记录至少两次不同观察。",
-                data["discovery"],
-            ]
-        scenes = [
-            {"id": f"step-{index + 1}", "title": title, "summary": summaries[index]}
-            for index, title in enumerate(titles)
+        titles = ["观察问题", "改变设置", "比较证据", "实验回顾"]
+        summaries = [
+            data["summary"],
+            "改变一个输入，观察实际计算的结果；可以记录当前设置。",
+            "保留其他条件，再改变一个设置；记录至少两次不同观察。",
+            data["discovery"],
         ]
-        prompts = [
-            {
-                "id": scene["id"] + "-read",
-                "scene_id": scene["id"],
-                "text": scene["summary"],
-                "trigger": "SCENE_ENTER",
-            }
-            for scene in scenes
-        ]
-        capabilities = ["SCENES", "CHECKPOINTS", "COMPLETION"]
-        script = (SOURCE / "activity_runtime.js").read_text(encoding="utf-8")
-        footer_button = "领取发现徽章" if purpose == "GAME" else "确认完成实验"
+    scenes = [
+        {"id": f"step-{index + 1}", "title": title, "summary": summaries[index]}
+        for index, title in enumerate(titles)
+    ]
+    prompts = [
+        {
+            "id": scene["id"] + "-read",
+            "scene_id": scene["id"],
+            "text": scene["summary"],
+            "trigger": "SCENE_ENTER",
+        }
+        for scene in scenes
+    ]
+    capabilities = ["SCENES", "CHECKPOINTS", "COMPLETION"]
+    script = (SOURCE / "activity_runtime.js").read_text(encoding="utf-8")
+    footer_button = "领取发现徽章" if purpose == "GAME" else "确认完成实验"
 
     manifest = {
         "schema_version": "k12-interactive-v1",
@@ -105,13 +87,7 @@ def compile_activity(activity: dict) -> tuple[dict, str, str, dict]:
         "prompts": prompts,
     }
     payload = dict(data)
-    if purpose == "LESSON":
-        payload["scenes"] = [
-            {**scene, "id": f"scene-{index:02d}"}
-            for index, scene in enumerate(data["scenes"], 1)
-        ]
-    else:
-        payload["scenes"] = scenes
+    payload["scenes"] = scenes
     title = html.escape(data["title"])
     js = "\n".join(
         (
@@ -121,32 +97,26 @@ def compile_activity(activity: dict) -> tuple[dict, str, str, dict]:
     ).replace("</", "<\\/")
     css = (SOURCE / "style.css").read_text(encoding="utf-8")
     css += f"\n:root{{--accent:{accent};--soft:{soft};}}"
-    finish = (
-        f'<button type="button" id="finish" class="primary">{footer_button}</button>'
-        if footer_button
-        else ""
-    )
     document = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
 <style>{css}</style></head><body>
 <header><div><span class="eyebrow">霜铃 · {stage_label} · {PURPOSE_LABEL[purpose]}</span>
-<h1>{title}</h1><p>{html.escape(data['summary'])}</p></div>{ROBOT}</header>
+<h1>{title}</h1><p>{html.escape(data["summary"])}</p></div>{ROBOT}</header>
 <main class="shell"><nav id="scenes" class="scenes" aria-label="活动环节"></nav>
 <section class="task"><div><h2 id="scene-title"></h2><p id="task-copy"></p></div>
 <span class="badge" id="progress"></span></section>
 <section id="board" class="board" aria-label="互动操作区"></section>
-<p class="note">{html.escape(data['discovery'])}</p>
+<p class="note">{html.escape(data["discovery"])}</p>
 <div class="controls"><button type="button" id="read">朗读本步讲解</button>
 <button type="button" id="ask">问问老师</button></div>
 <p id="error" class="error" role="alert"></p>
 <footer class="toolbar"><small id="save-status" role="status">正在准备活动…</small>
-<div class="cluster"><button type="button" id="retry" hidden>重试保存</button>{finish}</div></footer>
+<div class="cluster"><button type="button" id="retry" hidden>重试保存</button><button type="button" id="finish" class="primary">{footer_button}</button></div></footer>
 <p class="source-note">霜铃原创 · AI 辅助编写 · 合成教学数据 · 本地演示内容，未经人工教学审校。
 画布内计算为本地教学模拟；问老师由平台教师服务提供，不把模拟结果作为正式题目成绩。</p>
 </main><script>{js}</script></body></html>"""
 
     subtitle = {
-        "LESSON": "动画讲解 · 分幕观看",
         "GAME": "趣味练习 · 三关探索",
         "EXPERIMENT": "互动实验 · 改变设置与对照",
     }[purpose]
@@ -198,11 +168,12 @@ def build(check: bool = False) -> None:
             else:
                 folder.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
-    catalog = json.dumps(dict(items=items), ensure_ascii=False, indent=2) + "\n"
+    catalog = json.dumps({"items": items}, ensure_ascii=False, indent=2) + "\n"
     if check:
-        if not (ROOT / "catalog.json").exists() or (ROOT / "catalog.json").read_text(
-            encoding="utf-8"
-        ) != catalog:
+        if (
+            not (ROOT / "catalog.json").exists()
+            or (ROOT / "catalog.json").read_text(encoding="utf-8") != catalog
+        ):
             failures.append("catalog.json")
     else:
         (ROOT / "catalog.json").write_text(catalog, encoding="utf-8")

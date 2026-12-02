@@ -10,27 +10,6 @@ def add(key, stage, title, kind, summary, knowledge, rounds=None, purpose='GAME'
     ACTIVITIES.append(dict(key=key, stage=stage, title=title, kind=kind, summary=summary,
                            knowledge=knowledge, rounds=rounds or [], purpose=purpose, **options))
 
-add('game-pattern-garden', 'PRIMARY_LOWER', '图案花园·帮机器人找规律', 'pattern',
-    '观察图形队列，为机器人补上下一张图卡；三关认识观察、预测和检查。',
-    ['模式识别', '观察与预测', '人工核验'], [
-        dict(sequence=['circle','square','circle','square'], choices=['circle','square','star'], target='circle', hint='圆圆、方方交替出现。'),
-        dict(sequence=['star','star','circle','star','star'], choices=['circle','square','star'], target='circle', hint='每两颗星星后面跟一个圆。'),
-        dict(sequence=['circle','square','star','circle','square'], choices=['circle','square','star'], target='star', hint='三个图案一组，看看这一组少了谁。'),
-    ], discovery='根据已有例子可以提出预测，但要检查规律。这里按预设重复规则演示，并没有训练真正的 AI。')
-add('game-robot-postman', 'PRIMARY_LOWER', '机器人邮递员·排好送信指令', 'route',
-    '把方向按钮排成一串指令，带机器人绕开障碍送到信箱；走错后可以撤回重试。',
-    ['指令与顺序', '机器人', '调试'], [
-        dict(start=0, goal=8, walls=[4], hint='从左上角出发，绕开中间的石头。'),
-        dict(start=2, goal=6, walls=[4], hint='这次从右上角出发，信箱在左下角。'),
-        dict(start=6, goal=2, walls=[4], hint='反过来走时，方向也要重新想一想。'),
-    ], discovery='机器人按指令行动，指令的顺序很重要。按规则执行的程序不等于会学习的 AI。')
-add('game-shape-labels', 'PRIMARY_LOWER', '图卡整理员·给样例贴标签', 'labels',
-    '为不同颜色的图卡贴上形状标签，不被颜色干扰；认识标签和样例的关系。',
-    ['数据标签', '特征', '标签质量'], [
-        dict(cards=['circle','square','circle'], colors=['#e98b6f','#e98b6f','#6f9ed0'], hint='只看形状：圆形贴“圆圆族”，有角贴“角角族”。'),
-        dict(cards=['triangle','circle','square'], colors=['#86b49c','#e5bc64','#e5bc64'], hint='三角形和正方形都有角，它们可以放进同一类。'),
-        dict(cards=['star','circle','triangle'], colors=['#6f9ed0','#6f9ed0','#e98b6f'], hint='同样的颜色不一定有同样的形状。'),
-    ], discovery='标签告诉计算机我们想分的类别。标签要一致、准确，颜色不同也可能属于同一类。')
 add('game-binary-lanterns', 'PRIMARY_UPPER', '二进制灯笼·点亮数字密码', 'bits',
     '切换四盏数值灯笼，用 0 和 1 表示指定数字；在三关中理解二进制位权。',
     ['二进制', '位权', '信息表示'], [dict(target=10),dict(target=7),dict(target=13)],
@@ -126,7 +105,6 @@ add('lab-imbalanced-metrics', 'SENIOR', '少数类检测实验·准确率之外�
 
 # Bind each activity to a relevant existing chapter; do not create duplicate courses.
 LINKS = {
-    'game-robot-postman': ('primary-ai', 'ch-010-lower'),
     'game-keyword-library': ('primary-ai', 'ch-014-upper'),
     'game-book-recommender': ('primary-ai', 'ch-012-upper'),
     'game-neighbor-rescue': ('junior-algorithms', 'ch-010-main'),

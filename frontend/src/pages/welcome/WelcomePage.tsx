@@ -31,7 +31,7 @@ const STAGE_COPY: Record<
     copy: "读绘本、看动画、玩分类小游戏。把抽象的概念变成看得见的小发现，有问题就问问 AI 老师。",
     tags: ["绘本阅读", "动画讲解", "趣味挑战"],
     prompt: "AI 怎么认出一个苹果？",
-    activity: "训练小小 AI · 水果分类员",
+    activity: "涂鸦猜猜乐 · 神笔小 AI",
     theme: "lower",
   },
   PRIMARY_UPPER: {

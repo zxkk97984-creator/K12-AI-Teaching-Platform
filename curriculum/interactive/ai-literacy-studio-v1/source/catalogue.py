@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from catalogue_games import GAMES
 from catalogue_labs import LABS
-from catalogue_lessons import LESSONS
 
 COURSE = "ai-literacy-k12"
 
@@ -15,4 +14,4 @@ STAGES = {
     "SENIOR": ("高中", "#234663", "#e7f0f8"),
 }
 
-ACTIVITIES = LESSONS + GAMES + LABS
+ACTIVITIES = GAMES + LABS

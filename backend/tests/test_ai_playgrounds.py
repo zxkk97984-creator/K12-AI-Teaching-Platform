@@ -50,9 +50,9 @@ def test_all_stages_have_original_games_and_secondary_experiments():
         assert not BeautifulSoup(document, "html.parser").select("script[src], iframe, form")
         assert "合成教学数据" in document and "未经人工教学审校" in document
         assert "确认完成" in document or "领取发现徽章" in document
-    assert len(ITEMS) == 18
+    assert len(ITEMS) == 15
     for stage in ["PRIMARY_LOWER", "PRIMARY_UPPER", "JUNIOR", "SENIOR"]:
-        assert counts[stage, "GAME"] == 3
+        assert counts[stage, "GAME"] == (0 if stage == "PRIMARY_LOWER" else 3)
         assert counts[stage, "EXPERIMENT"] == (3 if stage in {"JUNIOR", "SENIOR"} else 0)
 
 
@@ -75,7 +75,7 @@ async def test_idempotent_import_preserves_edits_and_student_boundaries(
     first = await import_learning_activities(
         content_session, actor=admin, settings=settings, root=ROOT
     )
-    assert first["resources_created"] == first["versions_created"] == 18
+    assert first["resources_created"] == first["versions_created"] == 15
     rows = list(await content_session.scalars(select(Resource)))
     assert all(r.review_status == "UNREVIEWED" and r.publication_status == "DRAFT" for r in rows)
     assert all(r.local_demo_visible and r.license_code == "PROJECT-ORIGINAL" for r in rows)
@@ -105,7 +105,7 @@ async def test_idempotent_import_preserves_edits_and_student_boundaries(
         content_session, actor=admin, settings=settings, root=ROOT
     )
     assert second == dict(
-        resources_created=0, versions_created=0, versions_reused=18, files_restored=0
+        resources_created=0, versions_created=0, versions_reused=15, files_restored=0
     )
     edited = await content_session.get(InteractiveRevision, uuid.UUID(draft["id"]))
     assert edited.manifest["prompts"][0]["text"] == manifest["prompts"][0]["text"]
@@ -127,9 +127,11 @@ async def test_idempotent_import_preserves_edits_and_student_boundaries(
             experiments = (
                 await client.get("/api/v1/interactive/resources?purpose=EXPERIMENT")
             ).json()["items"]
-            assert len(games) == 3
+            assert len(games) == (0 if stage == "PRIMARY_LOWER" else 3)
             assert len(experiments) == (3 if stage in {"JUNIOR", "SENIOR"} else 0)
             assert all(r["stage"] == stage for r in games + experiments)
+            if not games:
+                continue
             headers = await csrf_headers(client)
             started = await client.post(
                 "/api/v1/interactive/sessions",
@@ -168,8 +170,8 @@ async def test_idempotent_import_preserves_edits_and_student_boundaries(
         settings,
         username="playgrounds.same-stage-other",
         password="synthetic-pass-1",
-        stage="PRIMARY_LOWER",
-        grade=1,
+        stage="PRIMARY_UPPER",
+        grade=4,
     )
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:15173"

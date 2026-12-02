@@ -27,19 +27,11 @@ def validate() -> list[str]:
             "SENIOR",
         }:
             errors.append(f"{key}: unknown stage")
-        if activity["purpose"] not in {"LESSON", "GAME", "EXPERIMENT"}:
+        if activity["purpose"] not in {"GAME", "EXPERIMENT"}:
             errors.append(f"{key}: unknown purpose")
         if not activity.get("chapter"):
             errors.append(f"{key}: missing chapter")
-        if activity["purpose"] == "LESSON":
-            if len(activity["scenes"]) < 3:
-                errors.append(f"{key}: lesson needs at least 3 scenes")
-            for scene in activity["scenes"]:
-                if not scene.get("title") or not scene.get("text"):
-                    errors.append(f"{key}: scene missing title/text")
-                if not scene.get("visual"):
-                    errors.append(f"{key}: scene missing visual")
-        elif activity["purpose"] == "GAME":
+        if activity["purpose"] == "GAME":
             if len(activity["rounds"]) != 3:
                 errors.append(f"{key}: game needs exactly 3 rounds")
             if activity.get("mode") not in {
@@ -48,8 +40,13 @@ def validate() -> list[str]:
                 "order",
                 "match",
                 "grid",
+                "custom",
             }:
                 errors.append(f"{key}: unknown game mode")
+            if activity.get("mode") == "custom":
+                if not activity.get("builder"):
+                    errors.append(f"{key}: custom game missing builder")
+                continue
             for index, round_ in enumerate(activity["rounds"]):
                 mode = round_.get("mode")
                 label = f"{key} round {index + 1}"

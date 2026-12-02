@@ -1,126 +1,6 @@
 {
   "items": [
     {
-      "folder": "packages/lesson-lower-ai-around",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-01-lower",
-      "stage": "PRIMARY_LOWER"
-    },
-    {
-      "folder": "packages/lesson-lower-senses",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-02-lower",
-      "stage": "PRIMARY_LOWER"
-    },
-    {
-      "folder": "packages/lesson-lower-samples",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-03-lower",
-      "stage": "PRIMARY_LOWER"
-    },
-    {
-      "folder": "packages/lesson-lower-mistakes",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-04-lower",
-      "stage": "PRIMARY_LOWER"
-    },
-    {
-      "folder": "packages/lesson-lower-privacy",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-04-lower",
-      "stage": "PRIMARY_LOWER"
-    },
-    {
-      "folder": "packages/lesson-upper-three-treasures",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-01-upper",
-      "stage": "PRIMARY_UPPER"
-    },
-    {
-      "folder": "packages/lesson-upper-encoding",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-02-upper",
-      "stage": "PRIMARY_UPPER"
-    },
-    {
-      "folder": "packages/lesson-upper-train-test",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-02-upper",
-      "stage": "PRIMARY_UPPER"
-    },
-    {
-      "folder": "packages/lesson-upper-classify-regress",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-03-upper",
-      "stage": "PRIMARY_UPPER"
-    },
-    {
-      "folder": "packages/lesson-upper-generation",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-03-upper",
-      "stage": "PRIMARY_UPPER"
-    },
-    {
-      "folder": "packages/lesson-junior-learning-types",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-01-junior",
-      "stage": "JUNIOR"
-    },
-    {
-      "folder": "packages/lesson-junior-data-split",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-02-junior",
-      "stage": "JUNIOR"
-    },
-    {
-      "folder": "packages/lesson-junior-neural",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-03-junior",
-      "stage": "JUNIOR"
-    },
-    {
-      "folder": "packages/lesson-junior-convolution",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-03-junior",
-      "stage": "JUNIOR"
-    },
-    {
-      "folder": "packages/lesson-junior-industry",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-04-junior",
-      "stage": "JUNIOR"
-    },
-    {
-      "folder": "packages/lesson-senior-next-token",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-01-senior",
-      "stage": "SENIOR"
-    },
-    {
-      "folder": "packages/lesson-senior-attention",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-01-senior",
-      "stage": "SENIOR"
-    },
-    {
-      "folder": "packages/lesson-senior-rag",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-02-senior",
-      "stage": "SENIOR"
-    },
-    {
-      "folder": "packages/lesson-senior-agent",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-03-senior",
-      "stage": "SENIOR"
-    },
-    {
-      "folder": "packages/lesson-senior-safety",
-      "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-04-senior",
-      "stage": "SENIOR"
-    },
-    {
       "folder": "packages/game-lower-ai-or-program",
       "course_slug": "ai-literacy-k12",
       "chapter_slug": "ch-01-lower",
@@ -139,15 +19,15 @@
       "stage": "PRIMARY_LOWER"
     },
     {
-      "folder": "packages/game-lower-privacy-gate",
+      "folder": "packages/game-lower-sound-sample",
       "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-04-lower",
+      "chapter_slug": "ch-03-lower",
       "stage": "PRIMARY_LOWER"
     },
     {
-      "folder": "packages/game-lower-sound-sample",
+      "folder": "packages/game-lower-privacy-gate",
       "course_slug": "ai-literacy-k12",
-      "chapter_slug": "ch-02-lower",
+      "chapter_slug": "ch-04-lower",
       "stage": "PRIMARY_LOWER"
     },
     {

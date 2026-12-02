@@ -1,17 +1,17 @@
 {
   "schema_version": "k12-interactive-v1",
   "content_key": "game-lower-privacy-gate",
-  "title": "隐私守门员：哪些信息不能说",
+  "title": "隐私防御盾：守护我的小秘密",
   "purpose": "GAME",
   "stage": "PRIMARY_LOWER",
   "subject": "人工智能通识",
   "entry": "index.html",
   "cover": "assets/cover.svg",
-  "summary": "从一组信息里挑出不能随便告诉陌生 AI 的内容。",
+  "summary": "守住对话安检门拦截敏感消息、给作文求助做安全打码脱敏，再翻小百科拆穿 AI 的胡说。",
   "knowledge_points": [
     "个人信息",
-    "隐私",
-    "判断"
+    "隐私脱敏",
+    "多源核实"
   ],
   "capabilities": [
     "SCENES",
@@ -21,48 +21,48 @@
   "scenes": [
     {
       "id": "step-1",
-      "title": "第 1 关",
-      "summary": "住址和密码能用来找到你或登录账号，不能随便给。"
+      "title": "第 1 关 · 聊天安检门",
+      "summary": "好奇小怪发来 6 句话，哪些可以安全聊天，哪些必须用防御盾挡住？"
     },
     {
       "id": "step-2",
-      "title": "第 2 关",
-      "summary": "姓名、学校班级和密码都能定位或登录你；喜欢的运动是普通偏好。"
+      "title": "第 2 关 · 隐私打码笔",
+      "summary": "这段发给 AI 的话泄露了 3 处秘密！点击敏感词块贴上安全化名再发送吧。"
     },
     {
       "id": "step-3",
-      "title": "第 3 关",
-      "summary": "门牌、校服和实时位置可能暴露你在哪里、在哪上学。"
+      "title": "第 3 关 · 拆穿自信错话",
+      "summary": "AI 说话很顺却可能说错！翻开「小百科」查证，找出说得不对的地方。"
     },
     {
       "id": "step-4",
       "title": "发现徽章",
-      "summary": "姓名、住址、学校、电话、照片、位置和密码都属于个人信息。和任务无关的问题可以不回答；上传照片和位置前先检查。"
+      "summary": "不向陌生 AI 透露姓名、住址、电话、照片和密码；拿不准的答案先停一停再查证！"
     }
   ],
   "prompts": [
     {
       "id": "step-1-read",
       "scene_id": "step-1",
-      "text": "住址和密码能用来找到你或登录账号，不能随便给。",
+      "text": "好奇小怪发来 6 句话，哪些可以安全聊天，哪些必须用防御盾挡住？",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-2-read",
       "scene_id": "step-2",
-      "text": "姓名、学校班级和密码都能定位或登录你；喜欢的运动是普通偏好。",
+      "text": "这段发给 AI 的话泄露了 3 处秘密！点击敏感词块贴上安全化名再发送吧。",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-3-read",
       "scene_id": "step-3",
-      "text": "门牌、校服和实时位置可能暴露你在哪里、在哪上学。",
+      "text": "AI 说话很顺却可能说错！翻开「小百科」查证，找出说得不对的地方。",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-4-read",
       "scene_id": "step-4",
-      "text": "姓名、住址、学校、电话、照片、位置和密码都属于个人信息。和任务无关的问题可以不回答；上传照片和位置前先检查。",
+      "text": "不向陌生 AI 透露姓名、住址、电话、照片和密码；拿不准的答案先停一停再查证！",
       "trigger": "SCENE_ENTER"
     }
   ]

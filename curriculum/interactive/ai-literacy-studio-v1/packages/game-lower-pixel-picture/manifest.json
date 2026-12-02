@@ -1,17 +1,17 @@
 {
   "schema_version": "k12-interactive-v1",
   "content_key": "game-lower-pixel-picture",
-  "title": "像素拼图：用格子画图案",
+  "title": "涂鸦猜猜乐：神笔小 AI",
   "purpose": "GAME",
   "stage": "PRIMARY_LOWER",
   "subject": "人工智能通识",
   "entry": "index.html",
   "cover": "assets/cover.svg",
-  "summary": "在三张 3×3 网格上涂色，拼出十字、对角线和边框。",
+  "summary": "在画板上自由涂鸦让小 AI 实时猜画，切换像素放大镜，再补画关键笔画救回认错的图。",
   "knowledge_points": [
-    "像素",
-    "图像表示",
-    "格子"
+    "图像识别",
+    "像素表示",
+    "关键特征"
   ],
   "capabilities": [
     "SCENES",
@@ -21,48 +21,48 @@
   "scenes": [
     {
       "id": "step-1",
-      "title": "第 1 关",
-      "summary": "十字就是第 2 行和第 2 列都涂深色。"
+      "title": "第 1 关 · 我画你猜",
+      "summary": "在画板上画一个大太阳，看右侧小 AI 的猜画进度条怎么随笔画跳动。"
     },
     {
       "id": "step-2",
-      "title": "第 2 关",
-      "summary": "对角线上的三个格子分别是左上、正中、右下。"
+      "title": "第 2 关 · 像素放大镜",
+      "summary": "画一栋小房子，切换「人类视角 ↔ 机器像素眼」，对比 4×4 与 8×8 格子。"
     },
     {
       "id": "step-3",
-      "title": "第 3 关",
-      "summary": "边框是四周的八个格子；中间那格保持浅色。"
+      "title": "第 3 关 · 补画救认错",
+      "summary": "两张半成品涂鸦被 AI 认错了！帮它们补画最关键的 1~2 笔特征。"
     },
     {
       "id": "step-4",
       "title": "发现徽章",
-      "summary": "图片被切成像素格子，每个格子的颜色用数字表示。格子越细，能表达的细节越多；同一幅图可以用不同的格子密度表示。"
+      "summary": "图片在机器眼里是一个个像素数字；格子越细越清楚，关键特征少了机器就会认错。"
     }
   ],
   "prompts": [
     {
       "id": "step-1-read",
       "scene_id": "step-1",
-      "text": "十字就是第 2 行和第 2 列都涂深色。",
+      "text": "在画板上画一个大太阳，看右侧小 AI 的猜画进度条怎么随笔画跳动。",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-2-read",
       "scene_id": "step-2",
-      "text": "对角线上的三个格子分别是左上、正中、右下。",
+      "text": "画一栋小房子，切换「人类视角 ↔ 机器像素眼」，对比 4×4 与 8×8 格子。",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-3-read",
       "scene_id": "step-3",
-      "text": "边框是四周的八个格子；中间那格保持浅色。",
+      "text": "两张半成品涂鸦被 AI 认错了！帮它们补画最关键的 1~2 笔特征。",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-4-read",
       "scene_id": "step-4",
-      "text": "图片被切成像素格子，每个格子的颜色用数字表示。格子越细，能表达的细节越多；同一幅图可以用不同的格子密度表示。",
+      "text": "图片在机器眼里是一个个像素数字；格子越细越清楚，关键特征少了机器就会认错。",
       "trigger": "SCENE_ENTER"
     }
   ]

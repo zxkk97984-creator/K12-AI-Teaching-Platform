@@ -1,17 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
-<rect width="640" height="360" fill="#fff4cf"/><circle cx="532" cy="70" r="75" fill="#fff" opacity=".5"/>
-<g font-family="sans-serif" fill="#2167b3"><text x="38" y="52" font-size="16">霜铃 · 小学低段 · 人工智能通识</text>
-<text x="38" y="112" font-size="27" font-weight="700">像素拼图：用格子画图案</text>
-<text x="38" y="154" font-size="21">game</text>
-<text x="38" y="316" font-size="15">趣味练习 · 三关探索</text></g>
-<path d="M58 252h220" stroke="#2167b3" stroke-opacity=".2" stroke-width="2"/>
-<g fill="#fff" stroke="#2167b3" stroke-width="2">
-<rect x="42" y="190" width="65" height="65" rx="16"/>
-<rect x="125" y="190" width="65" height="65" rx="16"/>
-<rect x="208" y="190" width="65" height="65" rx="16"/>
-<circle cx="74" cy="222" r="15"/><path d="m140 236 18-29 18 29Z"/>
-<path d="m223 224 11 11 24-25" fill="none" stroke-linecap="round"/></g>
-<g transform="translate(410 160)"><rect x="0" y="0" width="136" height="96" rx="25" fill="#fff"
-stroke="#2167b3" stroke-width="3"/><circle cx="41" cy="37" r="9" fill="#2167b3"/>
-<circle cx="95" cy="37" r="9" fill="#2167b3"/><path d="M45 64q23 18 46 0M68-4v-18"
-stroke="#2167b3" stroke-width="3" fill="none"/><circle cx="68" cy="-26" r="7" fill="#e5bc64"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="涂鸦猜猜乐：神笔小 AI">
+  <rect width="640" height="360" fill="#e3f7f4"/>
+  <circle cx="545" cy="70" r="80" fill="#ccf0eb"/>
+  <circle cx="96" cy="296" r="64" fill="#d4f4ef"/>
+  <text x="36" y="48" font-size="16" font-weight="700" fill="#0f766e" font-family="sans-serif">霜铃 · 小学低段 · 人工智能通识</text>
+  <text x="36" y="102" font-size="30" font-weight="700" fill="#134e4a" font-family="sans-serif">涂鸦猜猜乐</text>
+  <text x="36" y="140" font-size="20" font-weight="600" fill="#0d9488" font-family="sans-serif">神笔小 AI · 手绘涂鸦与像素眼</text>
+  <g transform="translate(44 168)">
+    <rect width="206" height="122" rx="18" fill="#fff" stroke="#0f766e" stroke-width="3"/>
+    <circle cx="76" cy="60" r="24" fill="none" stroke="#f59e0b" stroke-width="5"/>
+    <path d="M76 22v10M76 88v10M38 60h10M104 60h10M49 33l7 7M96 80l7 7M103 33l-7 7M56 80l-7 7" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(132 24)">
+      <rect x="0" y="0" width="16" height="16" rx="2" fill="#99f6e4"/><rect x="18" y="0" width="16" height="16" rx="2" fill="#0f766e"/><rect x="36" y="0" width="16" height="16" rx="2" fill="#99f6e4"/>
+      <rect x="0" y="18" width="16" height="16" rx="2" fill="#0f766e"/><rect x="18" y="18" width="16" height="16" rx="2" fill="#0f766e"/><rect x="36" y="18" width="16" height="16" rx="2" fill="#0f766e"/>
+      <rect x="0" y="36" width="16" height="16" rx="2" fill="#99f6e4"/><rect x="18" y="36" width="16" height="16" rx="2" fill="#0f766e"/><rect x="36" y="36" width="16" height="16" rx="2" fill="#99f6e4"/>
+      <text x="26" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e" font-family="sans-serif">0/1 像素格</text>
+    </g>
+  </g>
+  <g transform="translate(390 120)">
+    <rect x="0" y="0" width="204" height="44" rx="16" fill="#fff" stroke="#0f766e" stroke-width="2.5"/>
+    <text x="102" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e" font-family="sans-serif">我猜是：大太阳 92%!</text>
+    <g transform="translate(52 60)">
+      <path d="M20 20c8-16 54-16 62 0z" fill="#fb7185" stroke="#134e4a" stroke-width="3"/>
+      <rect x="14" y="20" width="74" height="66" rx="22" fill="#fff" stroke="#134e4a" stroke-width="3"/>
+      <circle cx="38" cy="48" r="5" fill="#0f766e"/><circle cx="64" cy="48" r="5" fill="#0f766e"/>
+      <path d="M42 64q9 7 18 0" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </g>
+  <text x="36" y="328" font-size="15" font-weight="600" fill="#115e59" font-family="sans-serif">趣味练习 · 实时猜画与像素格子探秘</text>
+</svg>

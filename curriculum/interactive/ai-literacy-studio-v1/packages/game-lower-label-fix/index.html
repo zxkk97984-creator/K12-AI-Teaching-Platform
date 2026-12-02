@@ -1,784 +1,1262 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>标签纠错：给水果贴对答案</title>
-<style>:root{--ink:#293545;--muted:#526473;--line:#dbe4e9;--accent:#2167b3;--soft:#e7f1fa;--paper:#f9fcff;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper);font-size:16px;line-height:1.7}*{box-sizing:border-box;min-width:0}body{margin:0;padding:clamp(16px,3vw,32px)}button,input,select{font:inherit}button{min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}button:hover{background:var(--soft);border-color:var(--accent);color:var(--ink);transform:translateY(-1px)}button[aria-pressed=true],button[aria-current=step]{background:var(--soft);border-color:var(--accent);color:var(--ink);font-weight:650}button:disabled{opacity:.55;cursor:not-allowed;transform:none}.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.primary:hover{background:var(--accent);color:#fff;filter:brightness(.93)}:is(button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1{font-size:clamp(24px,3vw,34px);line-height:1.5}h2{font-size:22px;line-height:1.6}h3{font-size:18px}header{display:flex;gap:24px;align-items:center;justify-content:space-between;margin:0 auto 20px;max-width:1060px}header p{font-size:14px;color:var(--muted);margin-top:8px}.eyebrow{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:8px}.brand-art{width:84px;height:84px;flex:none}.shell{max-width:1060px;margin:auto}.scenes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.scenes button{font-size:13px;flex:1}.task{display:flex;align-items:start;justify-content:space-between;gap:20px;padding:20px 24px;border:1px solid var(--line);border-radius:14px;background:#fff}.task p{font-size:14px;color:var(--muted);margin-top:8px}.badge{flex:none;padding:5px 12px;border-radius:8px;background:var(--soft);font-size:13px;color:var(--accent)}.board{margin-top:18px;padding:24px;border:1px solid var(--line);border-radius:14px;background:#fff}.board-intro{color:var(--muted);font-size:14px;margin-bottom:20px}.cluster{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.stack{display:grid;gap:12px}.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.tokens{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding:24px 12px;border-radius:12px;background:var(--soft);margin-bottom:20px}.glyph{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px}.glyph svg{width:52px;height:52px}.choices{justify-content:center}.choices button{padding:12px 20px;display:flex;align-items:center;gap:10px}.choices .glyph{width:36px;height:36px}.choices svg{width:30px;height:30px}.card-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.data-card{padding:18px 12px;border:1px solid var(--line);border-radius:10px;text-align:center}.data-card .glyph{margin-bottom:10px}.data-card p{font-size:13px;color:var(--muted);margin-bottom:12px}.data-card button{display:block;width:100%;padding:8px;margin-top:8px;font-size:13px}.route-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:auto}.route-cell{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:var(--soft);font-size:26px;border:1px solid var(--line)}.route-cell.wall{background:#e7e7e5}.route-cell.visited{border-color:var(--accent);background:#fff4d2}.command-strip{min-height:58px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px;margin-top:12px;background:var(--soft);border-radius:8px}.command-strip span{padding:2px 8px;background:#fff;border-radius:5px}.hint{color:var(--muted);font-size:13px}.controls{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}.feedback{min-height:34px;margin-top:18px;padding:12px;border-left:3px solid var(--accent);background:var(--soft);font-size:14px}.feedback:empty{display:none}.summary{padding:24px;background:var(--soft);border-radius:12px}.summary ul{padding-left:22px}.summary p{margin-top:12px;font-size:14px}.summary .cluster{margin-top:20px}.stat{display:grid;gap:3px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff}.stat strong{font-size:22px;color:var(--accent)}.stat span{font-size:12px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:16px}.sliders{display:grid;gap:18px}.sliders label{display:grid;gap:8px;font-size:14px}.sliders input{width:100%;accent-color:var(--accent);min-height:36px}.sliders output{font-weight:650;color:var(--accent)}.plot{width:100%;height:auto;display:block;background:#fafafa;border:1px solid var(--line);border-radius:10px}.plot text{font-family:inherit;font-size:11px}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}.legend span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--accent)}.legend span:nth-child(2)::before{background:#ac5946}.table-wrap{width:100%;overflow-x:auto;margin-top:16px}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:600;color:var(--muted)}.rank-list{display:grid;gap:10px;padding:0;list-style:none}.rank-list li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:8px}.rank-list li strong{font-size:14px}.rank-list li small{color:var(--muted)}.bits button{display:grid;gap:4px;min-width:64px;font-size:20px}.bits button small{font-size:12px;color:var(--muted)}.model-buttons button{font-size:13px}.checks{display:grid;gap:8px;list-style:none;padding:0;margin-top:16px}.checks li{display:flex;gap:10px;padding:8px 12px;background:#fff;border-radius:8px;font-size:14px}.note{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.9}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.toolbar small{font-size:12px;color:var(--muted)}.toolbar .cluster{justify-content:end}.error{color:#a32f27;background:#fff2ee;border-radius:8px;margin-top:12px;font-size:13px;padding:10px}.error:empty{display:none}[hidden]{display:none!important}.embedded header,.embedded .scenes,.embedded #ask{display:none}body.embedded{padding:16px}.embedded .board{margin-top:12px}.source-note{margin-top:16px;font-size:11px;color:var(--muted)}@media(max-width:700px){.two-col{grid-template-columns:minmax(0,1fr)}.board{padding:18px}.task{padding:16px}.task h2{font-size:19px}.task{flex-wrap:wrap}.card-list{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{align-items:start;flex-direction:column}.toolbar .cluster{justify-content:start}.scenes button{flex:1 1 40%}.brand-art{width:56px;height:56px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:8px}.stat strong{font-size:18px}.command-strip{gap:5px}.route-cell{font-size:22px}}@media(max-width:380px){.card-list{grid-template-columns:minmax(0,1fr)}.board{padding:16px}.choices button{padding:10px 14px}.tokens{gap:8px;padding:16px 8px}.glyph{width:48px;height:48px}.glyph svg{width:40px;height:40px}.bits button{min-width:48px;padding:8px}.toolbar button{font-size:13px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 垃圾分类小卫士：环保小分队</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #22303c;
+  --muted: #526372;
+  --line: #d6e1ea;
+  --paper: #f7fafc;
+  --surface: #ffffff;
+  --soft: #eef5fb;
+  --accent: #2167b3;
+  --accent-dark: #184e8a;
+  --warm: #fff5db;
+  --good: #1f7a4c;
+  --good-bg: #e7f6ee;
+  --good-line: #9cd4b5;
+  --bad: #a8372e;
+  --bad-bg: #fff0ee;
+  --bad-line: #f0b5af;
+  --radius: 18px;
+}
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+button, input, select { font: inherit; color: inherit; }
+button {
+  min-block-size: 46px;
+  min-inline-size: 46px;
+  padding: 10px 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+button:hover:not(:disabled) {
+  background: var(--soft);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) {
+  transform: translateY(0);
+}
+button[aria-pressed="true"],
+button[aria-current="step"] {
+  background: var(--soft);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+:where(button, input, select, [tabindex="0"]):focus-visible {
+  outline: 3px solid #d96b27;
+  outline-offset: 2px;
+}
+.primary {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.primary:hover:not(:disabled) {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: #ffffff;
+}
+.ghost-btn {
+  background: transparent;
+  border-style: dashed;
+}
+h1, h2, h3, h4, p { margin: 0; }
+h1 { font-size: clamp(22px, 3vw, 30px); line-height: 1.35; text-wrap: balance; }
+h2 { font-size: clamp(18px, 2.2vw, 23px); line-height: 1.4; text-wrap: balance; }
+h3 { font-size: 17px; line-height: 1.4; }
+p { text-wrap: pretty; }
+.game-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(14px, 2.6vw, 26px);
+}
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+.header-info { flex: 1 1 280px; }
+.eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  background: var(--soft);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.subtitle { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.scene-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.scene-tabs button {
+  flex: 1 1 150px;
+  font-size: 14px;
+  text-align: center;
+}
+.mission-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+.mission-copy { flex: 1 1 260px; }
+.mission-copy p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.mission-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--soft);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.progress-dots { display: flex; gap: 6px; }
+.progress-dots i {
+  display: block;
+  width: 26px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.progress-dots i.done { background: var(--good); }
+.progress-dots i.current { background: var(--accent); }
+.arena {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(16px, 2.5vw, 24px);
+}
+.play-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.panel {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+}
+.mascot-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.mascot-svg {
+  width: 78px;
+  height: 78px;
+  flex: 0 0 auto;
+  animation: mascot-bob 3.4s ease-in-out infinite;
+}
+.speech-bubble {
+  flex: 1;
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.feedback-banner {
+  margin-top: 16px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--warm);
+  font-size: 14px;
+  font-weight: 600;
+}
+.feedback-banner.good {
+  background: var(--good-bg);
+  border-color: var(--good-line);
+  color: var(--good);
+}
+.feedback-banner.bad {
+  background: var(--bad-bg);
+  border-color: var(--bad-line);
+  color: var(--bad);
+}
+.feedback-banner:empty { display: none; }
+.action-bar {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.celebration-card {
+  text-align: center;
+  padding: 28px 20px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+.badge-medal {
+  width: 126px;
+  height: 134px;
+  margin: 0 auto 10px;
+  display: block;
+}
+.takeaway-list {
+  max-width: 620px;
+  margin: 18px auto;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.takeaway-item {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.takeaway-item strong { display: block; font-size: 15px; margin-bottom: 2px; }
+.takeaway-item span { font-size: 14px; color: var(--muted); }
+.celebration-checks {
+  max-width: 620px;
+  margin: 14px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.check-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+}
+.check-chip.done {
+  background: var(--good-bg);
+  border-color: var(--good-line);
+  color: var(--good);
+}
+.footer-bar {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.error-text {
+  color: var(--bad);
+  background: var(--bad-bg);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-top: 10px;
+}
+.error-text:empty { display: none; }
+.source-note {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.embedded .page-header,
+.embedded .scene-tabs {
+  display: none;
+}
+.embedded .game-shell {
+  padding: 12px 14px;
+  max-width: none;
+}
+.embedded-tools {
+  display: none;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.embedded .embedded-tools {
+  display: flex;
+}
+[hidden] { display: none !important; }
+@keyframes mascot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@media (max-width: 780px) {
+  .play-grid { grid-template-columns: minmax(0, 1fr); }
+  .mission-meta { align-items: flex-start; }
+}
+@media (max-width: 440px) {
+  .game-shell { padding: 10px; }
+  .page-header, .mission-bar, .arena { padding: 14px; }
+  .mascot-svg { width: 62px; height: 62px; }
+  .scene-tabs button { flex: 1 1 42%; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-svg { animation: none; }
+  button { transition: background-color 0.01ms, border-color 0.01ms; }
+  button:hover:not(:disabled) { transform: none; }
+}
 
-/* AI literacy studio: lesson visuals and generic interaction primitives. */
-.pixel-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px;max-width:420px;margin:16px auto;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px}
-.pixel-cell{display:grid;place-items:center;aspect-ratio:1;min-height:34px;border-radius:6px;font-size:11px;color:var(--ink);border:1px solid rgba(41,53,69,.08);overflow:hidden}
-.paint-cell{cursor:pointer;min-height:40px;font-size:12px}
-.palette{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:12px}
-.palette button{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}
-.swatch{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid rgba(41,53,69,.18)}
-.match-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.match-grid .data-card{text-align:left}
-.match-grid .data-card .cluster{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
-.match-grid .data-card button{width:auto;margin:0;font-size:12px;padding:8px 6px}
-.number-input{display:grid;gap:8px;max-width:280px;font-size:14px}
-.number-input input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
-.lab-slider{display:grid;gap:8px;font-size:14px;margin-block:12px}
-.lab-slider input{width:100%;accent-color:var(--accent);min-height:36px}
-.lab-slider output{font-weight:700;color:var(--accent)}
-.lab-output{margin-block:14px}
-.row-hot{background:var(--soft)}
-.lesson-visual{padding:8px 0 16px}
-.flow-list{display:grid;gap:10px;padding:0;margin:0;list-style:none;counter-reset:flow}
-.flow-list li{display:grid;gap:3px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.flow-list li strong{font-size:14px}
-.flow-list li span{font-size:13px;color:var(--muted)}
-.flow-hot{border-color:var(--accent)!important;background:#fff8e0!important;box-shadow:0 0 0 2px rgba(33,103,179,.12)}
-.timeline li{padding-left:18px;border-left:3px solid var(--soft)}
-.compare-card{padding:16px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.compare-card h4{margin:0 0 10px;font-size:15px;color:var(--accent)}
-.compare-card ul{margin:0;padding-left:20px;font-size:13px;line-height:1.9}
-.network-view{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:16px;background:var(--soft);border-radius:12px}
-.network-layer{display:grid;gap:8px}
-.network-node{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;text-align:center}
-.network-arrow{color:var(--accent);font-size:20px}
-.token-hot{background:#fff3c4;border-color:var(--accent);font-weight:650}
-.bar-chart{display:grid;gap:8px;margin-block:12px}
-.bar-row{display:grid;grid-template-columns:minmax(70px,1fr) minmax(120px,2fr) 54px;align-items:center;gap:10px;font-size:13px}
-.bar-track{height:18px;border-radius:9px;background:var(--soft);overflow:hidden}
-.bar-track i{display:block;height:100%;border-radius:9px}
-.bar-row strong{text-align:right;color:var(--accent)}
-.chat-view{display:grid;gap:10px;margin-block:12px}
-.chat-bubble{max-width:88%;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13px}
-.chat-bubble strong{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
-.chat-user{margin-left:auto;background:var(--soft)}
-.chat-tool{background:#fff8e0}
-.retrieval-view{display:grid;gap:10px;margin-block:12px}
-.retrieval-view .data-card{text-align:left}
-.retrieval-view .data-card small{color:var(--accent)}
-.tokens .badge{min-height:34px;display:inline-flex;align-items:center}
-.lesson-text{font-size:15px}
-@media(max-width:700px){.bar-row{grid-template-columns:minmax(60px,1fr) minmax(80px,2fr) 44px}.match-grid{grid-template-columns:1fr}.pixel-cell{min-height:26px;font-size:10px}}
+:root{--accent:#15803d;--accent-dark:#14532d;--soft:#e7f7ed;--paper:#f5fbf7;--line:#c5e4d0}
 
-:root{--accent:#2167b3;--soft:#fff4cf;}</style></head><body>
-<header><div><span class="eyebrow">霜铃 · 小学低段 · 趣味游戏</span>
-<h1>标签纠错：给水果贴对答案</h1><p>把水果图卡和正确标签配对，体验标签质量对学习的影响。</p></div><svg class="brand-art" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="var(--soft)"/><path d="M50 15v12" stroke="var(--accent)" stroke-width="3"/><circle cx="50" cy="12" r="5" fill="#e5bc64"/><rect x="20" y="27" width="60" height="49" rx="16" fill="#fff" stroke="var(--accent)" stroke-width="3"/><circle cx="37" cy="48" r="5" fill="var(--accent)"/><circle cx="63" cy="48" r="5" fill="var(--accent)"/><path d="M38 63q12 10 24 0M30 80v9m40-9v9" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg></header>
-<main class="shell"><nav id="scenes" class="scenes" aria-label="活动环节"></nav>
-<section class="task"><div><h2 id="scene-title"></h2><p id="task-copy"></p></div>
-<span class="badge" id="progress"></span></section>
-<section id="board" class="board" aria-label="互动操作区"></section>
-<p class="note">标签是告诉机器“这是什么”的答案。标签错了，机器会照着错；标签一致、准确，样例才有用。</p>
-<div class="controls"><button type="button" id="read">朗读本步讲解</button>
-<button type="button" id="ask">问问老师</button></div>
-<p id="error" class="error" role="alert"></p>
-<footer class="toolbar"><small id="save-status" role="status">正在准备活动…</small>
-<div class="cluster"><button type="button" id="retry" hidden>重试保存</button><button type="button" id="finish" class="primary">领取发现徽章</button></div></footer>
-<p class="source-note">霜铃原创 · AI 辅助编写 · 合成教学数据 · 本地演示内容，未经人工教学审校。
-画布内计算为本地教学模拟；问老师由平台教师服务提供，不把模拟结果作为正式题目成绩。</p>
-</main><script>window.ACTIVITY={"key": "game-lower-label-fix", "stage": "PRIMARY_LOWER", "purpose": "GAME", "title": "标签纠错：给水果贴对答案", "summary": "把水果图卡和正确标签配对，体验标签质量对学习的影响。", "knowledge": ["样例", "标签", "标签质量"], "chapter": "ch-03-lower", "mode": "match", "rounds": [{"mode": "match", "prompt": "把三张图卡和标签配对。", "items": [{"id": "i1", "label": "红苹果照片"}, {"id": "i2", "label": "黄梨照片"}, {"id": "i3", "label": "青苹果照片"}], "labels": [{"id": "l1", "label": "苹果"}, {"id": "l2", "label": "梨"}, {"id": "l3", "label": "香蕉"}], "answer": {"i1": "l1", "i2": "l2", "i3": "l1"}, "hint": "青苹果虽然颜色不同，标签仍然是“苹果”。", "visual": null}, {"mode": "match", "prompt": "换一组图卡，再配一次。", "items": [{"id": "i1", "label": "香蕉照片"}, {"id": "i2", "label": "红苹果照片"}, {"id": "i3", "label": "黄梨照片"}], "labels": [{"id": "l1", "label": "苹果"}, {"id": "l2", "label": "梨"}, {"id": "l3", "label": "香蕉"}], "answer": {"i1": "l3", "i2": "l1", "i3": "l2"}, "hint": "先看形状和表皮，不要只看颜色。", "visual": null}, {"mode": "match", "prompt": "最后一组：注意不要被颜色骗到。", "items": [{"id": "i1", "label": "青梨照片"}, {"id": "i2", "label": "红苹果照片"}, {"id": "i3", "label": "黄香蕉照片"}], "labels": [{"id": "l1", "label": "苹果"}, {"id": "l2", "label": "梨"}, {"id": "l3", "label": "香蕉"}], "answer": {"i1": "l2", "i2": "l1", "i3": "l3"}, "hint": "颜色可以变化，标签要跟真实类别一致。", "visual": null}], "discovery": "标签是告诉机器“这是什么”的答案。标签错了，机器会照着错；标签一致、准确，样例才有用。", "kind": "game", "scenes": [{"id": "step-1", "title": "第 1 关", "summary": "青苹果虽然颜色不同，标签仍然是“苹果”。"}, {"id": "step-2", "title": "第 2 关", "summary": "先看形状和表皮，不要只看颜色。"}, {"id": "step-3", "title": "第 3 关", "summary": "颜色可以变化，标签要跟真实类别一致。"}, {"id": "step-4", "title": "发现徽章", "summary": "标签是告诉机器“这是什么”的答案。标签错了，机器会照着错；标签一致、准确，样例才有用。"}]};
-/* Bounded interaction runtime for the AI literacy studio.
- *
- * The page receives data only (activity definition, bounded rounds, slider
- * tables). All calculations are deterministic lookups or simple comparisons;
- * no network, no eval and no generated HTML from student input.
- */
-(async function () {
-  'use strict';
-  const C = window.ACTIVITY;
+.gg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; }
+.gg-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gg-item-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  text-align: center;
+  border-radius: 14px;
+}
+.gg-item-btn svg { width: 54px; height: 54px; }
+.gg-item-btn.done { background: var(--good-bg); border-color: var(--good-line); }
+.gg-scanner {
+  background: #ffffff;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  padding: 14px;
+}
+.gg-feats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.gg-feat {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 12px;
+}
+.gg-feat strong { display: block; font-size: 13px; color: var(--ink); margin-top: 2px; }
+.gg-bins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.gg-bin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  font-weight: 700;
+  border: 2px solid transparent;
+}
+.gg-bin[data-bin="recyclable"] { background: #e0f2fe; border-color: #38bdf8; color: #075985; }
+.gg-bin[data-bin="kitchen"] { background: #dcfce7; border-color: #34d399; color: #065f46; }
+.gg-bin[data-bin="harmful"] { background: #ffe4e6; border-color: #fb7185; color: #9f1239; }
+.gg-bin[data-bin="other"] { background: #f1f5f9; border-color: #94a3b8; color: #334155; }
+.gg-rule-card {
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+.gg-belt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.gg-belt-card {
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: center;
+}
+.gg-belt-card.ok { border-color: var(--good-line); background: var(--good-bg); }
+.gg-belt-card.err { border-color: var(--bad-line); background: var(--bad-bg); }
+.gg-belt-card svg { width: 46px; height: 46px; margin: 0 auto 4px; }
+@media (max-width: 740px) {
+  .gg-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 440px) {
+  .gg-feats { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<main class="game-shell" id="game-root">
+  <header class="page-header">
+    <div class="header-info">
+      <span class="eyebrow">霜铃 · 小学低段 · 趣味游戏</span>
+      <h1>AI 垃圾分类小卫士：环保小分队</h1>
+      <p class="subtitle">跟着环保机器人「绿宝」扫描特征、组装规则、纠正错标签，守卫整洁地球！</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="mute-btn" aria-pressed="false">🔊 音效：开</button>
+      <button type="button" id="read-btn">🔈 朗读讲解</button>
+      <button type="button" id="ask-btn">💬 问问老师</button>
+    </div>
+  </header>
+
+  <div class="embedded-tools">
+    <button type="button" id="mute-btn-embed" aria-pressed="false">🔊 音效：开</button>
+  </div>
+
+  <nav id="scenes" class="scene-tabs" aria-label="游戏关卡"></nav>
+
+  <section id="play-area">
+    <div class="mission-bar">
+      <div class="mission-copy">
+        <h2 id="scene-title"></h2>
+        <p id="scene-desc"></p>
+      </div>
+      <div class="mission-meta">
+        <span class="pill" id="progress-pill"></span>
+        <div class="progress-dots" id="progress-dots" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <section id="board" class="arena" aria-label="游戏操作区"></section>
+    <p id="feedback" class="feedback-banner" role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <div class="action-bar">
+      <div class="cluster">
+        <button type="button" id="reset-round-btn" class="ghost-btn">↻ 重玩本关</button>
+      </div>
+      <div class="cluster">
+        <button type="button" id="next-btn" class="primary" hidden>去下一关 →</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="celebration" class="celebration-card" hidden>
+    <svg class="badge-medal" viewBox="0 0 150 160" role="img" aria-label="AI 探索小达人奖章"><path d="m40 84-13 61 32-13 16 21 7-64m15-5 25 61-31-12-14 20-16-67" fill="#6aa688"/><circle cx="75" cy="64" r="54" fill="#f7cf63" stroke="#b58322" stroke-width="4"/><circle cx="75" cy="64" r="43" fill="#fff2c2" stroke="#d4aa48" stroke-width="2"/><path d="m75 30 9 20 22 3-16 15 4 22-19-10-19 10 4-22-16-15 22-3Z" fill="#c98d1f"/><text x="75" y="116" text-anchor="middle" fill="#2c4f3e" font-size="15" font-weight="bold">AI</text></svg>
+    <span class="eyebrow">三关挑战全部完成！</span>
+    <h2>恭喜获得「AI 垃圾分类小卫士」徽章</h2>
+    <p class="subtitle">你用自己的动手尝试，发现了人工智能背后有趣的小秘密。</p>
+    <div id="celebration-checks" class="celebration-checks"></div>
+    <div class="takeaway-list"><div class="takeaway-item"><strong>① 先看特征，再做分类</strong><span>AI 不是死记名字，而是观察材质、会不会腐烂、有没有毒害这些特征。</span></div><div class="takeaway-item"><strong>② 规则与样例都要准</strong><span>如果有人把训练样例贴错标签，机器就会照着错的规律去判断。</span></div><div class="takeaway-item"><strong>③ 人类负责检查把关</strong><span>发现 AI 投错桶时，检查并修正它的训练数据，它就能越学越准。</span></div></div>
+    <div class="cluster" style="justify-content:center;margin-top:16px">
+      <button type="button" id="finish" class="primary">领取发现徽章</button>
+      <button type="button" id="replay-all-btn">再玩一次</button>
+    </div>
+  </section>
+
+  <p id="error" class="error-text" role="alert"></p>
+
+  <footer class="footer-bar">
+    <small id="save-status" role="status">正在准备游戏…</small>
+    <div class="cluster">
+      <button type="button" id="retry-save" hidden>重试保存</button>
+    </div>
+  </footer>
+
+  <p class="source-note">霜铃原创 · AI 辅助编写 · 合成教学数据 · 本地演示内容，未经人工教学审校。画布内模拟结果只属于本趣味练习，不计入正式题目成绩；问老师由平台教师服务提供。</p>
+</main>
+<script>
+window.GAME_META = {"key": "game-lower-label-fix"};
+
+const Sfx = (() => {
+  let ctx = null;
+  let muted = false;
+  function ensure() {
+    if (muted) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+      return ctx;
+    } catch { return null; }
+  }
+  function tone(freq, dur, type = 'sine', delay = 0, vol = 0.08) {
+    const c = ensure();
+    if (!c) return;
+    try {
+      const t = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch {}
+  }
+  return {
+    isMuted: () => muted,
+    setMuted: (v) => { muted = Boolean(v); },
+    pop: () => tone(520, 0.07, 'triangle', 0, 0.06),
+    good: () => { tone(523.25, 0.1, 'triangle', 0, 0.08); tone(659.25, 0.12, 'triangle', 0.09, 0.08); tone(783.99, 0.18, 'sine', 0.18, 0.08); },
+    bad: () => { tone(240, 0.12, 'sawtooth', 0, 0.04); tone(190, 0.16, 'sawtooth', 0.11, 0.04); },
+    fanfare: () => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.22, 'triangle', i * 0.1, 0.09));
+    },
+    tone
+  };
+})();
+
+
+const K12Host = (() => {
   const host = window.K12;
-  const $ = (id) => document.getElementById(id);
-  const e = (value) =>
-    String(value).replace(/[&<>"']/g, (char) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-    }[char]));
-  const num = (value, low, high, fallback) =>
-    Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback;
-  const button = (text, action, selected = null, cls = '') =>
-    `<button type="button" class="${cls}" data-action="${action}"${
-      typeof selected === 'boolean' ? ` aria-pressed="${selected}"` : ''
-    }>${text}<\/button>`;
+  let context = { preview: false };
+  let desired = 0;
+  let saved = 0;
+  let saveLoop = null;
+  let submitted = false;
+  let finishing = false;
 
-  const isLab = C.purpose === 'EXPERIMENT';
-  const rounds = isLab ? [C.lab] : C.rounds;
-  const sceneCount = 4;
-  const lastScene = sceneCount - 1;
+  function setStatus(text) {
+    const el = document.getElementById('save-status');
+    if (el) el.textContent = text;
+  }
+  function setError(msg) {
+    const el = document.getElementById('error');
+    if (el) el.textContent = msg ? String(msg) : '';
+  }
 
-  function freshInput(index) {
-    const round = rounds[Math.min(index, rounds.length - 1)];
-    if (isLab) return null;
-    if (round.mode === 'multi' || round.mode === 'order') return [];
-    if (round.mode === 'match') return {};
-    if (round.mode === 'grid') {
-      return Array.from(
-        { length: round.rows * round.cols },
-        (_, index) => round.initial?.[index] || round.palette[0].id,
+  return {
+    isConnected: () => Boolean(host),
+    isSubmitted: () => submitted,
+    isFinishing: () => finishing,
+    isPreview: () => Boolean(context.preview),
+    async init(onRestore, onCommand, onSessionScene) {
+      if (host) {
+        try {
+          context = await host.ready();
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+          return context;
+        }
+      }
+      onRestore(context);
+      setStatus(
+        host
+          ? (context.preview ? '管理预览：操作不写入学生记录' : '已连接平台，进度会自动保存')
+          : '独立模式：进度保存在当前页面'
       );
+      if (host && host.workspace) {
+        host.workspace.onSession((val) => {
+          if (onSessionScene && val && val.scene_id) onSessionScene(val.scene_id);
+        });
+        try {
+          const receipt = await host.workspace.register(['scene', 'reset', 'complete'], onCommand);
+          if (receipt && receipt.embedded === true) {
+            document.body.classList.add('embedded');
+          }
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      }
+      return context;
+    },
+    async enterScene(sceneId) {
+      if (host) await host.scene.enter(sceneId);
+    },
+    report(sceneId, state, hint) {
+      if (host && host.workspace) {
+        void host.workspace.report({
+          scene_id: sceneId,
+          game_state: JSON.parse(JSON.stringify(state)),
+          hint: String(hint || '').slice(0, 200),
+        }).catch(() => {});
+      }
+    },
+    async persist(state) {
+      const retryBtn = document.getElementById('retry-save');
+      if (submitted) {
+        setStatus('本次探索已完成；后续查看不改变记录');
+        return;
+      }
+      desired += 1;
+      setError('');
+      if (retryBtn) retryBtn.hidden = true;
+      if (!host) {
+        saved = desired;
+        setStatus('独立模式：进度保存在当前页面');
+        return;
+      }
+      if (saveLoop) return saveLoop;
+      setStatus('正在保存游戏进度…');
+      saveLoop = (async () => {
+        while (saved < desired) {
+          const ver = desired;
+          const receipt = await host.checkpoint.save(JSON.parse(JSON.stringify(state)));
+          saved = ver;
+          setStatus(receipt && receipt.persisted === false ? '管理预览：未写入学生记录' : '游戏进度已保存');
+        }
+      })();
+      try {
+        await saveLoop;
+      } catch (err) {
+        setStatus('操作仍在当前页面，尚未保存');
+        if (retryBtn) retryBtn.hidden = false;
+        setError(err instanceof Error ? err.message : '暂时没有保存成功，请重试');
+        throw err;
+      } finally {
+        saveLoop = null;
+      }
+    },
+    async complete(state, result) {
+      if (finishing || submitted) return false;
+      finishing = true;
+      try {
+        await this.persist(state);
+        if (host) await host.complete(result);
+        submitted = true;
+        setStatus(
+          host
+            ? (context.preview ? '预览已结束：未写入学生记录' : '徽章已领取，本次探索已完成')
+            : '独立模式已完成本次挑战'
+        );
+        return true;
+      } finally {
+        finishing = false;
+      }
+    },
+    playNarration(promptId) {
+      if (host) void host.narration.play(promptId).catch((err) => setError(err instanceof Error ? err.message : String(err)));
+      else setStatus('独立模式可阅读任务提示；平台内可朗读预设讲解');
+    },
+    askTeacher() {
+      if (host) void host.askTeacher().catch((err) => setError(err instanceof Error ? err.message : String(err)));
+      else setStatus('独立模式未连接老师；在学习平台内可随时提问');
+    },
+    resetSubmitted() {
+      submitted = false;
+    },
+  };
+})();
+
+
+function createGameRunner(cfg) {
+  let state = cfg.freshState();
+  let feedback = { text: '', kind: '' };
+  let navBusy = false;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  function setFeedback(text, kind = '') {
+    feedback = { text, kind };
+    const el = $('feedback');
+    if (el) {
+      el.textContent = text;
+      el.className = 'feedback-banner' + (kind ? ' ' + kind : '');
     }
-    if (round.mode === 'number') return '';
-    return null;
+  }
+
+  function syncMuteButtons() {
+    const m = Sfx.isMuted();
+    ['mute-btn', 'mute-btn-embed'].forEach((id) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(m));
+      btn.textContent = m ? '🔇 音效：关' : '🔊 音效：开';
+    });
+  }
+
+  function renderChrome() {
+    const complete = state.scene === 3;
+    const doneCount = state.solved.filter(Boolean).length;
+    $('play-area').hidden = complete;
+    $('celebration').hidden = !complete;
+    $('scenes').innerHTML = cfg.scenes.map((sc, idx) => {
+      const done = idx < 3 && state.solved[idx];
+      const prefix = idx < 3 ? (done ? '✓ ' : (idx + 1) + '. ') : '★ ';
+      return '<button type="button" data-scene-idx="' + idx + '"'
+        + (idx === state.scene ? ' aria-current="step"' : '')
+        + '>' + prefix + esc(sc.title) + '</button>';
+    }).join('');
+    document.querySelectorAll('[data-scene-idx]').forEach((btn) => {
+      btn.onclick = () => void goScene(Number(btn.dataset.sceneIdx));
+    });
+    if (!complete) {
+      const sc = cfg.scenes[state.scene];
+      $('scene-title').textContent = sc.title;
+      $('scene-desc').textContent = sc.summary;
+      $('progress-pill').textContent = '已完成 ' + doneCount + ' / 3 关';
+      $('progress-dots').innerHTML = [0, 1, 2].map((i) =>
+        '<i class="' + (state.solved[i] ? 'done' : i === state.scene ? 'current' : '') + '"></i>'
+      ).join('');
+      const nextBtn = $('next-btn');
+      const solvedNow = Boolean(state.solved[state.scene]);
+      nextBtn.hidden = !solvedNow;
+      nextBtn.textContent = state.scene === 2 ? '去领取发现徽章 →' : '去下一关 →';
+    } else {
+      const allDone = state.solved.every(Boolean);
+      const listEl = $('celebration-checks');
+      if (listEl) {
+        listEl.innerHTML = [0, 1, 2].map((i) =>
+          '<div class="check-chip' + (state.solved[i] ? ' done' : '') + '">'
+          + (state.solved[i] ? '✓ ' : '○ ') + esc(cfg.scenes[i].title)
+          + '</div>'
+        ).join('');
+      }
+      const finishBtn = $('finish');
+      finishBtn.disabled = !allDone || K12Host.isSubmitted() || K12Host.isFinishing();
+      finishBtn.textContent = K12Host.isSubmitted()
+        ? '徽章已领取 ✓'
+        : allDone
+          ? '领取发现徽章'
+          : '请先完成前 3 关（还差 ' + (3 - doneCount) + ' 关）';
+    }
+    const fbEl = $('feedback');
+    if (fbEl) {
+      fbEl.textContent = feedback.text;
+      fbEl.className = 'feedback-banner' + (feedback.kind ? ' ' + feedback.kind : '');
+    }
+    syncMuteButtons();
+  }
+
+  function renderAll() {
+    const activeFid = document.activeElement?.dataset?.fid;
+    renderChrome();
+    if (state.scene < 3) {
+      cfg.renderBoard($('board'), state, {
+        esc,
+        setFeedback,
+        markSolved(idx, msg) {
+          const already = state.solved[idx];
+          state.solved[idx] = true;
+          if (!already) Sfx.good();
+          if (msg) setFeedback(msg, 'good');
+          renderAll();
+          saveAndReport();
+        },
+        saveAndReport,
+        rerender: renderAll,
+      });
+    }
+    if (activeFid) {
+      const target = document.querySelector('[data-fid="' + activeFid + '"]');
+      if (target && !target.disabled) target.focus();
+    }
+  }
+
+  function saveAndReport() {
+    const sc = cfg.scenes[state.scene];
+    const hint = cfg.describeHint ? cfg.describeHint(state) : sc.title;
+    K12Host.report(sc.id, state, hint);
+    void K12Host.persist(state).catch(() => {});
+  }
+
+  async function goScene(idx) {
+    if (!Number.isInteger(idx) || idx < 0 || idx > 3 || navBusy || K12Host.isFinishing()) return;
+    navBusy = true;
+    try {
+      await K12Host.enterScene(cfg.scenes[idx].id);
+      state.scene = idx;
+      setFeedback('');
+      renderAll();
+      if (idx === 3 && state.solved.every(Boolean)) Sfx.fanfare();
+      await K12Host.persist(state);
+      K12Host.report(cfg.scenes[idx].id, state, cfg.scenes[idx].title);
+    } catch (err) {
+      const el = $('error');
+      if (el) el.textContent = err instanceof Error ? err.message : String(err);
+    } finally {
+      navBusy = false;
+    }
+  }
+
+  async function finishGame() {
+    if (!state.solved.every(Boolean)) {
+      setFeedback('先完成全部 3 关挑战，再来领取徽章哦！', 'bad');
+      return;
+    }
+    const ok = await K12Host.complete(state, {
+      score: state.solved.filter(Boolean).length,
+      maxScore: 3,
+      content_key: window.GAME_META.key,
+    });
+    if (ok) {
+      Sfx.fanfare();
+      renderChrome();
+    }
+  }
+
+  $('mute-btn').onclick = () => { Sfx.setMuted(!Sfx.isMuted()); Sfx.pop(); syncMuteButtons(); };
+  $('mute-btn-embed').onclick = () => { Sfx.setMuted(!Sfx.isMuted()); Sfx.pop(); syncMuteButtons(); };
+  $('read-btn').onclick = () => K12Host.playNarration(cfg.scenes[state.scene].id + '-read');
+  $('ask-btn').onclick = () => K12Host.askTeacher();
+  $('retry-save').onclick = () => void K12Host.persist(state).catch(() => {});
+  $('next-btn').onclick = () => { Sfx.pop(); void goScene(Math.min(3, state.scene + 1)); };
+  $('finish').onclick = () => void finishGame().catch(() => {});
+  $('reset-round-btn').onclick = () => {
+    Sfx.pop();
+    cfg.resetRound(state, state.scene);
+    state.solved[state.scene] = false;
+    setFeedback('本关已重置，可以再试一次！');
+    renderAll();
+    saveAndReport();
+  };
+  $('replay-all-btn').onclick = () => {
+    if (K12Host.isConnected() && K12Host.isSubmitted()) {
+      setFeedback('本轮记录已完成，可在学习页面点「重新开始学习」开启全新一轮。');
+      return;
+    }
+    Sfx.pop();
+    state = cfg.freshState();
+    setFeedback('');
+    void goScene(0);
+  };
+
+  void K12Host.init(
+    (context) => {
+      state = cfg.cleanState(context.gameState);
+      if (context.currentScene) {
+        const idx = cfg.scenes.findIndex((s) => s.id === context.currentScene);
+        if (idx >= 0) state.scene = idx;
+      }
+      renderAll();
+    },
+    async (cmd) => {
+      if (cmd.command === 'scene') {
+        const idx = cfg.scenes.findIndex((s) => s.id === cmd.scene_id);
+        if (idx < 0) throw new Error('关卡不存在');
+        await goScene(idx);
+      } else if (cmd.command === 'complete') {
+        if (!state.solved.every(Boolean)) throw new Error('请先完成全部 3 关，再确认完成。');
+        await finishGame();
+      } else if (cmd.command === 'reset') {
+        if (K12Host.isFinishing()) throw new Error('正在确认完成，请稍候。');
+        if (state.scene < 3) {
+          cfg.resetRound(state, state.scene);
+          state.solved[state.scene] = false;
+        }
+        setFeedback('当前关卡已重置。');
+        renderAll();
+        await K12Host.persist(state);
+      }
+    },
+    (sceneId) => {
+      const idx = cfg.scenes.findIndex((s) => s.id === sceneId);
+      if (idx >= 0 && idx !== state.scene) {
+        state.scene = idx;
+        setFeedback('');
+        renderAll();
+      }
+    }
+  );
+}
+
+
+(() => {
+  'use strict';
+  const SCENES = [
+    { id: 'step-1', title: '第 1 关 · 特征分拣站', summary: '点选左边的垃圾物品，查看 AI 特征扫描结果，再投进对应的垃圾桶！' },
+    { id: 'step-2', title: '第 2 关 · 设定分类规则', summary: '给环保机器人配好 3 条判断规则，点击「启动传送带」测试自动分拣。' },
+    { id: 'step-3', title: '第 3 关 · 揪出坏样例', summary: '先试跑看看机器人哪儿学错了，再把贴错标签的样例改正确！' },
+    { id: 'step-4', title: '发现徽章', summary: '智能垃圾桶靠特征分类，更需要干净准确的训练标签，错标签会把 AI 带偏。' },
+  ];
+
+  const BINS = [
+    { id: 'recyclable', name: '可回收物', icon: '♻️' },
+    { id: 'kitchen', name: '厨余垃圾', icon: '🥬' },
+    { id: 'harmful', name: '有害垃圾', icon: '☣️' },
+    { id: 'other', name: '其他垃圾', icon: '🗑️' },
+  ];
+
+  const R1_ITEMS = [
+    { id: 'bottle', name: '矿泉水瓶', mat: '洁净塑料', rot: '不腐烂', toxic: '无毒害', bin: 'recyclable', tip: '干净塑料瓶能循环再造，投入蓝色可回收物！' },
+    { id: 'banana', name: '香蕉皮', mat: '植物果皮', rot: '易腐烂', toxic: '无毒害', bin: 'kitchen', tip: '果皮容易生物降解，投入绿色厨余垃圾！' },
+    { id: 'battery', name: '废旧电池', mat: '金属化学物', rot: '不腐烂', toxic: '含重金属', bin: 'harmful', tip: '废电池含重金属会污染土壤，投入红色有害垃圾！' },
+    { id: 'tissue', name: '带油纸巾', mat: '油污纤维', rot: '难回收', toxic: '无毒害', bin: 'other', tip: '沾满油污的纸巾无法再造纸，投入灰色其他垃圾！' },
+  ];
+
+  const R2_RULES = [
+    { id: 'toxic', cond: '如果检测到【含重金属 / 化学有害】', ans: 'harmful' },
+    { id: 'rot', cond: '如果检测到【植物果皮 / 容易腐烂】', ans: 'kitchen' },
+    { id: 'clean', cond: '如果检测到【洁净纸张 / 金属塑料】', ans: 'recyclable' },
+  ];
+
+  const R2_TESTS = [
+    { id: 'fish', name: '鱼骨剩菜', feat: 'rot', bin: 'kitchen' },
+    { id: 'pill', name: '过期药片', feat: 'toxic', bin: 'harmful' },
+    { id: 'book', name: '旧纸箱', feat: 'clean', bin: 'recyclable' },
+    { id: 'can', name: '易拉罐', feat: 'clean', bin: 'recyclable' },
+  ];
+
+  const R3_SAMPLES = [
+    { id: 's_book', name: '干净旧课本', feat: 'clean', truth: 'recyclable', initLabel: 'recyclable' },
+    { id: 's_bat', name: '废旧电池', feat: 'toxic', truth: 'harmful', initLabel: 'recyclable' },
+    { id: 's_apple', name: '烂苹果核', feat: 'rot', truth: 'kitchen', initLabel: 'other' },
+    { id: 's_bowl', name: '碎陶瓷碗', feat: 'inert', truth: 'other', initLabel: 'other' },
+  ];
+
+  const R3_TESTS = [
+    { id: 't_bat', name: '废旧纽扣电池', feat: 'toxic', truth: 'harmful' },
+    { id: 't_apple', name: '西瓜皮', feat: 'rot', truth: 'kitchen' },
+    { id: 't_can', name: '金属饮料罐', feat: 'clean', truth: 'recyclable' },
+  ];
+
+  function binLabel(id) {
+    const f = BINS.find((b) => b.id === id);
+    return f ? f.icon + ' ' + f.name : '未设置';
+  }
+
+  function itemSvg(id) {
+    if (id === 'bottle' || id === 't_can' || id === 'can') {
+      return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="23" y="10" width="18" height="8" rx="3" fill="#0284c7"/><rect x="19" y="18" width="26" height="36" rx="8" fill="#bae6fd" stroke="#0369a1" stroke-width="2.5"/><rect x="19" y="30" width="26" height="12" fill="#38bdf8"/></svg>';
+    }
+    if (id === 'banana' || id === 's_apple' || id === 't_apple' || id === 'fish') {
+      return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 44c12 8 34-2 34-26-8 10-20 14-34 26Z" fill="#fde047" stroke="#a16207" stroke-width="2.5"/><circle cx="38" cy="36" r="8" fill="#86efac" stroke="#15803d" stroke-width="2"/></svg>';
+    }
+    if (id === 'battery' || id === 's_bat' || id === 't_bat' || id === 'pill') {
+      return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="16" width="24" height="36" rx="5" fill="#fecdd3" stroke="#be123c" stroke-width="2.5"/><rect x="26" y="10" width="12" height="6" rx="2" fill="#be123c"/><path d="M32 24l-5 10h6l-2 9 7-11h-6z" fill="#e11d48"/></svg>';
+    }
+    if (id === 'book' || id === 's_book') {
+      return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5"/><path d="M22 24h20M22 33h14" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/></svg>';
+    }
+    return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 26c4-10 26-12 32 2 6 14-6 24-18 22-12-2-18-12-14-24Z" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/><circle cx="28" cy="34" r="4" fill="#cbd5e1"/><circle cx="38" cy="38" r="3" fill="#cbd5e1"/></svg>';
+  }
+
+  function ecoBotSvg(mood) {
+    return '<svg class="mascot-svg" viewBox="0 0 92 92" role="img" aria-label="环保机器人绿宝">'
+      + '<circle cx="46" cy="46" r="42" fill="#d1fae5"/>'
+      + '<rect x="20" y="24" width="52" height="48" rx="18" fill="#fff" stroke="#15803d" stroke-width="3"/>'
+      + '<circle cx="36" cy="44" r="4.5" fill="#15803d"/><circle cx="56" cy="44" r="4.5" fill="#15803d"/>'
+      + (mood === 'oops'
+        ? '<path d="M36 60q10-7 20 0" fill="none" stroke="#be123c" stroke-width="3" stroke-linecap="round"/>'
+        : '<path d="M36 56q10 8 20 0" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>')
+      + '<path d="M46 24V12" stroke="#15803d" stroke-width="3"/><circle cx="46" cy="10" r="5" fill="#4ade80" stroke="#15803d" stroke-width="2"/>'
+      + '</svg>';
   }
 
   function freshState() {
     return {
-      state_version: 1,
-      content_key: C.key,
+      version: 1,
+      key: window.GAME_META.key,
       scene: 0,
-      solved: Array.from({ length: isLab ? 0 : rounds.length }, () => false),
-      inputs: Array.from({ length: isLab ? 0 : rounds.length }, (_, index) => freshInput(index)),
-      brush: C.rounds?.[0]?.palette?.[0]?.id ?? C.lab?.palette?.[0]?.id ?? null,
-      value: isLab ? C.lab.param.default : null,
-      history: [],
+      solved: [false, false, false],
+      r1: { active: 'bottle', sorted: {} },
+      r2: { rules: { toxic: '', rot: '', clean: '' }, tested: false },
+      r3: {
+        labels: Object.fromEntries(R3_SAMPLES.map((s) => [s.id, s.initLabel])),
+        sawMistake: false,
+        tested: false,
+      },
     };
   }
 
-  function cleanInput(index, raw) {
-    const round = rounds[Math.min(index, rounds.length - 1)];
-    if (!round) return null;
-    if (round.mode === 'multi' || round.mode === 'order') {
-      const allowed = new Set((round.options || round.items).map((item) => item.id));
-      return Array.isArray(raw)
-        ? raw.filter((id) => allowed.has(id)).slice(0, (round.options || round.items).length)
-        : [];
-    }
-    if (round.mode === 'match') {
-      const itemIds = new Set(round.items.map((item) => item.id));
-      const labelIds = new Set(round.labels.map((item) => item.id));
-      const output = {};
-      if (raw && typeof raw === 'object') {
-        for (const [item, label] of Object.entries(raw)) {
-          if (itemIds.has(item) && labelIds.has(label)) output[item] = label;
+  function cleanState(raw) {
+    const f = freshState();
+    if (!raw || raw.version !== 1 || raw.key !== window.GAME_META.key) return f;
+    if (Number.isInteger(raw.scene) && raw.scene >= 0 && raw.scene <= 3) f.scene = raw.scene;
+    if (Array.isArray(raw.solved)) f.solved = [0, 1, 2].map((i) => raw.solved[i] === true);
+    if (raw.r1 && typeof raw.r1 === 'object') {
+      if (R1_ITEMS.some((it) => it.id === raw.r1.active)) f.r1.active = raw.r1.active;
+      if (raw.r1.sorted && typeof raw.r1.sorted === 'object') {
+        for (const it of R1_ITEMS) {
+          if (raw.r1.sorted[it.id] === it.bin) f.r1.sorted[it.id] = it.bin;
         }
       }
-      return output;
     }
-    if (round.mode === 'grid') {
-      const palette = new Set(round.palette.map((item) => item.id));
-      const expected = Array.from(
-        { length: round.rows * round.cols },
-        (_, index) => round.initial?.[index] || round.palette[0].id,
-      );
-      if (!Array.isArray(raw)) return expected;
-      return expected.map((fallback, index) =>
-        palette.has(raw[index]) ? raw[index] : fallback,
-      );
-    }
-    if (round.mode === 'number') {
-      return typeof raw === 'number' || typeof raw === 'string' ? String(raw) : '';
-    }
-    return typeof raw === 'string' ? raw : null;
-  }
-
-  function cleanState(raw) {
-    const fresh = freshState();
-    if (!raw || raw.content_key !== C.key || raw.state_version !== 1) return fresh;
-    fresh.scene = Math.round(num(raw.scene, 0, lastScene, 0));
-    fresh.solved = fresh.solved.map((_, index) => raw.solved?.[index] === true);
-    fresh.inputs = fresh.inputs.map((_, index) => cleanInput(index, raw.inputs?.[index]));
-    fresh.brush = typeof raw.brush === 'string' ? raw.brush : fresh.brush;
-    fresh.value = isLab
-      ? Number(
-          (
-            Math.round(
-              num(raw.value, C.lab.param.min, C.lab.param.max, C.lab.param.default) /
-                C.lab.param.step,
-            ) * C.lab.param.step
-          ).toFixed(2),
-        )
-      : null;
-    fresh.history = Array.isArray(raw.history)
-      ? raw.history
-          .slice(-12)
-          .filter((item) => item && typeof item === 'object')
-          .map((item) => ({
-            value: num(item.value, C.lab?.param.min ?? 0, C.lab?.param.max ?? 0, 0),
-            output: typeof item.output === 'string' ? item.output : '',
-          }))
-      : [];
-    return fresh;
-  }
-
-  let context = { preview: false };
-  let state = freshState();
-  let submitted = false;
-  let finishing = false;
-  let navigationBusy = false;
-  let feedback = '';
-  let desired = 0;
-  let saved = 0;
-  let saveLoop = null;
-
-  function fail(reason) {
-    $('error').textContent = reason instanceof Error ? reason.message : String(reason);
-  }
-
-  try {
-    if (host) context = await host.ready();
-  } catch (reason) {
-    fail(reason);
-    return;
-  }
-  state = cleanState(context.gameState);
-  const contextScene = C.scenes.findIndex((scene) => scene.id === context.currentScene);
-  if (contextScene >= 0) state.scene = Math.min(contextScene, lastScene);
-
-  const snapshot = () => JSON.parse(JSON.stringify(state));
-  const currentRound = () => rounds[Math.min(state.scene, rounds.length - 1)];
-  const currentInput = () => {
-    if (isLab) return state.value;
-    return state.inputs[Math.min(state.scene, rounds.length - 1)];
-  };
-
-  async function persist() {
-    if (submitted) {
-      $('save-status').textContent = '本次已完成；后续查看不改变记录';
-      return;
-    }
-    desired += 1;
-    $('error').textContent = '';
-    $('retry').hidden = true;
-    if (!host) {
-      saved = desired;
-      $('save-status').textContent = '独立模式：进度只保留在当前页面';
-      return;
-    }
-    if (saveLoop) return saveLoop;
-    saveLoop = (async () => {
-      while (saved < desired) {
-        const version = desired;
-        const receipt = await host.checkpoint.save(snapshot());
-        saved = version;
-        $('save-status').textContent =
-          receipt.persisted === false ? '管理预览：没有写入学生记录' : '操作已保存';
+    if (raw.r2 && typeof raw.r2 === 'object') {
+      if (raw.r2.rules && typeof raw.r2.rules === 'object') {
+        for (const r of R2_RULES) {
+          if (BINS.some((b) => b.id === raw.r2.rules[r.id])) f.r2.rules[r.id] = raw.r2.rules[r.id];
+        }
       }
-    })();
-    try {
-      await saveLoop;
-    } catch (reason) {
-      $('save-status').textContent = '操作仍在当前页面，尚未保存';
-      $('retry').hidden = false;
-      fail(reason);
-      throw reason;
-    } finally {
-      saveLoop = null;
+      f.r2.tested = raw.r2.tested === true;
     }
-  }
-
-  function changed() {
-    void persist().catch(() => {});
-  }
-
-  async function go(index) {
-    if (!Number.isInteger(index) || index < 0 || index >= C.scenes.length) {
-      throw new Error('活动环节不存在');
-    }
-    if (navigationBusy || finishing) return;
-    navigationBusy = true;
-    try {
-      if (host) await host.scene.enter(C.scenes[index].id);
-      state.scene = index;
-      feedback = '';
-      render();
-      await persist();
-    } catch (reason) {
-      fail(reason);
-    } finally {
-      navigationBusy = false;
-    }
-  }
-
-  function optionList(round) {
-    return round.options || round.items || [];
-  }
-
-  function renderVisual(visual) {
-    if (!visual || visual.kind === 'none') return '';
-    if (visual.kind === 'tokens') {
-      return `<div class="tokens">${visual.tokens
-        .map(
-          (token, index) =>
-            `<span class="badge ${visual.highlight?.includes(index) ? 'token-hot' : ''}">${e(token)}<\/span>`,
-        )
-        .join('')}<\/div>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
-    }
-    if (visual.kind === 'grid') {
-      return `<div class="pixel-grid" style="--cols:${visual.cols}">${visual.cells
-        .map(
-          (cell) =>
-            `<span class="pixel-cell" style="background:${cell.color || '#dbe7f2'}" title="${e(
-              cell.label || '',
-            )}">${cell.label ? e(cell.label) : ''}<\/span>`,
-        )
-        .join('')}<\/div>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
-    }
-    if (visual.kind === 'bars') {
-      const max = Math.max(1, ...visual.items.map((item) => Number(item.value) || 0));
-      return `<div class="bar-chart" role="img" aria-label="${e(visual.note || '数值对比图')}">${visual.items
-        .map(
-          (item) =>
-            `<div class="bar-row"><span>${e(item.label)}<\/span><div class="bar-track"><i style="width:${
-              (100 * (Number(item.value) || 0)) / max
-            }%;background:${item.color || 'var(--accent)'}"><\/i><\/div><strong>${e(item.value)}<\/strong><\/div>`,
-        )
-        .join('')}<\/div>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
-    }
-    if (visual.kind === 'flow') {
-      return `<ol class="flow-list">${visual.steps
-        .map(
-          (step, index) =>
-            `<li${visual.highlight === index ? ' class="flow-hot"' : ''}><strong>${e(
-              step.label,
-            )}<\/strong>${step.detail ? `<span>${e(step.detail)}<\/span>` : ''}<\/li>`,
-        )
-        .join('')}<\/ol>`;
-    }
-    if (visual.kind === 'compare') {
-      return `<div class="two-col"><div class="compare-card"><h4>${e(
-        visual.left.title,
-      )}<\/h4><ul>${visual.left.items.map((item) => `<li>${e(item)}<\/li>`).join('')}<\/ul><\/div><div class="compare-card"><h4>${e(
-        visual.right.title,
-      )}<\/h4><ul>${visual.right.items.map((item) => `<li>${e(item)}<\/li>`).join('')}<\/ul><\/div><\/div>`;
-    }
-    if (visual.kind === 'plot') {
-      const points = visual.points || [];
-      const xs = points.map((point) => point[0]);
-      const ys = points.map((point) => point[1]);
-      const minX = Math.min(...xs, 0);
-      const maxX = Math.max(...xs, 1);
-      const minY = Math.min(...ys, 0);
-      const maxY = Math.max(...ys, 1);
-      const x = (value) => 34 + ((value - minX) / Math.max(1, maxX - minX)) * 280;
-      const y = (value) => 240 - ((value - minY) / Math.max(1, maxY - minY)) * 200;
-      return `<svg class="plot" viewBox="0 0 340 270" role="img" aria-label="${e(
-        visual.note || '数据点分布图',
-      )}"><path d="M34 20V240H320" fill="none" stroke="#637687"/>${
-        visual.line
-          ? `<path d="${visual.line
-              .map((point, index) => `${index ? 'L' : 'M'}${x(point[0])} ${y(point[1])}`)
-              .join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`
-          : ''
-      }${points
-        .map(
-          (point) =>
-            `<circle cx="${x(point[0])}" cy="${y(point[1])}" r="5" fill="${
-              point[2] || 'var(--accent)'
-            }"/>`,
-        )
-        .join('')}<\/svg>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
-    }
-    if (visual.kind === 'network') {
-      return `<div class="network-view">${visual.layers
-        .map(
-          (layer, layerIndex) =>
-            `<div class="network-layer">${layer
-              .map(
-                (node) =>
-                  `<span class="network-node${node.hot ? ' flow-hot' : ''}">${e(node.label)}<\/span>`,
-              )
-              .join('')}<\/div>${layerIndex < visual.layers.length - 1 ? '<span class="network-arrow">→<\/span>' : ''}`,
-        )
-        .join('')}<\/div>${visual.note ? `<p class="hint">${e(visual.note)}<\/p>` : ''}`;
-    }
-    return '';
-  }
-
-  function roundReady() {
-    const round = currentRound();
-    const value = currentInput();
-    if (round.mode === 'multi' || round.mode === 'order') return value.length > 0;
-    if (round.mode === 'match') return Object.keys(value).length === round.items.length;
-    if (round.mode === 'number') return String(value).trim() !== '';
-    if (round.mode === 'grid') return true;
-    return value !== null && value !== undefined && value !== '';
-  }
-
-  function isCorrect() {
-    const round = currentRound();
-    const value = currentInput();
-    if (round.mode === 'choice') return value === round.answer;
-    if (round.mode === 'multi') {
-      const expected = [...round.answer].sort().join(',');
-      return [...value].sort().join(',') === expected;
-    }
-    if (round.mode === 'order') return value.join(',') === round.answer.join(',');
-    if (round.mode === 'match') {
-      return round.items.every((item) => value[item.id] === round.answer[item.id]);
-    }
-    if (round.mode === 'grid') {
-      return round.target.flat().every((cell, index) => value[index] === cell);
-    }
-    if (round.mode === 'number') return String(value).trim() === String(round.answer);
-    return false;
-  }
-
-  function renderBoard() {
-    if (state.scene === lastScene) return renderSummary();
-    const round = currentRound();
-    const value = currentInput();
-    const visual = round.visual ? renderVisual(round.visual) : '';
-    let html = visual;
-
-    if (isLab) {
-      const param = C.lab.param;
-      const row = currentRow();
-      html += `<p class="board-intro">${e(C.lab.prompt)}<\/p>
-        <label for="lab-slider" class="lab-slider">${e(param.label)}：<output id="lab-value">${e(
-          state.value,
-        )}<\/output><input id="lab-slider" data-field="lab" type="range" min="${param.min}" max="${
-          param.max
-        }" step="${param.step}" value="${state.value}" /><\/label>
-        <div class="lab-output" id="lab-output">${row ? renderRow(row) : ''}<\/div>
-        <div class="controls">${button('记录这次观察', 'record', null, 'primary')}${
-          state.history.length >= 2 ? button('比较记录放在下方', 'noop') : ''
-        }<\/div>
-        <h3>这个实验的对照表<\/h3>${renderTable()}
-        <h3>我的比较记录<\/h3>${renderHistory()}
-        <p class="feedback" role="status">${e(feedback)}<\/p>`;
-      return html;
-    }
-
-    html += `<p class="board-intro">${e(round.prompt)}<\/p>`;
-    if (round.mode === 'choice') {
-      html += `<div class="choices">${round.options
-        .map((option) =>
-          button(
-            `${e(option.label)}${option.detail ? `<small>${e(option.detail)}<\/small>` : ''}`,
-            `choice:${option.id}`,
-            value === option.id,
-          ),
-        )
-        .join('')}<\/div>`;
-    } else if (round.mode === 'multi') {
-      html += `<p class="hint">可以选多个；选好后点击“检查这关”。<\/p><div class="choices">${round.options
-        .map((option) =>
-          button(e(option.label), `multi:${option.id}`, value.includes(option.id)),
-        )
-        .join('')}<\/div>`;
-    } else if (round.mode === 'order') {
-      html += `<p class="hint">按正确顺序点击；再点一次可以取消。<\/p><div class="choices">${round.items
-        .map((item) =>
-          button(e(item.label), `order:${item.id}`, value.includes(item.id)),
-        )
-        .join('')}<\/div><div class="command-strip">${
-        value.length
-          ? value
-              .map((id, index) => {
-                const item = round.items.find((entry) => entry.id === id);
-                return `<span>${index + 1}. ${e(item ? item.label : id)}<\/span>`;
-              })
-              .join('')
-          : '还没有排序'
-      }<\/div>`;
-    } else if (round.mode === 'match') {
-      html += `<div class="match-grid">${round.items
-        .map(
-          (item) =>
-            `<div class="data-card"><strong>${e(item.label)}<\/strong><div class="cluster">${round.labels
-              .map((label) =>
-                button(
-                  e(label.label),
-                  `match:${item.id}:${label.id}`,
-                  value[item.id] === label.id,
-                ),
-              )
-              .join('')}<\/div><\/div>`,
-        )
-        .join('')}<\/div>`;
-    } else if (round.mode === 'grid') {
-      html += `<div class="palette">${round.palette
-        .map((entry) =>
-          button(
-            `<span class="swatch" style="background:${entry.color}"><\/span>${e(entry.label)}`,
-            `paint:${entry.id}`,
-            state.brush === entry.id,
-          ),
-        )
-        .join('')}<\/div><p class="hint">先选颜色，再点下面的格子。目标图会用文字说明。<\/p><div class="pixel-grid" style="--cols:${
-          round.cols
-        }">${round.target
-          .flat()
-          .map((_, index) => {
-            const colour =
-              round.palette.find((entry) => entry.id === value[index]) || round.palette[0];
-            return `<button type="button" class="pixel-cell paint-cell" data-action="cell:${index}" style="background:${
-              colour.color
-            }" aria-label="第 ${index + 1} 格">${e(colour.label)}<\/button>`;
-          })
-          .join('')}<\/div>
-        <p class="hint">当前用「${e(
-          (round.palette.find((entry) => entry.id === state.brush) || round.palette[0]).label,
-        )}」作画；目标：${e(round.targetHint || '按提示完成图案')}。<\/p>`;
-    } else if (round.mode === 'number') {
-      html += `<label class="number-input">你的答案：<input id="number-answer" data-field="number" type="number" min="${
-        round.min
-      }" max="${round.max}" value="${e(value)}" /><\/label>`;
-    }
-
-    html += `<div class="controls">${button('检查这关', 'check', null, 'primary')}${
-      state.solved[state.scene] && state.scene < lastScene
-        ? button('下一关 →', `scene:${state.scene + 1}`)
-        : ''
-    }<\/div><p class="feedback" role="status">${e(feedback)}<\/p>`;
-    return html;
-  }
-
-  function currentRow() {
-    const rows = C.lab.table || [];
-    if (!rows.length) return null;
-    return rows.reduce((best, row) =>
-      Math.abs(row.value - state.value) < Math.abs(best.value - state.value) ? row : best,
-    );
-  }
-
-  function renderRow(row) {
-    return `<div class="stats"><div class="stat"><strong>${e(row.value)}<\/strong><span>${e(
-      C.lab.param.label,
-    )}<\/span><\/div><div class="stat"><strong>${e(row.output)}<\/strong><span>当前结果<\/span><\/div><\/div>${
-      row.note ? `<p class="hint">${e(row.note)}<\/p>` : ''
-    }${row.visual ? renderVisual(row.visual) : ''}`;
-  }
-
-  function renderTable() {
-    return `<div class="table-wrap"><table><caption>由课件预设的教学模型计算；每一行对应一个设置。<\/caption><thead><tr><th>${e(
-      C.lab.param.label,
-    )}<\/th><th>结果<\/th><th>说明<\/th><\/tr><\/thead><tbody>${(C.lab.table || [])
-      .map(
-        (row) =>
-          `<tr${row === currentRow() ? ' class="row-hot"' : ''}><td>${e(row.value)}<\/td><td>${e(
-            row.output,
-          )}<\/td><td>${e(row.note || '')}<\/td><\/tr>`,
-      )
-      .join('')}<\/tbody><\/table><\/div>`;
-  }
-
-  function renderHistory() {
-    if (!state.history.length) {
-      return '<p class="hint">还没有比较记录。改变设置，点击“记录这次观察”；至少记录两次不同设置。<\/p>';
-    }
-    return `<div class="table-wrap"><table><thead><tr><th>观察<\/th><th>设置<\/th><th>结果<\/th><\/tr><\/thead><tbody>${state.history
-      .map(
-        (item, index) =>
-          `<tr><td>${index + 1}<\/td><td>${e(item.value)}<\/td><td>${e(item.output)}<\/td><\/tr>`,
-      )
-      .join('')}<\/tbody><\/table><\/div>`;
-  }
-
-  function renderSummary() {
-    const done = state.solved.filter(Boolean).length;
-    const eligible = isLab ? state.history.length >= 2 : state.solved.every(Boolean);
-    return `<div class="summary"><h3>${isLab ? '实验回顾' : '发现徽章'}<\/h3><p>${e(
-      C.discovery,
-    )}<\/p><ul class="checks">${
-      isLab
-        ? `<li>${state.history.length ? '✓' : '○'} 已记录 ${state.history.length} 次观察，至少需要 2 次<\/li>`
-        : state.solved
-            .map(
-              (ok, index) => `<li>${ok ? '✓' : '○'} 第 ${index + 1} 关${ok ? '已完成' : '还可以继续尝试'}<\/li>`,
-            )
-            .join('')
-    }<\/ul><div class="controls">${button(
-      isLab ? '确认完成实验' : '领取发现徽章',
-      'finish',
-      null,
-      'primary',
-    )}${
-      !eligible
-        ? '<span class="hint">完成前请先满足上面的条件。<\/span>'
-        : ''
-    }<\/div><p class="note">完成需要你明确点击。活动结果只属于本课件，不是平台正式题目成绩，也不代表学习效果已验证。<\/p><\/div>`;
-  }
-
-  function render() {
-    const focus = document.activeElement?.dataset?.action;
-    const activeRound = currentRound();
-    if (activeRound.mode === 'grid' && !activeRound.palette.some((entry) => entry.id === state.brush)) {
-      state.brush = activeRound.palette[0].id;
-    }
-    $('scene-title').textContent = C.scenes[state.scene].title;
-    $('task-copy').textContent =
-      state.scene === lastScene
-        ? isLab
-          ? '回顾自己的比较记录，再明确确认完成。'
-          : '回顾三关的发现，再领取徽章。'
-        : C.scenes[state.scene].summary;
-    $('progress').textContent = isLab
-      ? `${state.history.length} 次观察`
-      : `${state.solved.filter(Boolean).length} / ${rounds.length} 关`;
-    $('scenes').innerHTML = C.scenes
-      .map(
-        (scene, index) =>
-          `<button type="button" data-action="scene:${index}" aria-current="${
-            index === state.scene ? 'step' : 'false'
-          }">${index + 1}. ${e(scene.title)}<\/button>`,
-      )
-      .join('');
-    $('board').innerHTML = renderBoard();
-    document.querySelectorAll('[data-action]').forEach((element) => {
-      element.onclick = () => void action(element.dataset.action).catch(fail);
-    });
-    const slider = $('lab-slider');
-    if (slider) {
-      slider.oninput = () => {
-        const param = C.lab.param;
-        state.value = Number(
-          (
-            Math.round(
-              num(slider.valueAsNumber, param.min, param.max, param.default) / param.step,
-            ) * param.step
-          ).toFixed(2),
-        );
-        $('lab-value').textContent = String(state.value);
-        $('lab-output').innerHTML = renderRow(currentRow());
-      };
-      slider.onchange = changed;
-    }
-    const numberInput = $('number-answer');
-    if (numberInput) {
-      numberInput.oninput = () => {
-        state.inputs[Math.min(state.scene, rounds.length - 1)] = numberInput.value;
-      };
-      numberInput.onchange = changed;
-    }
-    if (focus) document.querySelector(`[data-action="${focus}"]`)?.focus();
-    $('board').inert = finishing;
-    const finish = $('finish');
-    if (finish) finish.disabled = finishing || submitted;
-  }
-
-  async function finish() {
-    if (finishing || submitted) return;
-    const eligible = isLab ? state.history.length >= 2 : state.solved.every(Boolean);
-    if (!eligible) {
-      throw new Error(isLab ? '请先记录至少两次不同设置的观察。' : '请先完成三关，再领取徽章。');
-    }
-    finishing = true;
-    $('board').inert = true;
-    try {
-      await persist();
-      if (host) {
-        await host.complete(
-          isLab
-            ? { observations: state.history.length, content_key: C.key }
-            : { score: state.solved.filter(Boolean).length, maxScore: rounds.length, content_key: C.key },
-        );
+    if (raw.r3 && typeof raw.r3 === 'object') {
+      if (raw.r3.labels && typeof raw.r3.labels === 'object') {
+        for (const s of R3_SAMPLES) {
+          if (BINS.some((b) => b.id === raw.r3.labels[s.id])) f.r3.labels[s.id] = raw.r3.labels[s.id];
+        }
       }
-      submitted = true;
-      $('save-status').textContent = host
-        ? context.preview
-          ? '预览已结束：未写学生完成记录'
-          : '本次活动已完成'
-        : '本次独立体验已完成';
-      feedback = '本次探索已确认完成。';
-      render();
-    } finally {
-      finishing = false;
-      $('board').inert = false;
-      const finishButton = $('finish');
-      if (finishButton) finishButton.disabled = submitted;
+      f.r3.sawMistake = raw.r3.sawMistake === true;
+      f.r3.tested = raw.r3.tested === true;
     }
+    return f;
   }
 
-  function recordObservation() {
-    const row = currentRow();
-    if (!row) return;
-    if (state.history.some((item) => item.value === row.value)) {
-      feedback = '这组设置已经记录过。改变一个设置再比较。';
-      return;
-    }
-    state.history = [...state.history, { value: row.value, output: row.output }].slice(-12);
-    feedback = '观察已记录。改变一个设置，再比较计算结果。';
-  }
+  createGameRunner({
+    scenes: SCENES,
+    freshState,
+    cleanState,
+    resetRound(st, idx) {
+      if (idx === 0) st.r1 = freshState().r1;
+      if (idx === 1) st.r2 = freshState().r2;
+      if (idx === 2) st.r3 = freshState().r3;
+    },
+    describeHint(st) {
+      return SCENES[st.scene].title + '，已完成 ' + st.solved.filter(Boolean).length + '/3 关';
+    },
+    renderBoard(board, state, ui) {
+      if (state.scene === 0) {
+        const cur = R1_ITEMS.find((it) => it.id === state.r1.active) || R1_ITEMS[0];
+        const doneCount = Object.keys(state.r1.sorted).length;
+        board.innerHTML = '<div class="mascot-row">' + ecoBotSvg(doneCount === 4 ? 'happy' : 'idle')
+          + '<div class="speech-bubble"><strong>绿宝：</strong>选中左边物品，我用扫描仪帮你读出它的三个特征，再放进右边对应的垃圾桶！</div></div>'
+          + '<div class="gg-grid">'
+          + '<div class="panel"><h3>1. 待分类物品（' + doneCount + '/4）</h3><div class="gg-items" style="margin-top:10px">'
+          + R1_ITEMS.map((it) => {
+            const done = Boolean(state.r1.sorted[it.id]);
+            const active = state.r1.active === it.id;
+            return '<button type="button" class="gg-item-btn' + (done ? ' done' : '') + '" data-fid="r1i-' + it.id + '" data-r1i="' + it.id + '" aria-pressed="' + active + '">'
+              + itemSvg(it.id)
+              + '<strong>' + ui.esc(it.name) + '</strong>'
+              + '<small>' + (done ? '✓ ' + ui.esc(binLabel(it.bin)) : '点击扫描') + '</small></button>';
+          }).join('')
+          + '</div></div>'
+          + '<div class="panel"><h3>2. AI 特征扫描仪</h3><div class="gg-scanner" style="margin-top:10px">'
+          + '<strong>当前扫描：' + ui.esc(cur.name) + '</strong>'
+          + '<div class="gg-feats">'
+          + '<div class="gg-feat">材质<strong>' + ui.esc(cur.mat) + '</strong></div>'
+          + '<div class="gg-feat">腐烂性<strong>' + ui.esc(cur.rot) + '</strong></div>'
+          + '<div class="gg-feat">有害性<strong>' + ui.esc(cur.toxic) + '</strong></div>'
+          + '</div></div>'
+          + '<p style="font-size:13px;color:var(--muted);margin-top:12px">点击投入垃圾桶（也可按键盘 1~4）：</p>'
+          + '<div class="gg-bins">'
+          + BINS.map((b, bi) => '<button type="button" class="gg-bin" data-fid="bin-' + b.id + '" data-bin="' + b.id + '">' + (bi + 1) + '. ' + b.icon + ' ' + ui.esc(b.name) + '</button>').join('')
+          + '</div></div></div>';
 
-  async function action(key) {
-    if (finishing) return;
-    const [kind, id, extra] = key.split(':');
-    const round = currentRound();
-    const value = currentInput();
-    feedback = '';
-    $('error').textContent = '';
-    if (kind === 'scene') return go(Number(id));
-    if (kind === 'finish') return finish();
-    if (kind === 'noop') return;
-    if (kind === 'choice') {
-      state.inputs[state.scene] = id;
-    } else if (kind === 'multi') {
-      state.inputs[state.scene] = value.includes(id)
-        ? value.filter((entry) => entry !== id)
-        : [...value, id];
-    } else if (kind === 'order') {
-      state.inputs[state.scene] = value.includes(id)
-        ? value.filter((entry) => entry !== id)
-        : [...value, id];
-    } else if (kind === 'match') {
-      state.inputs[state.scene] = { ...value, [id]: extra };
-    } else if (kind === 'paint') {
-      state.brush = id;
-    } else if (kind === 'cell') {
-      state.inputs[state.scene][Number(id)] = state.brush;
-    } else if (kind === 'record') {
-      recordObservation();
-    } else if (kind === 'check') {
-      if (!roundReady()) {
-        feedback = '先完成当前操作，再检查。';
-      } else if (isCorrect()) {
-        state.solved[state.scene] = true;
-        feedback = '这一关完成了！';
-      } else {
-        feedback = round.hint || '还没达到目标，看看提示再试一次。';
-      }
-    }
-    if (!isLab && !['scene', 'finish', 'noop', 'check'].includes(kind)) {
-      // Clear stale "wrong" feedback as soon as the student edits the answer.
-      feedback = '';
-    }
-    render();
-    changed();
-  }
-
-  $('retry').onclick = () => void persist().catch(() => {});
-  $('read').onclick = () => {
-    if (host) void host.narration.play(C.scenes[state.scene].id + '-read').catch(fail);
-    else $('save-status').textContent = '独立模式可阅读任务文字；平台内可朗读预设讲解。';
-  };
-  $('ask').onclick = () => {
-    if (host) void host.askTeacher().catch(fail);
-    else $('save-status').textContent = '独立模式没有 AI 连接；平台内可使用问老师入口。';
-  };
-  $('finish').onclick = () => void finish().catch(fail);
-  $('save-status').textContent = host
-    ? context.preview
-      ? '管理预览：操作不写学生记录'
-      : '已恢复该账号的活动进度'
-    : '独立模式：进度只保留在当前页面';
-  render();
-
-  if (host?.workspace) {
-    host.workspace.onSession((value) => {
-      const index = C.scenes.findIndex((scene) => scene.id === value.scene_id);
-      if (index >= 0 && index !== state.scene) {
-        state.scene = index;
-        feedback = '';
-        render();
-      }
-    });
-    try {
-      const receipt = await host.workspace.register(
-        ['scene', 'reset', 'complete'],
-        async (command) => {
-          if (command.command === 'scene') {
-            await go(C.scenes.findIndex((scene) => scene.id === command.scene_id));
-          } else if (command.command === 'complete') {
-            await finish();
-          } else if (command.command === 'reset') {
-            if (finishing) throw new Error('正在确认完成，请稍候。');
-            if (isLab) {
-              state.value = C.lab.param.default;
-              state.history = [];
+        board.querySelectorAll('[data-r1i]').forEach((b) => {
+          b.onclick = () => { Sfx.pop(); state.r1.active = b.dataset.r1i; ui.setFeedback(''); ui.rerender(); };
+        });
+        const pickBin = (binId) => {
+          const item = R1_ITEMS.find((it) => it.id === state.r1.active);
+          if (!item) return;
+          if (binId === item.bin) {
+            state.r1.sorted[item.id] = binId;
+            const next = R1_ITEMS.find((it) => !state.r1.sorted[it.id]);
+            if (next) state.r1.active = next.id;
+            if (Object.keys(state.r1.sorted).length === R1_ITEMS.length) {
+              ui.markSolved(0, item.tip + ' 四样垃圾全都靠特征分对啦！');
             } else {
-              state.inputs[Math.min(state.scene, rounds.length - 1)] = freshInput(state.scene);
-              if (state.scene < rounds.length) state.solved[state.scene] = false;
+              Sfx.good();
+              ui.setFeedback(item.tip, 'good');
+              ui.saveAndReport();
+              ui.rerender();
             }
-            feedback = '当前环节已重置，其他环节保留。';
-            render();
-            await persist();
+          } else {
+            Sfx.bad();
+            ui.setFeedback('再看看扫描仪里的特征：【' + item.name + '】' + item.mat + '、' + item.rot + '、' + item.toxic + '，应该去哪个桶呢？', 'bad');
           }
-        },
-      );
-      if (receipt.embedded === true) document.body.classList.add('embedded');
-    } catch (reason) {
-      fail(reason);
-    }
-  }
+        };
+        board.querySelectorAll('[data-bin]').forEach((b) => { b.onclick = () => pickBin(b.dataset.bin); });
+        window.__ggPickBin = pickBin;
+        if (!window.__ggKeyBound) {
+          window.__ggKeyBound = true;
+          document.addEventListener('keydown', (ev) => {
+            if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+            const idx = ['1', '2', '3', '4'].indexOf(ev.key);
+            if (idx >= 0 && document.querySelector('[data-bin]') && window.__ggPickBin) {
+              window.__ggPickBin(BINS[idx].id);
+            }
+          });
+        }
+        return;
+      }
+
+      if (state.scene === 1) {
+        const allSet = R2_RULES.every((r) => Boolean(state.r2.rules[r.id]));
+        board.innerHTML = '<div class="mascot-row">' + ecoBotSvg(state.solved[1] ? 'happy' : 'idle')
+          + '<div class="speech-bubble"><strong>绿宝：</strong>光靠人工一件件捡太累啦！帮我定好 3 条自动分类规则，再启动传送带试试新垃圾！</div></div>'
+          + '<div class="gg-grid">'
+          + '<div class="panel"><h3>1. 配置机器人规则</h3><div style="display:grid;gap:10px;margin-top:10px">'
+          + R2_RULES.map((r) =>
+            '<div class="gg-rule-card"><strong>' + ui.esc(r.cond) + '</strong>'
+            + '<div class="cluster">'
+            + BINS.map((b) => '<button type="button" data-fid="r2-' + r.id + '-' + b.id + '" data-r2rule="' + r.id + ':' + b.id + '" aria-pressed="' + (state.r2.rules[r.id] === b.id) + '">' + b.icon + ' ' + ui.esc(b.name) + '</button>').join('')
+            + '</div></div>'
+          ).join('')
+          + '</div></div>'
+          + '<div class="panel"><h3>2. 自动分拣传送带</h3><div class="gg-belt">'
+          + R2_TESTS.map((t) => {
+            const pred = state.r2.rules[t.feat] || '';
+            const ok = state.r2.tested && pred === t.bin;
+            const err = state.r2.tested && pred !== t.bin;
+            return '<div class="gg-belt-card' + (ok ? ' ok' : err ? ' err' : '') + '">'
+              + itemSvg(t.id)
+              + '<strong>' + ui.esc(t.name) + '</strong>'
+              + '<div style="font-size:12px;margin-top:4px">'
+              + (state.r2.tested ? '机器投向：' + ui.esc(binLabel(pred)) + (ok ? ' ✓' : ' ×') : '等待传送带启动')
+              + '</div></div>';
+          }).join('')
+          + '</div><div class="cluster" style="margin-top:14px">'
+          + '<button type="button" id="r2-go" class="primary" data-fid="r2-go" ' + (allSet ? '' : 'disabled') + '>▶ 启动自动分拣传送带</button>'
+          + '</div></div></div>';
+
+        board.querySelectorAll('[data-r2rule]').forEach((b) => {
+          b.onclick = () => {
+            Sfx.pop();
+            const [rid, bid] = b.dataset.r2rule.split(':');
+            state.r2.rules[rid] = bid;
+            state.r2.tested = false;
+            ui.setFeedback('');
+            ui.saveAndReport();
+            ui.rerender();
+          };
+        });
+        document.getElementById('r2-go').onclick = () => {
+          state.r2.tested = true;
+          const allRight = R2_TESTS.every((t) => state.r2.rules[t.feat] === t.bin);
+          if (allRight) {
+            ui.markSolved(1, '哇！只要抓住“有害、易腐、洁净可回收”这三条规律，4 件新物品一秒全部分对！');
+          } else {
+            Sfx.bad();
+            ui.setFeedback('有垃圾放错桶啦！请检查左侧三条“如果……就投入……”的规则哦！', 'bad');
+            ui.saveAndReport();
+            ui.rerender();
+          }
+        };
+        return;
+      }
+
+      const classifyFromSamples = (testItem) => {
+        const match = R3_SAMPLES.find((s) => s.feat === testItem.feat);
+        return match ? state.r3.labels[match.id] : 'other';
+      };
+      const allLabelsGood = R3_SAMPLES.every((s) => state.r3.labels[s.id] === s.truth);
+      const allTestsPass = R3_TESTS.every((t) => classifyFromSamples(t) === t.truth);
+
+      board.innerHTML = '<div class="mascot-row">' + ecoBotSvg(state.solved[2] ? 'happy' : state.r3.tested && !allTestsPass ? 'oops' : 'idle')
+        + '<div class="speech-bubble"><strong>绿宝：</strong>'
+        + (state.r3.sawMistake
+          ? '原来样例本里有人贴错了标签！点左边贴错的卡片改正标签，再让我重新学一遍吧！'
+          : '我照着左边“训练样例本”学好了分类！先点右边「让小 AI 试分新垃圾」，看看出了什么问题？')
+        + '</div></div>'
+        + '<div class="gg-grid">'
+        + '<div class="panel"><h3>1. 机器人的训练样例本</h3><div style="display:grid;gap:10px;margin-top:10px">'
+        + R3_SAMPLES.map((s) => {
+          const curLbl = state.r3.labels[s.id];
+          return '<div class="gg-rule-card"><div style="display:flex;align-items:center;gap:10px">'
+            + '<div style="width:42px;height:42px;flex:none">' + itemSvg(s.id) + '</div>'
+            + '<div><strong>' + ui.esc(s.name) + '</strong><div style="font-size:12px;color:var(--muted)">当前所贴标签：' + ui.esc(binLabel(curLbl)) + '</div></div></div>'
+            + '<div class="cluster">'
+            + BINS.map((b) => '<button type="button" data-fid="r3-' + s.id + '-' + b.id + '" data-r3lbl="' + s.id + ':' + b.id + '" aria-pressed="' + (curLbl === b.id) + '" ' + (state.r3.sawMistake ? '' : 'disabled') + '>' + b.icon + ' ' + ui.esc(b.name) + '</button>').join('')
+            + '</div></div>';
+        }).join('')
+        + '</div></div>'
+        + '<div class="panel"><h3>2. 新垃圾测试台</h3><div class="gg-belt">'
+        + R3_TESTS.map((t) => {
+          const pred = classifyFromSamples(t);
+          const ok = state.r3.tested && pred === t.truth;
+          const err = state.r3.tested && pred !== t.truth;
+          return '<div class="gg-belt-card' + (ok ? ' ok' : err ? ' err' : '') + '">'
+            + itemSvg(t.id)
+            + '<strong>' + ui.esc(t.name) + '</strong>'
+            + '<div style="font-size:12px;margin-top:4px">'
+            + (state.r3.tested ? 'AI 判定：' + ui.esc(binLabel(pred)) + (ok ? ' ✓' : ' ⚠️ 错啦！') : '等待测试')
+            + '</div></div>';
+        }).join('')
+        + '</div><div class="cluster" style="margin-top:14px">'
+        + '<button type="button" id="r3-test" class="primary" data-fid="r3-test">' + (state.r3.sawMistake ? '🔄 重新学习并再试' : '🧪 让小 AI 试分新垃圾') + '</button>'
+        + '</div></div></div>';
+
+      board.querySelectorAll('[data-r3lbl]').forEach((b) => {
+        b.onclick = () => {
+          Sfx.pop();
+          const [sid, bid] = b.dataset.r3lbl.split(':');
+          state.r3.labels[sid] = bid;
+          ui.setFeedback('');
+          ui.saveAndReport();
+          ui.rerender();
+        };
+      });
+      document.getElementById('r3-test').onclick = () => {
+        state.r3.tested = true;
+        if (!state.r3.sawMistake) {
+          state.r3.sawMistake = true;
+          Sfx.bad();
+          ui.setFeedback('警报！小 AI 把电池投进了可回收、把西瓜皮投进了其他垃圾！快去左边样例本找出贴错的标签吧！', 'bad');
+          ui.saveAndReport();
+          ui.rerender();
+          return;
+        }
+        if (allLabelsGood && allTestsPass) {
+          ui.markSolved(2, '破案成功！改掉样例本里的错误标签后，小 AI 立刻学会了正确分类！');
+        } else {
+          Sfx.bad();
+          ui.setFeedback('还有样例标签没改对哦！仔细看看「废旧电池」和「烂苹果核」现在的标签对不对？', 'bad');
+          ui.saveAndReport();
+          ui.rerender();
+        }
+      };
+    },
+  });
 })();
-</script></body></html>
+
+</script>
+</body>
+</html>

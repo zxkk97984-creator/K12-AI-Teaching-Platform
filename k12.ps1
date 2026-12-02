@@ -263,8 +263,6 @@ function Invoke-K12Setup {
     }
     if ($env:APP_ENV -ne "production") {
         Write-K12Step "导入内置互动内容"
-        Invoke-K12UvPython -Arguments @("-m", "app.scripts.import_learning_activities") `
-            -WorkingDirectory (Join-Path $K12Root "backend") | Out-Null
         $playgrounds = Join-Path $K12Root "curriculum\interactive\ai-playgrounds-v1"
         if (Test-Path -LiteralPath $playgrounds) {
             Invoke-K12UvPython -Arguments @(

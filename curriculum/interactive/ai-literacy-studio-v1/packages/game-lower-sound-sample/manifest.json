@@ -1,17 +1,17 @@
 {
   "schema_version": "k12-interactive-v1",
   "content_key": "game-lower-sound-sample",
-  "title": "声音采样：点越密越清楚",
+  "title": "动物猜猜树：3 步锁定小伙伴",
   "purpose": "GAME",
   "stage": "PRIMARY_LOWER",
   "subject": "人工智能通识",
   "entry": "index.html",
   "cover": "assets/cover.svg",
-  "summary": "观察三种声音波形，选择足够密的采样点。",
+  "summary": "在森林卡片里默选动物回答 AI 的“是/否”提问，再亲自当出题官搭出一棵会认新朋友的决策树。",
   "knowledge_points": [
-    "声音",
-    "采样",
-    "传感器"
+    "特征提问",
+    "决策树",
+    "分类逻辑"
   ],
   "capabilities": [
     "SCENES",
@@ -21,48 +21,48 @@
   "scenes": [
     {
       "id": "step-1",
-      "title": "第 1 关",
-      "summary": "变化越快，采样点要越密，才不容易漏掉细节。"
+      "title": "第 1 关 · 森林猜猜猜",
+      "summary": "在心里默选一只动物（或点随机选），回答 3 个问题，看 AI 如何排除一半又一半！"
     },
     {
       "id": "step-2",
-      "title": "第 2 关",
-      "summary": "即使变化慢，也需要足够密的采样来保留声音细节。"
+      "title": "第 2 关 · 我当小出题官",
+      "summary": "帮决策树挑出“一刀分成两半”的好问题，把 4 只动物分得明明白白。"
     },
     {
       "id": "step-3",
-      "title": "第 3 关",
-      "summary": "采样太少，快速变化的部分会被漏掉，还原出来就失真。"
+      "title": "第 3 关 · 来了新朋友",
+      "summary": "小企鹅加入森林后，旧树居然把它认成了鸭子！给决策树添一条新分枝救场吧！"
     },
     {
       "id": "step-4",
       "title": "发现徽章",
-      "summary": "声音是连续的波，机器隔一段时间记一个数，叫采样。采样点越密，越接近原来的声音；点太稀，快节奏的细节就会丢失。"
+      "summary": "好问题能把候选范围快速劈成两半；遇到新成员时，要给树添上区分它俩的新特征。"
     }
   ],
   "prompts": [
     {
       "id": "step-1-read",
       "scene_id": "step-1",
-      "text": "变化越快，采样点要越密，才不容易漏掉细节。",
+      "text": "在心里默选一只动物（或点随机选），回答 3 个问题，看 AI 如何排除一半又一半！",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-2-read",
       "scene_id": "step-2",
-      "text": "即使变化慢，也需要足够密的采样来保留声音细节。",
+      "text": "帮决策树挑出“一刀分成两半”的好问题，把 4 只动物分得明明白白。",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-3-read",
       "scene_id": "step-3",
-      "text": "采样太少，快速变化的部分会被漏掉，还原出来就失真。",
+      "text": "小企鹅加入森林后，旧树居然把它认成了鸭子！给决策树添一条新分枝救场吧！",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-4-read",
       "scene_id": "step-4",
-      "text": "声音是连续的波，机器隔一段时间记一个数，叫采样。采样点越密，越接近原来的声音；点太稀，快节奏的细节就会丢失。",
+      "text": "好问题能把候选范围快速劈成两半；遇到新成员时，要给树添上区分它俩的新特征。",
       "trigger": "SCENE_ENTER"
     }
   ]

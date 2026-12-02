@@ -1,17 +1,17 @@
 {
   "schema_version": "k12-interactive-v1",
   "content_key": "game-lower-label-fix",
-  "title": "标签纠错：给水果贴对答案",
+  "title": "AI 垃圾分类小卫士：环保小分队",
   "purpose": "GAME",
   "stage": "PRIMARY_LOWER",
   "subject": "人工智能通识",
   "entry": "index.html",
   "cover": "assets/cover.svg",
-  "summary": "把水果图卡和正确标签配对，体验标签质量对学习的影响。",
+  "summary": "用特征扫描仪亲手分拣垃圾、组装自动分类规则，再揪出贴错标签的坏样例纠正小 AI。",
   "knowledge_points": [
-    "样例",
-    "标签",
-    "标签质量"
+    "特征提取",
+    "标签质量",
+    "分类训练"
   ],
   "capabilities": [
     "SCENES",
@@ -21,48 +21,48 @@
   "scenes": [
     {
       "id": "step-1",
-      "title": "第 1 关",
-      "summary": "青苹果虽然颜色不同，标签仍然是“苹果”。"
+      "title": "第 1 关 · 特征分拣站",
+      "summary": "观察物品的材质、易腐性和有害性三个特征，投入正确的分类垃圾桶。"
     },
     {
       "id": "step-2",
-      "title": "第 2 关",
-      "summary": "先看形状和表皮，不要只看颜色。"
+      "title": "第 2 关 · 设定分类规则",
+      "summary": "为环保机器人设置 3 条特征判断规则，启动传送带看看它分得对不对！"
     },
     {
       "id": "step-3",
-      "title": "第 3 关",
-      "summary": "颜色可以变化，标签要跟真实类别一致。"
+      "title": "第 3 关 · 修复错标签",
+      "summary": "样例本里混进了错标签！先试跑看机器人闹笑话，再把错标签改回来。"
     },
     {
       "id": "step-4",
       "title": "发现徽章",
-      "summary": "标签是告诉机器“这是什么”的答案。标签错了，机器会照着错；标签一致、准确，样例才有用。"
+      "summary": "机器分类先看特征，再对照样例标签学习；标签贴错了，机器就会照着错！"
     }
   ],
   "prompts": [
     {
       "id": "step-1-read",
       "scene_id": "step-1",
-      "text": "青苹果虽然颜色不同，标签仍然是“苹果”。",
+      "text": "观察物品的材质、易腐性和有害性三个特征，投入正确的分类垃圾桶。",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-2-read",
       "scene_id": "step-2",
-      "text": "先看形状和表皮，不要只看颜色。",
+      "text": "为环保机器人设置 3 条特征判断规则，启动传送带看看它分得对不对！",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-3-read",
       "scene_id": "step-3",
-      "text": "颜色可以变化，标签要跟真实类别一致。",
+      "text": "样例本里混进了错标签！先试跑看机器人闹笑话，再把错标签改回来。",
       "trigger": "SCENE_ENTER"
     },
     {
       "id": "step-4-read",
       "scene_id": "step-4",
-      "text": "标签是告诉机器“这是什么”的答案。标签错了，机器会照着错；标签一致、准确，样例才有用。",
+      "text": "机器分类先看特征，再对照样例标签学习；标签贴错了，机器就会照着错！",
       "trigger": "SCENE_ENTER"
     }
   ]

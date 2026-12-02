@@ -1,17 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
-<rect width="640" height="360" fill="#fff4cf"/><circle cx="532" cy="70" r="75" fill="#fff" opacity=".5"/>
-<g font-family="sans-serif" fill="#2167b3"><text x="38" y="52" font-size="16">霜铃 · 小学低段 · 人工智能通识</text>
-<text x="38" y="112" font-size="27" font-weight="700">隐私守门员：哪些信息不能说</text>
-<text x="38" y="154" font-size="21">game</text>
-<text x="38" y="316" font-size="15">趣味练习 · 三关探索</text></g>
-<path d="M58 252h220" stroke="#2167b3" stroke-opacity=".2" stroke-width="2"/>
-<g fill="#fff" stroke="#2167b3" stroke-width="2">
-<rect x="42" y="190" width="65" height="65" rx="16"/>
-<rect x="125" y="190" width="65" height="65" rx="16"/>
-<rect x="208" y="190" width="65" height="65" rx="16"/>
-<circle cx="74" cy="222" r="15"/><path d="m140 236 18-29 18 29Z"/>
-<path d="m223 224 11 11 24-25" fill="none" stroke-linecap="round"/></g>
-<g transform="translate(410 160)"><rect x="0" y="0" width="136" height="96" rx="25" fill="#fff"
-stroke="#2167b3" stroke-width="3"/><circle cx="41" cy="37" r="9" fill="#2167b3"/>
-<circle cx="95" cy="37" r="9" fill="#2167b3"/><path d="M45 64q23 18 46 0M68-4v-18"
-stroke="#2167b3" stroke-width="3" fill="none"/><circle cx="68" cy="-26" r="7" fill="#e5bc64"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="隐私防御盾：守护我的小秘密">
+  <rect width="640" height="360" fill="#eaf2ff"/>
+  <circle cx="534" cy="76" r="82" fill="#d3e4ff"/>
+  <circle cx="96" cy="298" r="64" fill="#dcebff"/>
+  <text x="36" y="48" font-size="16" font-weight="700" fill="#1d4ed8" font-family="sans-serif">霜铃 · 小学低段 · 人工智能通识</text>
+  <text x="36" y="102" font-size="30" font-weight="700" fill="#1e3a8a" font-family="sans-serif">隐私防御盾</text>
+  <text x="36" y="140" font-size="20" font-weight="600" fill="#1d4ed8" font-family="sans-serif">守护我的小秘密 · 安全对话与核实</text>
+  <g transform="translate(46 178)">
+    <rect x="0" y="0" width="166" height="44" rx="14" fill="#fff" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="83" y="27" text-anchor="middle" font-size="14" font-weight="700" fill="#15803d" font-family="sans-serif">✓ 彩虹怎么形成？</text>
+    <rect x="0" y="58" width="194" height="44" rx="14" fill="#fff1f2" stroke="#e11d48" stroke-width="2.5"/>
+    <text x="97" y="85" text-anchor="middle" font-size="14" font-weight="700" fill="#be123c" font-family="sans-serif">🛡 拦截：住址和密码</text>
+  </g>
+  <g transform="translate(396 122)">
+    <path d="M88 12 162 42v54c0 46-32 76-74 90-42-14-74-44-74-90V42Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="4"/>
+    <path d="M88 28 146 52v44c0 36-24 60-58 72-34-12-58-36-58-72V52Z" fill="#60a5fa"/>
+    <rect x="64" y="86" width="48" height="36" rx="8" fill="#fff"/>
+    <path d="M74 86V74a14 14 0 0 1 28 0v12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="88" cy="104" r="5" fill="#1e3a8a"/>
+  </g>
+  <text x="36" y="328" font-size="15" font-weight="600" fill="#1e40af" font-family="sans-serif">趣味练习 · 聊天拦截、隐私打码与百科查证</text>
+</svg>

@@ -77,6 +77,45 @@ def package_bytes(
     return output.getvalue()
 
 
+async def _sync_unedited_resource_metadata(
+    db: AsyncSession,
+    *,
+    resource: Resource,
+    previous_active: InteractiveRevision | None,
+    manifest: dict,
+    item: dict,
+) -> None:
+    """Sync title, summary, and moved chapter links when an unedited built-in upgrades."""
+    if previous_active is None:
+        return
+    prior = previous_active.manifest
+    if resource.title != prior.get("title") or resource.description != prior.get("summary"):
+        return
+    if resource.title != manifest["title"] or resource.description != manifest["summary"]:
+        resource.title = manifest["title"]
+        resource.description = manifest["summary"]
+    if prior.get("title") != manifest["title"]:
+        stale_links = list(
+            await db.scalars(
+                select(ResourceChapterLink)
+                .join(
+                    ChapterRevision,
+                    ChapterRevision.id == ResourceChapterLink.chapter_revision_id,
+                )
+                .join(Chapter, Chapter.id == ChapterRevision.chapter_id)
+                .join(Course, Course.id == Chapter.course_id)
+                .where(
+                    ResourceChapterLink.resource_id == resource.id,
+                    Course.stable_slug == item["course_slug"],
+                    Chapter.stable_slug != item["chapter_slug"],
+                )
+            )
+        )
+        for stale in stale_links:
+            await db.delete(stale)
+    await db.commit()
+
+
 async def import_learning_activities(
     db: AsyncSession,
     *,
@@ -163,9 +202,12 @@ async def import_learning_activities(
             db.add(ResourceChapterLink(resource_id=resource.id, chapter_revision_id=chapter.id))
             await db.commit()
         expected_active = resource.active_interactive_revision_id
+        previous_active = (
+            await db.get(InteractiveRevision, expected_active) if expected_active else None
+        )
         raw = package_bytes(folder)
         if upgrade_from is None and expected_active:
-            active = await db.get(InteractiveRevision, expected_active)
+            active = previous_active
             if await uses_current_template(db, active=active, folder=folder, settings=settings):
                 result["versions_reused"] += 1
                 continue
@@ -219,6 +261,13 @@ async def import_learning_activities(
             revision_id=uuid.UUID(version["id"]),
             settings=settings,
             **({"expected_current_id": expected_active} if upgrade_from is not None else {}),
+        )
+        await _sync_unedited_resource_metadata(
+            db,
+            resource=resource,
+            previous_active=previous_active,
+            manifest=manifest,
+            item=item,
         )
         result["versions_created"] += 1
     return result

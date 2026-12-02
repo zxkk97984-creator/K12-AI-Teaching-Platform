@@ -1,17 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
-<rect width="640" height="360" fill="#fff4cf"/><circle cx="532" cy="70" r="75" fill="#fff" opacity=".5"/>
-<g font-family="sans-serif" fill="#2167b3"><text x="38" y="52" font-size="16">霜铃 · 小学低段 · 人工智能通识</text>
-<text x="38" y="112" font-size="27" font-weight="700">标签纠错：给水果贴对答案</text>
-<text x="38" y="154" font-size="21">game</text>
-<text x="38" y="316" font-size="15">趣味练习 · 三关探索</text></g>
-<path d="M58 252h220" stroke="#2167b3" stroke-opacity=".2" stroke-width="2"/>
-<g fill="#fff" stroke="#2167b3" stroke-width="2">
-<rect x="42" y="190" width="65" height="65" rx="16"/>
-<rect x="125" y="190" width="65" height="65" rx="16"/>
-<rect x="208" y="190" width="65" height="65" rx="16"/>
-<circle cx="74" cy="222" r="15"/><path d="m140 236 18-29 18 29Z"/>
-<path d="m223 224 11 11 24-25" fill="none" stroke-linecap="round"/></g>
-<g transform="translate(410 160)"><rect x="0" y="0" width="136" height="96" rx="25" fill="#fff"
-stroke="#2167b3" stroke-width="3"/><circle cx="41" cy="37" r="9" fill="#2167b3"/>
-<circle cx="95" cy="37" r="9" fill="#2167b3"/><path d="M45 64q23 18 46 0M68-4v-18"
-stroke="#2167b3" stroke-width="3" fill="none"/><circle cx="68" cy="-26" r="7" fill="#e5bc64"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="AI 垃圾分类小卫士：环保小分队">
+  <rect width="640" height="360" fill="#eaf8ef"/>
+  <circle cx="536" cy="74" r="82" fill="#d1f0dd"/>
+  <circle cx="88" cy="300" r="64" fill="#d9f5e4"/>
+  <text x="36" y="48" font-size="16" font-weight="700" fill="#15803d" font-family="sans-serif">霜铃 · 小学低段 · 人工智能通识</text>
+  <text x="36" y="102" font-size="30" font-weight="700" fill="#14532d" font-family="sans-serif">AI 垃圾分类小卫士</text>
+  <text x="36" y="140" font-size="20" font-weight="600" fill="#166534" font-family="sans-serif">环保小分队 · 特征与标签纠错</text>
+  <g transform="translate(38 182)">
+    <rect x="0" y="16" width="66" height="82" rx="12" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+    <rect x="-4" y="6" width="74" height="14" rx="7" fill="#0284c7"/>
+    <text x="33" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="sans-serif">可回收</text>
+  </g>
+  <g transform="translate(122 182)">
+    <rect x="0" y="16" width="66" height="82" rx="12" fill="#34d399" stroke="#047857" stroke-width="3"/>
+    <rect x="-4" y="6" width="74" height="14" rx="7" fill="#059669"/>
+    <text x="33" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="sans-serif">厨余</text>
+  </g>
+  <g transform="translate(206 182)">
+    <rect x="0" y="16" width="66" height="82" rx="12" fill="#fb7185" stroke="#be123c" stroke-width="3"/>
+    <rect x="-4" y="6" width="74" height="14" rx="7" fill="#e11d48"/>
+    <text x="33" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="sans-serif">有害</text>
+  </g>
+  <g transform="translate(290 182)">
+    <rect x="0" y="16" width="66" height="82" rx="12" fill="#94a3b8" stroke="#475569" stroke-width="3"/>
+    <rect x="-4" y="6" width="74" height="14" rx="7" fill="#64748b"/>
+    <text x="33" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="sans-serif">其他</text>
+  </g>
+  <g transform="translate(428 118)">
+    <rect x="18" y="34" width="104" height="84" rx="26" fill="#fff" stroke="#15803d" stroke-width="3.5"/>
+    <rect x="34" y="48" width="72" height="38" rx="14" fill="#ecfdf5"/>
+    <circle cx="55" cy="67" r="5.5" fill="#15803d"/><circle cx="85" cy="67" r="5.5" fill="#15803d"/>
+    <path d="M59 78q11 8 22 0" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>
+    <path d="M70 34V16" stroke="#15803d" stroke-width="3"/>
+    <circle cx="70" cy="12" r="7" fill="#4ade80" stroke="#15803d" stroke-width="2.5"/>
+    <rect x="30" y="130" width="80" height="32" rx="10" fill="#bbf7d0" stroke="#15803d" stroke-width="2.5"/>
+    <text x="70" y="151" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d" font-family="sans-serif">特征扫描中</text>
+  </g>
+  <text x="36" y="328" font-size="15" font-weight="600" fill="#166534" font-family="sans-serif">趣味练习 · 特征扫描、规则与标签纠错</text>
+</svg>

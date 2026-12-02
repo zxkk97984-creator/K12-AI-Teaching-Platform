@@ -3,10 +3,11 @@ const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const path=require('node:path');
 const M=require('../source/math.js');
-const activities=JSON.parse(execFileSync('python3',[path.join(__dirname,'../source/build.py'),'--json'],{encoding:'utf8'}));
-test('every requested stage has three games, and both secondary stages have three experiments',()=>{
+const pythonBin=process.platform==='win32'?'python':'python3';
+const activities=JSON.parse(execFileSync(pythonBin,[path.join(__dirname,'../source/build.py'),'--json'],{encoding:'utf8'}));
+test('upper and secondary stages have three games, and both secondary stages have three experiments',()=>{
  for(const stage of ['PRIMARY_LOWER','PRIMARY_UPPER','JUNIOR','SENIOR']){
-  assert.equal(activities.filter(x=>x.stage===stage&&x.purpose==='GAME').length,3);
+  assert.equal(activities.filter(x=>x.stage===stage&&x.purpose==='GAME').length,stage==='PRIMARY_LOWER'?0:3);
   assert.equal(activities.filter(x=>x.stage===stage&&x.purpose==='EXPERIMENT').length,['JUNIOR','SENIOR'].includes(stage)?3:0);
  }
 });
