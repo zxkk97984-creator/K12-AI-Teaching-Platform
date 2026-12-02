@@ -1,0 +1,499 @@
+{
+  "schema_version": "k12.video-catalog.v1",
+  "items": [
+    {
+      "file": "ai_course_elementary.mp4",
+      "sha256": "b393f152b53b86baed4fdd275851dc3dd7dd7497dff66011fce880a56be23333",
+      "size_bytes": 2685450,
+      "resource": {
+        "title": "小学 AI 启蒙导览：认识身边的人工智能",
+        "description": "人工智能通识微课 · 小学导览。通过生活场景认识人工智能的基本概念与常见应用。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-00-elem-overview-primary-lower",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "ai_course_elementary.mp4",
+      "sha256": "b393f152b53b86baed4fdd275851dc3dd7dd7497dff66011fce880a56be23333",
+      "size_bytes": 2685450,
+      "resource": {
+        "title": "小学 AI 启蒙导览：认识身边的人工智能",
+        "description": "人工智能通识微课 · 小学导览。通过生活场景认识人工智能的基本概念与常见应用。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-00-elem-overview-primary-upper",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "gemini_generated_video_b28b86c1.mp4",
+      "sha256": "5458f6d99058c76573dac5982b826c1ffd0492d948acaecc97f0b2941038bbd8",
+      "size_bytes": 5555233,
+      "resource": {
+        "title": "AI 是怎样认出猫和狗的",
+        "description": "人工智能通识微课 · 图像特征识别。看 AI 如何通过耳朵、胡须等特征分辨小猫和小狗。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-01-elem-cat-dog-primary-lower",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "gemini_generated_video_b28b86c1.mp4",
+      "sha256": "5458f6d99058c76573dac5982b826c1ffd0492d948acaecc97f0b2941038bbd8",
+      "size_bytes": 5555233,
+      "resource": {
+        "title": "AI 是怎样认出猫和狗的",
+        "description": "人工智能通识微课 · 图像特征识别。看 AI 如何通过耳朵、胡须等特征分辨小猫和小狗。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-01-elem-cat-dog-primary-upper",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_01_voice_assistant.mp4",
+      "sha256": "803638ebd9ea9252308795f1000762e5440995caebcfa7b196fb45dd653fb79a",
+      "size_bytes": 2529626,
+      "resource": {
+        "title": "语音助手怎样听懂你的话",
+        "description": "人工智能通识微课 · 语音交互。了解智能音箱和语音助手听懂人类指令的过程。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-02-elem-voice-assistant-primary-lower",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_01_voice_assistant.mp4",
+      "sha256": "803638ebd9ea9252308795f1000762e5440995caebcfa7b196fb45dd653fb79a",
+      "size_bytes": 2529626,
+      "resource": {
+        "title": "语音助手怎样听懂你的话",
+        "description": "人工智能通识微课 · 语音交互。了解智能音箱和语音助手听懂人类指令的过程。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-02-elem-voice-assistant-primary-upper",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_02_ai_drawing.mp4",
+      "sha256": "4aea9401d43a8cbcda79f69d0a9a1f7e5a7da8a0d2c5b258a8e42912e090258f",
+      "size_bytes": 2730886,
+      "resource": {
+        "title": "AI 绘画：把想象变成画面",
+        "description": "人工智能通识微课 · 创意生成。体验文字描述怎样帮助人工智能创作图画。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-03-elem-ai-drawing-primary-lower",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_02_ai_drawing.mp4",
+      "sha256": "4aea9401d43a8cbcda79f69d0a9a1f7e5a7da8a0d2c5b258a8e42912e090258f",
+      "size_bytes": 2730886,
+      "resource": {
+        "title": "AI 绘画：把想象变成画面",
+        "description": "人工智能通识微课 · 创意生成。体验文字描述怎样帮助人工智能创作图画。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-03-elem-ai-drawing-primary-upper",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_03_smart_home.mp4",
+      "sha256": "a84601123308202cabf702094fda224d7219a576ce7472439bc366b0fe84e9f6",
+      "size_bytes": 2545861,
+      "resource": {
+        "title": "智慧家居：会思考的小家电",
+        "description": "人工智能通识微课 · 智能生活。认识传感器与智能控制如何让家居更便捷。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-04-elem-smart-home-primary-lower",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_03_smart_home.mp4",
+      "sha256": "a84601123308202cabf702094fda224d7219a576ce7472439bc366b0fe84e9f6",
+      "size_bytes": 2545861,
+      "resource": {
+        "title": "智慧家居：会思考的小家电",
+        "description": "人工智能通识微课 · 智能生活。认识传感器与智能控制如何让家居更便捷。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-04-elem-smart-home-primary-upper",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_04_autonomous_car.mp4",
+      "sha256": "2afce406bfd5556a5ceda63ee384611cdc28c5f3ed75e3b43450e30d28027342",
+      "size_bytes": 2797329,
+      "resource": {
+        "title": "自动驾驶汽车怎样认路",
+        "description": "人工智能通识微课 · 智能出行。了解自动驾驶汽车如何感知路况并做出判断。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-05-elem-autonomous-car-primary-lower",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_04_autonomous_car.mp4",
+      "sha256": "2afce406bfd5556a5ceda63ee384611cdc28c5f3ed75e3b43450e30d28027342",
+      "size_bytes": 2797329,
+      "resource": {
+        "title": "自动驾驶汽车怎样认路",
+        "description": "人工智能通识微课 · 智能出行。了解自动驾驶汽车如何感知路况并做出判断。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-05-elem-autonomous-car-primary-upper",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_05_ai_safety.mp4",
+      "sha256": "3a550a122efb3239754a1bd25cf97a0e6c7e206cb12a259cd6ef22c87304a1c6",
+      "size_bytes": 2527193,
+      "resource": {
+        "title": "和 AI 相处的安全小守则",
+        "description": "人工智能通识微课 · 安全素养。学会保护隐私、辨别信息，安全合理地使用 AI 工具。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_LOWER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-06-elem-ai-safety-primary-lower",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "elem_05_ai_safety.mp4",
+      "sha256": "3a550a122efb3239754a1bd25cf97a0e6c7e206cb12a259cd6ef22c87304a1c6",
+      "size_bytes": 2527193,
+      "resource": {
+        "title": "和 AI 相处的安全小守则",
+        "description": "人工智能通识微课 · 安全素养。学会保护隐私、辨别信息，安全合理地使用 AI 工具。",
+        "kind": "VIDEO",
+        "stage": "PRIMARY_UPPER",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-06-elem-ai-safety-primary-upper",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "ai_course_middle.mp4",
+      "sha256": "3dbed148a1e5ca053f59431f7a4fa8b4753ffe4edc4f240391688019c5944763",
+      "size_bytes": 2490808,
+      "resource": {
+        "title": "初中 AI 通识导览：走进智能算法世界",
+        "description": "人工智能通识微课 · 初中导览。系统梳理数据、算法与常见智能应用背后的逻辑。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-00-junior-overview-junior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "middle_01_recommendation.mp4",
+      "sha256": "63a30b9cdca81bdc30dab04f02bb71875dce8e13d1c1916db7677955617ae949",
+      "size_bytes": 2367840,
+      "resource": {
+        "title": "推荐算法：平台为什么懂你喜欢什么",
+        "description": "人工智能通识微课 · 推荐系统。理解兴趣画像与协同过滤如何影响内容推荐。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-01-junior-recommendation-junior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "middle_02_prompt_engineering.mp4",
+      "sha256": "20289748d4f24f64cdd9d89e0c36ba2d4a17b248296dcfc636e09a8c766268f3",
+      "size_bytes": 2502222,
+      "resource": {
+        "title": "提示词工程：怎样向 AI 清晰提问",
+        "description": "人工智能通识微课 · 提示词技巧。掌握明确角色、背景与约束的高效提问方法。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-02-junior-prompt-engineering-junior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "middle_03_computer_vision.mp4",
+      "sha256": "7d3755ecda5e19de9b32055c109dee5a1df3e2cb63f54f43c7e3eba1aa80ce69",
+      "size_bytes": 2419927,
+      "resource": {
+        "title": "计算机视觉：机器如何“看见”图像",
+        "description": "人工智能通识微课 · 计算机视觉。从像素到特征提取，理解机器识别图像的基本原理。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-03-junior-computer-vision-junior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "middle_04_deepfake.mp4",
+      "sha256": "70f673eb34590128743510c93c3ae3092f56a9e11b33d99699d1b36a596e37fd",
+      "size_bytes": 2364052,
+      "resource": {
+        "title": "深度伪造与信息辨别",
+        "description": "人工智能通识微课 · 媒介素养。认识深度伪造技术原理，学习核验音视频真伪的方法。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-04-junior-deepfake-junior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "middle_05_ai_study_partner.mp4",
+      "sha256": "0edb99fddaf2d26134bcb6aa610db7dbbba7ce0773fa2d2874d29930d3632111",
+      "size_bytes": 2248440,
+      "resource": {
+        "title": "把 AI 变成高效学习伙伴",
+        "description": "人工智能通识微课 · 学习方法。善用 AI 拆解思路与复盘错题，避免直接抄答案。",
+        "kind": "VIDEO",
+        "stage": "JUNIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-05-junior-ai-study-partner-junior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "ai_course_high.mp4",
+      "sha256": "393f3558282b25a35f6f9ed8f4cd34a5b5e707f62c57bf9722adeb04505d76d6",
+      "size_bytes": 3067189,
+      "resource": {
+        "title": "高中 AI 进阶导览：大模型与前沿原理",
+        "description": "人工智能通识微课 · 高中导览。概览深度学习、大模型架构与人工智能前沿趋势。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-00-senior-overview-senior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "high_01_transformer_attention.mp4",
+      "sha256": "3011fb9a98a77ddbbe6de78ce02d4faaa2d72dcc94dc84b6cc686f10170787d7",
+      "size_bytes": 2938202,
+      "resource": {
+        "title": "Transformer 与注意力机制",
+        "description": "人工智能通识微课 · 核心架构。直观理解自注意力机制如何捕捉长距离上下文关联。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-01-senior-transformer-attention-senior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "high_02_training_data_bias.mp4",
+      "sha256": "ff6d40f3e5254f35dda439dbcf5b8a1b1c6670468d63738a7bb9ad31b8866904",
+      "size_bytes": 2855675,
+      "resource": {
+        "title": "训练数据与算法偏见",
+        "description": "人工智能通识微课 · 数据与公平。剖析训练样本偏差如何传导至模型决策及缓解思路。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-02-senior-training-data-bias-senior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "high_03_supervised_vs_rl.mp4",
+      "sha256": "76be3c98b4c8deef83c5b9686231cfb8bfb858bce176b645fcc60d765377deb7",
+      "size_bytes": 3190205,
+      "resource": {
+        "title": "监督学习与强化学习对比",
+        "description": "人工智能通识微课 · 学习范式。对比标注数据驱动与环境奖励驱动两类训练机制。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-03-senior-supervised-vs-rl-senior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "high_04_generative_diffusion.mp4",
+      "sha256": "d964dcbf20f8d7bec845e3d8346f9c26cb66cc89dc18686d4ad3fe7836f55dc7",
+      "size_bytes": 2659784,
+      "resource": {
+        "title": "生成式 AI 与扩散模型原理",
+        "description": "人工智能通识微课 · 生成模型。从加噪到去噪，理解扩散模型生成高清图像的过程。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-04-senior-generative-diffusion-senior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    },
+    {
+      "file": "high_05_ai_ethics_future.mp4",
+      "sha256": "3ae6bdb1d191b243b12979805e2b199acc9a45df139d4b3d49f743d01d7a1fdf",
+      "size_bytes": 2772875,
+      "resource": {
+        "title": "人工智能伦理与未来社会",
+        "description": "人工智能通识微课 · 伦理治理。探讨可信 AI、责任归属与人机协同的未来图景。",
+        "kind": "VIDEO",
+        "stage": "SENIOR",
+        "grade_min": null,
+        "grade_max": null,
+        "source_kind": "NEW_SOURCE",
+        "source_note": "用户提供的教学视频课程包。",
+        "license_code": "UNKNOWN",
+        "local_demo_visible": true,
+        "slug": "ai-course-v2-05-senior-ai-ethics-future-senior",
+        "license_note": "用户提供的教学演示视频，仅用于本地教学与比赛展示。"
+      }
+    }
+  ]
+}

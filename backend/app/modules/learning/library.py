@@ -192,6 +192,7 @@ async def library_items(
             }
     store = store_for(settings)
     groups: dict[tuple, LibraryItemDTO] = {}
+    featured_order: dict[str, tuple[int, str]] = {}
     for resource in resources:
         if resource.is_test_fixture and (
             not include_examples
@@ -216,7 +217,13 @@ async def library_items(
             ]
             display_format = "HTML"
             # The manifest is part of an HTML lesson's content identity.
-            digest = revision.package_sha256
+            digest = (
+                re.sub(
+                    r"-(primary-lower|primary-upper|junior|senior)$", "", resource.stable_slug
+                )
+                if resource.stable_slug.startswith("lab-v2-")
+                else revision.package_sha256
+            )
             if resource.interactive_purpose == "LESSON":
                 title = _html_title(title)
             route = library_route(f"/interactive/{resource.id}")
@@ -256,6 +263,8 @@ async def library_items(
             cover=cover,
             content_notice="合成演示内容" if resource.is_test_fixture else None,
         )
+        if resource.stable_slug.startswith(("ai-course-v2-", "lab-v2-")):
+            featured_order[str(resource.id)] = (0, resource.stable_slug)
     items.extend(groups.values())
 
     for definition in await visible_animations(db, viewer=viewer):
@@ -364,6 +373,7 @@ async def library_items(
     items.sort(
         key=lambda item: (
             CATEGORY_ORDER.index(item.category),
+            featured_order.get(item.id, (1, "")) if item.kind == "RESOURCE" else (1, ""),
             item.title.casefold(),
             item.kind,
             item.id,

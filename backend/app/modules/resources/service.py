@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -253,7 +253,16 @@ async def select_resource_candidates(
         )
     if kind is not None:
         statement = statement.where(Resource.kind == kind)
-    rows = await db.scalars(statement.order_by(Resource.title).limit(max(1, min(limit, 200))))
+    rows = await db.scalars(
+        statement.order_by(
+            case((Resource.stable_slug.like("ai-course-v2-%"), 0), else_=1),
+            case(
+                (Resource.stable_slug.like("ai-course-v2-%"), Resource.stable_slug),
+                else_="",
+            ),
+            Resource.title,
+        ).limit(max(1, min(limit, 200)))
+    )
     return list(rows)
 
 
