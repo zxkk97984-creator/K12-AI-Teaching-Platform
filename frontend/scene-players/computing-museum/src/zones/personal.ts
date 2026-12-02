@@ -1095,11 +1095,13 @@ class GuiGalleryExhibit extends Exhibit {
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(2.3, 1.55),
         new THREE.MeshStandardMaterial({
+          color: 0xc2c8d2,
           map: texture,
           emissiveMap: texture,
           emissive: 0xffffff,
-          emissiveIntensity: 0.35,
-          roughness: 0.55,
+          emissiveIntensity: 0.06,
+          roughness: 0.88,
+          metalness: 0.04,
         }),
       );
       mesh.position.set(0, 0, 0.075);
@@ -1110,16 +1112,16 @@ class GuiGalleryExhibit extends Exhibit {
       // 展柜底座
       box(this.group, 2.2, 0.55, 0.65, MAT.charcoal, [x, 0.32, 0.1]);
       const label = makeTextTexture(768, 256, (ctx2, w, h) => {
-        ctx2.fillStyle = '#f4f0e6';
+        ctx2.fillStyle = '#121923';
         ctx2.fillRect(0, 0, w, h);
         ctx2.fillStyle = ACCENT;
         ctx2.fillRect(0, 0, 10, h);
-        ctx2.fillStyle = '#1a2127';
+        ctx2.fillStyle = '#f4f0e6';
         ctx2.font = `700 54px ${FONT_DISPLAY}`;
         ctx2.fillText(def.year, 34, 76);
         ctx2.font = `500 32px ${FONT_CN}`;
         ctx2.fillText(def.title, 34, 126);
-        ctx2.fillStyle = '#77808a';
+        ctx2.fillStyle = '#92a8be';
         ctx2.font = `400 20px ${FONT_CN}`;
         ctx2.fillText('图形界面里程碑', 34, 178);
       });
@@ -1479,10 +1481,11 @@ export function buildZonePersonal(app: MuseumApp): void {
   });
   b.addCircleCollider(1.4, 21.6, 0.5);
 
-  // 地毯
+  // 深炭质感展区地毯（替换原亮褐地毯，融入暗色赛博展厅）
   const carpet = box(b.group, 10.5, 0.012, 8.2, new THREE.MeshStandardMaterial({
-    color: 0x3a3026,
-    roughness: 0.98,
+    color: 0x181c24,
+    roughness: 0.96,
+    metalness: 0.06,
   }), [0, 0.008, 27.0], [0, 0, 0], 'receive');
   carpet.receiveShadow = true;
 
@@ -1526,7 +1529,7 @@ export function buildZonePersonal(app: MuseumApp): void {
     new THREE.PlaneGeometry(6.0, 1.5),
     new THREE.MeshBasicMaterial({ map: wallText, transparent: true, depthWrite: false }),
   );
-  wallPlane.position.set(4.5, 6.2, 32.9);
+  wallPlane.position.set(0, 6.65, 32.95);
   wallPlane.rotation.y = Math.PI;
   b.group.add(wallPlane);
 

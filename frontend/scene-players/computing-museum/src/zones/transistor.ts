@@ -937,6 +937,10 @@ class LogicLabExhibit extends Exhibit {
   private stepBinary = false;
   private completed = false;
   private readout: ReadoutHandle | null = null;
+  private gateControl: { el: HTMLElement; set(value: string): void } | null = null;
+  private btnA: HTMLButtonElement | null = null;
+  private btnB: HTMLButtonElement | null = null;
+  private bitBtns: HTMLButtonElement[] = [];
   private display = createScreenCanvas(768, 448);
   private leverA: THREE.Group | null = null;
   private leverB: THREE.Group | null = null;
@@ -956,8 +960,11 @@ class LogicLabExhibit extends Exhibit {
 
   protected build(_ctx: ExhibitContext): void {
     createPlinth(this.group, { w: 4.6, d: 1.2, h: 0.7, x: 0, z: 0, accent: ACCENT });
+    // 两根立柱把实验板稳固架在底座上方，确保底部输出灯与逻辑监视屏完整露出
+    box(this.group, 0.16, 0.22, 0.16, MAT.steelDark, [-1.55, 0.76, 0]);
+    box(this.group, 0.16, 0.22, 0.16, MAT.steelDark, [1.55, 0.76, 0]);
 
-    const board = addGroup(this.group, [0, 1.35, 0], [-0.12, 0, 0]);
+    const board = addGroup(this.group, [0, 1.98, 0], [-0.1, 0, 0]);
     box(board, 4.3, 2.4, 0.12, new THREE.MeshStandardMaterial({ color: 0x1b252c, roughness: 0.7, metalness: 0.2 }), [0, 0, 0]);
     box(board, 4.0, 2.1, 0.04, new THREE.MeshStandardMaterial({ color: 0x27343f, roughness: 0.8 }), [0, 0, 0.08]);
 
@@ -1037,8 +1044,8 @@ class LogicLabExhibit extends Exhibit {
       textPlane(left, l, 0.3, 0.15, [0.05 + i * 0.38, -0.02, 0.16], [0, 0, 0], true);
     });
 
-    // 输出灯
-    const outputGroup = addGroup(left, [0.0, -0.53, 0.12]);
+    // 输出灯（位于逻辑门正下方左侧，与右侧监视器保持清晰间距）
+    const outputGroup = addGroup(left, [-0.24, -0.46, 0.12]);
     this.outputLamp = sphere(outputGroup, 0.12, new THREE.MeshStandardMaterial({
       color: 0xffe6b0,
       emissive: 0xffc040,
@@ -1052,7 +1059,7 @@ class LogicLabExhibit extends Exhibit {
       ctx.textAlign = 'center';
       ctx.fillText('输出灯', w / 2, 60);
     });
-    textPlane(left, outLabel, 0.45, 0.17, [0, -0.3, 0.2], [0, 0, 0], true);
+    textPlane(left, outLabel, 0.45, 0.17, [-0.24, -0.22, 0.2], [0, 0, 0], true);
 
     // 右半：二进制挑战
     const right = addGroup(board, [0.98, -0.33, 0.12]);
@@ -1090,10 +1097,10 @@ class LogicLabExhibit extends Exhibit {
       this.bitLevers.push(g);
     });
 
-    // 屏幕
-    const screen = addGroup(board, [0.05, -0.9, 0.13]);
-    box(screen, 2.0, 0.55, 0.05, MAT.blackMetal, [0, 0, 0]);
-    textPlane(screen, this.display.texture, 1.92, 0.5, [0, 0, 0.03], [0, 0, 0], false);
+    // 屏幕（位于展板中下部偏右，与左侧输出灯错开）
+    const screen = addGroup(board, [0.32, -0.82, 0.13]);
+    box(screen, 1.88, 0.52, 0.05, MAT.blackMetal, [0, 0, 0]);
+    textPlane(screen, this.display.texture, 1.8, 0.47, [0, 0, 0.03], [0, 0, 0], false);
     this.drawDisplay();
 
     // 验证按钮
@@ -1156,11 +1163,14 @@ class LogicLabExhibit extends Exhibit {
       this.gate,
       (v) => this.setGate(v as GateType),
     );
+    this.gateControl = gateSeg;
     ui.getMissionControlsHost().appendChild(gateSeg.el);
+    this.btnA = miniButton(`A: ${this.inputA ? 1 : 0}`, () => this.toggleA(), { active: this.inputA });
+    this.btnB = miniButton(`B: ${this.inputB ? 1 : 0}`, () => this.toggleB(), { active: this.inputB });
     ui.getMissionControlsHost().appendChild(
       buttonRow([
-        miniButton('A: 0', () => this.toggleA()),
-        miniButton('B: 0', () => this.toggleB()),
+        this.btnA,
+        this.btnB,
         miniButton('输入 A=B=1', () => {
           this.inputA = true;
           this.inputB = true;
@@ -1169,9 +1179,10 @@ class LogicLabExhibit extends Exhibit {
         }),
       ]),
     );
-    ui.getMissionControlsHost().appendChild(
-      buttonRow(this.bits.map((_, i) => miniButton(`${[8, 4, 2, 1][i]} 位`, () => this.toggleBit(i)))),
+    this.bitBtns = this.bits.map((on, i) =>
+      miniButton(`${[8, 4, 2, 1][i]} 位`, () => this.toggleBit(i), { active: on }),
     );
+    ui.getMissionControlsHost().appendChild(buttonRow(this.bitBtns));
     ui.getMissionControlsHost().appendChild(
       buttonRow([
         miniButton('验证答案', () => this.verify()),
@@ -1190,6 +1201,10 @@ class LogicLabExhibit extends Exhibit {
 
   onBlur(): void {
     this.readout = null;
+    this.gateControl = null;
+    this.btnA = null;
+    this.btnB = null;
+    this.bitBtns = [];
   }
 
   private output(gate: GateType, a: boolean, b: boolean): boolean {
@@ -1237,10 +1252,11 @@ class LogicLabExhibit extends Exhibit {
     this.toggleB();
     await demo.narrate(CINEMA_VOICE.logic.both);
     this.toggleBit(0);
-    await demo.narrate(CINEMA_VOICE.logic.bits);
+    await demo.wait(0.45);
     this.toggleBit(2);
-    await demo.wait(0.55);
+    await demo.wait(0.45);
     this.toggleBit(3);
+    await demo.narrate(CINEMA_VOICE.logic.bits);
     await demo.narrate(CINEMA_VOICE.logic.result);
   }
 
@@ -1296,6 +1312,16 @@ class LogicLabExhibit extends Exhibit {
       { label: '逻辑门', value: this.gate },
       { label: '二进制值', value: String(this.binaryValue()), accent: this.binaryValue() === 11 },
     ]);
+    this.gateControl?.set(this.gate);
+    if (this.btnA) {
+      this.btnA.textContent = `A: ${this.inputA ? 1 : 0}`;
+      this.btnA.classList.toggle('active', this.inputA);
+    }
+    if (this.btnB) {
+      this.btnB.textContent = `B: ${this.inputB ? 1 : 0}`;
+      this.btnB.classList.toggle('active', this.inputB);
+    }
+    this.bitBtns.forEach((btn, i) => btn.classList.toggle('active', !!this.bits[i]));
     this.ctx.app.ui.setMissionSteps([this.stepLogic, this.stepBinary]);
     this.drawDisplay();
   }
@@ -1481,9 +1507,9 @@ export function buildZoneTransistor(app: MuseumApp): void {
   b.addExhibit(logic, {
     pos: [-9.6, 30.5],
     ry: Math.PI,
-    focusPos: [-9.6, 2.15, 26.6],
-    focusTarget: [-9.6, 1.45, 30.5],
-    fov: 55,
+    focusPos: [-9.6, 2.25, 25.5],
+    focusTarget: [-9.6, 1.92, 30.5],
+    fov: 52,
     interactRadius: 5.6,
   });
   b.addCollider(-9.6, 30.5, 2.4, 0.8);

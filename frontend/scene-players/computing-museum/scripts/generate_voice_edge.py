@@ -22,7 +22,8 @@ import edge_tts  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TEXTS_FILE = ROOT / "artifacts" / "voice-texts.json"
-OUT_DIR = ROOT / "public" / "audio" / "voice"
+FRONTEND_PUBLIC_VOICE = ROOT.parent.parent / "public" / "scene-players" / "computing-museum" / "audio" / "voice"
+OUT_DIR = FRONTEND_PUBLIC_VOICE if FRONTEND_PUBLIC_VOICE.parent.parent.exists() else (ROOT / "public" / "audio" / "voice")
 MANIFEST = OUT_DIR / "manifest.json"
 VOICE = os.environ.get("MUSEUM_VOICE", "zh-CN-XiaoxiaoNeural")
 RATE = os.environ.get("MUSEUM_VOICE_RATE", "-4%")

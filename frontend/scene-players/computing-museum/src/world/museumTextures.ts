@@ -9,38 +9,39 @@ import {
   roundRect,
 } from './textures';
 
-/** 中央大厅地面的圆形徽记与时间刻度 */
+/** 中央大厅地面的圆形徽记与时间刻度（深空岩板 + 霓虹金青星盘） */
 export function makeRotundaFloorTexture(): THREE.CanvasTexture {
   const size = 2048;
   const { ctx, texture } = createCanvas(size, size);
   const c = size / 2;
 
-  const bg = ctx.createRadialGradient(c, c, size * 0.05, c, c, size * 0.5);
-  bg.addColorStop(0, '#c3bfb3');
-  bg.addColorStop(0.72, '#b9b4a8');
-  bg.addColorStop(1, '#afa99d');
+  const bg = ctx.createRadialGradient(c, c, size * 0.04, c, c, size * 0.5);
+  bg.addColorStop(0, '#1e2736');
+  bg.addColorStop(0.55, '#131a25');
+  bg.addColorStop(0.88, '#0d131c');
+  bg.addColorStop(1, '#090e16');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
 
-  // 石材细颗粒
-  for (let i = 0; i < 5000; i++) {
+  // 细微矿物星尘颗粒
+  for (let i = 0; i < 4200; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = Math.sqrt(Math.random()) * c;
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(45,45,40,0.1)';
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(180,220,255,0.1)' : 'rgba(255,220,150,0.08)';
     ctx.beginPath();
-    ctx.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, Math.random() * 2.2 + 0.4, 0, Math.PI * 2);
+    ctx.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, Math.random() * 1.9 + 0.4, 0, Math.PI * 2);
     ctx.fill();
   }
 
   ctx.translate(c, c);
 
-  // 外圈铜环
+  // 外圈金青双色能量环
   const rings = [
-    { r: c * 0.955, w: 10, color: 'rgba(120, 95, 45, 0.55)' },
-    { r: c * 0.86, w: 5, color: 'rgba(120, 95, 45, 0.38)' },
-    { r: c * 0.56, w: 4, color: 'rgba(120, 95, 45, 0.45)' },
-    { r: c * 0.5, w: 14, color: 'rgba(140, 112, 52, 0.6)' },
-    { r: c * 0.2, w: 3, color: 'rgba(120, 95, 45, 0.5)' },
+    { r: c * 0.96, w: 10, color: 'rgba(226, 191, 116, 0.72)' },
+    { r: c * 0.88, w: 4, color: 'rgba(104, 212, 255, 0.46)' },
+    { r: c * 0.58, w: 3.5, color: 'rgba(104, 212, 255, 0.36)' },
+    { r: c * 0.5, w: 12, color: 'rgba(226, 191, 116, 0.76)' },
+    { r: c * 0.22, w: 3, color: 'rgba(104, 212, 255, 0.55)' },
   ];
   for (const ring of rings) {
     ctx.strokeStyle = ring.color;
@@ -50,12 +51,12 @@ export function makeRotundaFloorTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // 24 根刻度与年份数
+  // 48 根星盘刻度
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
-    const len = i % 4 === 0 ? 24 : 11;
-    ctx.strokeStyle = 'rgba(80, 66, 40, 0.42)';
-    ctx.lineWidth = i % 4 === 0 ? 3 : 1.4;
+    const len = i % 4 === 0 ? 28 : 13;
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(226, 191, 116, 0.78)' : 'rgba(124, 196, 232, 0.4)';
+    ctx.lineWidth = i % 4 === 0 ? 3.5 : 1.5;
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * (c * 0.955 - len), Math.sin(a) * (c * 0.955 - len));
     ctx.lineTo(Math.cos(a) * c * 0.955, Math.sin(a) * c * 0.955);
@@ -65,32 +66,32 @@ export function makeRotundaFloorTexture(): THREE.CanvasTexture {
   // 中央徽记
   ctx.save();
   ctx.rotate(Math.PI / 2);
-  ctx.fillStyle = '#3d3a31';
+  ctx.fillStyle = '#f5f1e6';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `700 86px ${FONT_CN}`;
   ctx.fillText('计算机文明探索馆', 0, -c * 0.12);
   ctx.font = `500 34px ${FONT_DISPLAY}`;
-  ctx.fillStyle = 'rgba(61, 58, 49, 0.62)';
+  ctx.fillStyle = 'rgba(124, 206, 244, 0.84)';
   ctx.fillText('COMPUTER CIVILIZATION MUSEUM', 0, -c * 0.055);
   ctx.font = `400 33px ${FONT_CN}`;
-  ctx.fillStyle = 'rgba(61, 58, 49, 0.5)';
+  ctx.fillStyle = 'rgba(235, 230, 218, 0.68)';
   ctx.fillText('从算盘到人工智能', 0, c * 0.045);
-  ctx.font = `700 46px ${FONT_DISPLAY}`;
-  ctx.fillStyle = 'rgba(120, 95, 45, 0.75)';
+  ctx.font = `700 48px ${FONT_DISPLAY}`;
+  ctx.fillStyle = 'rgba(232, 198, 122, 0.92)';
   ctx.fillText('◈', 0, c * 0.14);
   ctx.restore();
 
   // 六个方向标签
   const labels = ['01 计算的起源', '02 电子计算机', '03 硅基革命', '04 个人计算', '05 互联网', '06 人工智能'];
-  ctx.font = `600 30px ${FONT_CN}`;
+  ctx.font = `600 31px ${FONT_CN}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   labels.forEach((label, i) => {
     const a = (i / 6) * Math.PI * 2;
     ctx.save();
     ctx.rotate(a);
-    ctx.fillStyle = 'rgba(74, 64, 46, 0.62)';
+    ctx.fillStyle = 'rgba(236, 228, 206, 0.82)';
     ctx.fillText(label, 0, -c * 0.665);
     ctx.restore();
   });
@@ -100,7 +101,7 @@ export function makeRotundaFloorTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-/** 展区入口地面上的大号展区标题 */
+/** 展区入口地面上的大号发光展区标题 */
 export function makeFloorZoneLabel(zone: ZoneInfo): THREE.CanvasTexture {
   const w = 1600;
   const h = 460;
@@ -109,24 +110,27 @@ export function makeFloorZoneLabel(zone: ZoneInfo): THREE.CanvasTexture {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
 
+  ctx.shadowColor = zone.accentCss;
+  ctx.shadowBlur = 18;
   ctx.fillStyle = zone.accentCss;
-  ctx.globalAlpha = 0.9;
+  ctx.globalAlpha = 0.96;
   ctx.font = `700 210px ${FONT_DISPLAY}`;
   ctx.fillText(String(zone.index).padStart(2, '0'), 60, 245);
+  ctx.shadowBlur = 0;
 
-  ctx.fillStyle = 'rgba(26, 30, 34, 0.86)';
-  ctx.font = `700 150px ${FONT_CN}`;
+  ctx.fillStyle = 'rgba(244, 247, 252, 0.92)';
+  ctx.font = `700 148px ${FONT_CN}`;
   ctx.fillText(zone.name, 330, 232);
 
-  ctx.globalAlpha = 0.7;
+  ctx.globalAlpha = 0.85;
   ctx.fillStyle = zone.accentCss;
   ctx.fillRect(62, 295, 1430, 6);
 
-  ctx.fillStyle = 'rgba(35, 40, 45, 0.7)';
-  ctx.font = `500 56px ${FONT_CN}`;
+  ctx.fillStyle = 'rgba(218, 228, 240, 0.78)';
+  ctx.font = `500 54px ${FONT_CN}`;
   ctx.fillText(zone.era, 64, 380);
 
-  ctx.fillStyle = 'rgba(35, 40, 45, 0.5)';
+  ctx.fillStyle = 'rgba(160, 195, 224, 0.62)';
   ctx.font = `500 28px ${FONT_MONO}`;
   ctx.textAlign = 'right';
   ctx.fillText(zone.enName, w - 64, 380);
@@ -409,7 +413,7 @@ export function makeZoneIntroTexture(zone: ZoneInfo, lines: string[]): THREE.Can
   const w = 1280;
   const h = 900;
   const { ctx, texture } = createCanvas(w, h);
-  ctx.fillStyle = '#f6f3ea';
+  ctx.fillStyle = '#111822';
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = zone.accentCss;
   ctx.fillRect(0, 0, w, 14);
@@ -417,19 +421,19 @@ export function makeZoneIntroTexture(zone: ZoneInfo, lines: string[]): THREE.Can
   ctx.font = `700 26px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.fillText(`SECTOR ${String(zone.index).padStart(2, '0')} · ${zone.years}`, 56, 88);
-  ctx.fillStyle = '#1a2127';
+  ctx.fillStyle = '#f5f1e6';
   ctx.font = `700 90px ${FONT_CN}`;
   ctx.fillText(zone.name, 54, 190);
-  ctx.fillStyle = 'rgba(32,40,48,0.62)';
+  ctx.fillStyle = 'rgba(206,220,236,0.74)';
   ctx.font = `400 34px ${FONT_CN}`;
   drawWrappedText(ctx, zone.subtitle, 56, 252, w - 112, 48);
-  ctx.strokeStyle = 'rgba(30,40,50,0.2)';
+  ctx.strokeStyle = 'rgba(132,194,234,0.22)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(56, 320);
   ctx.lineTo(w - 56, 320);
   ctx.stroke();
-  ctx.fillStyle = '#37414a';
+  ctx.fillStyle = '#cad8e6';
   ctx.font = `400 32px ${FONT_CN}`;
   let y = 384;
   for (const line of lines) {

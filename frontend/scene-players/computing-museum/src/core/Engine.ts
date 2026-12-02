@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export type QualityLevel = 'high' | 'balanced' | 'performance';
 
@@ -16,7 +20,7 @@ export interface EngineStats {
 type UpdateFn = (dt: number, elapsed: number, frameSeconds: number) => void;
 
 /**
- * 渲染引擎：渲染器、相机、主循环、尺寸自适应、环境贴图与画质管理。
+ * 渲染引擎：渲染器、相机、主循环、尺寸自适应、环境贴图、选择性 Bloom 后处理与画质管理。
  */
 export class Engine {
   readonly renderer: THREE.WebGLRenderer;
@@ -31,6 +35,8 @@ export class Engine {
   private rafId = 0;
   private contextLost = false;
   private environmentTarget: THREE.WebGLRenderTarget | null = null;
+  private composer: EffectComposer | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
   private elapsed = 0;
   private quality: QualityLevel = 'high';
   private sampleFrames = 0;
@@ -53,21 +59,22 @@ export class Engine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.98;
-    this.renderer.setClearColor(0x0a0d11, 1);
+    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.setClearColor(0x070b12, 1);
 
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.06, 160);
     this.camera.rotation.order = 'YXZ';
     this.camera.position.set(-15.2, 1.68, 0);
 
-    this.scene.background = new THREE.Color(0x0a0d11);
-    this.scene.fog = new THREE.Fog(0x0a0d11, 18, 74);
+    this.scene.background = new THREE.Color(0x070b12);
+    this.scene.fog = new THREE.Fog(0x070b12, 18, 76);
 
     this.applyQuality();
     this.timer.connect(document);
     this.setupEnvironment();
+    this.setupPostProcessing();
     this.bindEvents();
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
   }
 
   private setupEnvironment(): void {
@@ -79,12 +86,57 @@ export class Engine {
     try {
       this.environmentTarget = pmrem.fromScene(envScene, 0.06);
       this.scene.environment = this.environmentTarget.texture;
-      this.scene.environmentIntensity = 0.42;
+      this.scene.environmentIntensity = 0.62;
     } catch (err) {
       console.warn('[engine] 环境贴图生成失败', err);
     } finally {
       pmrem.dispose();
       envScene.dispose();
+    }
+  }
+
+  private setupPostProcessing(): void {
+    this.disposePostProcessing();
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    try {
+      const composer = new EffectComposer(this.renderer);
+      composer.setPixelRatio(this.pixelRatioForQuality());
+      composer.setSize(w, h);
+      const renderPass = new RenderPass(this.scene, this.camera);
+      const bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.36, 0.5, 1.55);
+      const outputPass = new OutputPass();
+      composer.addPass(renderPass);
+      composer.addPass(bloomPass);
+      composer.addPass(outputPass);
+      this.composer = composer;
+      this.bloomPass = bloomPass;
+    } catch (err) {
+      console.warn('[engine] 后处理管线初始化失败，回退直出渲染', err);
+      this.disposePostProcessing();
+    }
+  }
+
+  private disposePostProcessing(): void {
+    if (this.bloomPass) {
+      this.bloomPass.dispose();
+      this.bloomPass = null;
+    }
+    if (this.composer) {
+      this.composer.dispose();
+      this.composer = null;
+    }
+  }
+
+  private useBloom(): boolean {
+    return this.quality === 'high' && this.composer !== null;
+  }
+
+  private renderFrame(): void {
+    if (this.useBloom()) {
+      this.composer!.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
     }
   }
 
@@ -107,6 +159,7 @@ export class Engine {
     this.contextLost = false;
     this.applyQuality();
     this.setupEnvironment();
+    this.setupPostProcessing();
     this.sampleFrames = 0;
     this.sampleSeconds = 0;
     this.timer.reset();
@@ -120,7 +173,17 @@ export class Engine {
     const h = Math.max(1, window.innerHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    if (!this.contextLost) this.renderer.setDrawingBufferSize(w, h, this.pixelRatioForQuality());
+    if (!this.contextLost) {
+      const pr = this.pixelRatioForQuality();
+      this.renderer.setDrawingBufferSize(w, h, pr);
+      if (this.composer) {
+        this.composer.setPixelRatio(pr);
+        this.composer.setSize(w, h);
+      }
+      if (this.bloomPass) {
+        this.bloomPass.resolution.set(w, h);
+      }
+    }
   };
 
   private pixelRatioForQuality(): number {
@@ -149,7 +212,7 @@ export class Engine {
 
   private applyQuality(): void {
     this.renderer.shadowMap.enabled = this.quality !== 'performance';
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = this.quality === 'performance' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.handleResize();
   }
 
@@ -200,7 +263,7 @@ export class Engine {
     }
 
     if (this.renderingEnabled) {
-      this.renderer.render(this.scene, this.camera);
+      this.renderFrame();
       this.measureFps(frameSeconds);
     }
   };
@@ -238,12 +301,24 @@ export class Engine {
   }
 
   renderOnce(): void {
-    if (!this.contextLost) this.renderer.render(this.scene, this.camera);
+    if (!this.contextLost) this.renderFrame();
+  }
+
+  /** 在加载遮罩期间预编译场景着色器并渲染首帧，消除首次进入场馆时的主线程黑屏冻结 */
+  warmUp(): void {
+    if (this.contextLost) return;
+    try {
+      this.renderer.compile(this.scene, this.camera);
+      this.renderFrame();
+    } catch (err) {
+      console.warn('[engine] 着色器预热失败', err);
+    }
   }
 
   dispose(): void {
     this.stop();
     this.timer.dispose();
+    this.disposePostProcessing();
     this.environmentTarget?.dispose();
     window.removeEventListener('resize', this.handleResize);
     this.canvas.removeEventListener('webglcontextlost', this.handleContextLost);

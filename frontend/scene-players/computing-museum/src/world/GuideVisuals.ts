@@ -11,6 +11,7 @@ export class GuideVisuals {
   private beacon = new THREE.Group();
   private beam: THREE.Mesh;
   private ring: THREE.Mesh;
+  private outerRing: THREE.Mesh;
   private diamond: THREE.Mesh;
   private glow: THREE.Sprite;
   private footArrow: THREE.Group;
@@ -44,22 +45,35 @@ export class GuideVisuals {
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0xffd88a,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.72,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
     });
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.02, 48), ringMat);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.96, 48), ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.04;
     this.beacon.add(this.ring);
 
+    const outerRingMat = new THREE.MeshBasicMaterial({
+      color: 0x6cd8ff,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    this.outerRing = new THREE.Mesh(new THREE.RingGeometry(1.12, 1.24, 48), outerRingMat);
+    this.outerRing.rotation.x = -Math.PI / 2;
+    this.outerRing.position.y = 0.036;
+    this.beacon.add(this.outerRing);
+
     const diamondMat = new THREE.MeshStandardMaterial({
-      color: 0xffe3a8,
-      emissive: 0xffb84a,
-      emissiveIntensity: 1.8,
-      roughness: 0.3,
-      metalness: 0.4,
+      color: 0xffe8b8,
+      emissive: 0xffbc54,
+      emissiveIntensity: 2.4,
+      roughness: 0.22,
+      metalness: 0.5,
     });
     this.diamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), diamondMat);
     this.diamond.position.y = 2.5;
@@ -99,6 +113,7 @@ export class GuideVisuals {
       const color = new THREE.Color(accent);
       (this.beam.material as THREE.MeshBasicMaterial).color.copy(color);
       (this.ring.material as THREE.MeshBasicMaterial).color.copy(color);
+      (this.outerRing.material as THREE.MeshBasicMaterial).color.copy(color);
       (this.cone.material as THREE.MeshBasicMaterial).color.copy(color);
       (this.diamond.material as THREE.MeshStandardMaterial).emissive.copy(color);
     }
@@ -114,8 +129,11 @@ export class GuideVisuals {
     if (!this.visible || !this.hasTarget) return;
     this.time += dt;
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 2.4);
-    (this.ring.material as THREE.MeshBasicMaterial).opacity = 0.3 + pulse * 0.45;
-    this.ring.scale.setScalar(1 + pulse * 0.25);
+    const wave = (this.time * 0.55) % 1;
+    (this.ring.material as THREE.MeshBasicMaterial).opacity = 0.36 + pulse * 0.48;
+    this.ring.scale.setScalar(1 + pulse * 0.22);
+    (this.outerRing.material as THREE.MeshBasicMaterial).opacity = (1 - wave) * 0.55;
+    this.outerRing.scale.setScalar(0.85 + wave * 0.72);
     this.diamond.rotation.y += dt * 1.2;
     this.diamond.position.y = 2.5 + Math.sin(this.time * 1.8) * 0.12;
     (this.beam.material as THREE.MeshBasicMaterial).opacity = 0.09 + pulse * 0.12;

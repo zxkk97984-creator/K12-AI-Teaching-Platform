@@ -11,10 +11,14 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
+from app.modules.content.service import viewer_scope_from_profile
 from app.modules.identity.dependencies import SessionContext, csrf_dependency, require_student
+from app.modules.identity.models import LearnerProfile
+from app.modules.learning.galaxy import GalaxyDTO, build_galaxy
 from app.modules.learning.projection import (
     evidence_detail,
     growth_overview,
@@ -68,6 +72,23 @@ async def reproject_growth(
     )
     body["projection"] = {**stats, "memories": derived}
     return body
+
+
+@router.get("/learning/galaxy", response_model=GalaxyDTO)
+async def read_learning_galaxy(
+    request: Request,
+    context: SessionContext = Depends(require_student),
+    db: AsyncSession = Depends(get_session),
+) -> GalaxyDTO:
+    """Read-only, owner-scoped galaxy aggregate for the 3D knowledge galaxy."""
+
+    profile = await db.scalar(
+        select(LearnerProfile).where(LearnerProfile.user_id == context.user.id)
+    )
+    if profile is None or not profile.stage:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="请先完成学段设置")
+    viewer = viewer_scope_from_profile(profile, request.app.state.settings)
+    return await build_galaxy(db, owner_user_id=context.user.id, viewer=viewer)
 
 
 @router.get("/growth/evidence/{evidence_id}")

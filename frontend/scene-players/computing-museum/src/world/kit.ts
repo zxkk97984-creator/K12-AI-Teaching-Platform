@@ -31,84 +31,91 @@ function woodMat(tint: string, roughness = 0.68): THREE.MeshStandardMaterial {
 }
 
 export const MAT = {
-  wall: std(0xe9e6de, 0.92),
-  wallWarm: std(0xe4dccb, 0.9),
-  wallCool: std(0xdde4e8, 0.9),
-  wallInset: std(0xd6d2c8, 0.95),
-  wallDark: std(0x252b31, 0.85),
-  wallPanel: std(0x30373f, 0.8),
-  ceiling: std(0x242a30, 0.9),
-  ceilingLight: std(0x9aa4ad, 0.6),
-  trim: std(0x39414a, 0.5, 0.6),
-  trimLight: std(0x8d969e, 0.4, 0.7),
-  steel: std(0xaab3bb, 0.28, 0.92),
-  steelDark: std(0x666f77, 0.4, 0.85),
-  brass: std(0xbf954b, 0.3, 0.88),
-  brassDark: std(0x8a6b31, 0.42, 0.82),
-  copper: std(0xa86a42, 0.35, 0.8),
-  gold: std(0xd8b46a, 0.22, 0.95),
-  iron: std(0x4a5259, 0.55, 0.75),
-  blackMetal: std(0x1c2024, 0.42, 0.65),
-  blackPlastic: std(0x25292d, 0.58, 0.05),
-  charcoal: std(0x3a3f44, 0.7, 0.2),
+  wall: std(0x232c38, 0.78, 0.14),
+  wallWarm: std(0x28303b, 0.76, 0.16),
+  wallCool: std(0x1e2835, 0.76, 0.18),
+  wallInset: std(0x18202b, 0.84, 0.12),
+  wallDark: std(0x141b24, 0.72, 0.22),
+  wallPanel: std(0x1f2834, 0.68, 0.24),
+  ceiling: std(0x111720, 0.86, 0.12),
+  ceilingLight: std(0x9aa4ad, 0.55, 0.2),
+  trim: std(0x2c3643, 0.38, 0.76, { envMapIntensity: 1.3 }),
+  trimLight: std(0x8d9aa6, 0.34, 0.82, { envMapIntensity: 1.35 }),
+  steel: std(0xb4bec8, 0.24, 0.94, { envMapIntensity: 1.4 }),
+  steelDark: std(0x5b6672, 0.34, 0.88, { envMapIntensity: 1.3 }),
+  brass: std(0xd1a858, 0.25, 0.92, { envMapIntensity: 1.45 }),
+  brassDark: std(0x987536, 0.36, 0.86, { envMapIntensity: 1.3 }),
+  copper: std(0xb57448, 0.32, 0.84, { envMapIntensity: 1.3 }),
+  gold: std(0xe5c176, 0.18, 0.96, { envMapIntensity: 1.55 }),
+  iron: std(0x46505a, 0.48, 0.78, { envMapIntensity: 1.2 }),
+  blackMetal: std(0x161b22, 0.34, 0.75, { envMapIntensity: 1.3 }),
+  blackPlastic: std(0x22272e, 0.52, 0.08),
+  charcoal: std(0x2c333c, 0.62, 0.28),
   rubber: std(0x141618, 0.9),
-  wood: woodMat('#7a5230'),
-  woodDark: woodMat('#452c19'),
-  woodLight: woodMat('#c9a16a'),
-  woodPale: woodMat('#d9bd8e'),
+  wood: woodMat('#7a5230', 0.58),
+  woodDark: woodMat('#452c19', 0.54),
+  woodLight: woodMat('#c9a16a', 0.6),
+  woodPale: woodMat('#d9bd8e', 0.62),
   beige: std(0xd6ccb8, 0.8),
   beigeDark: std(0xb9ad96, 0.82),
   cream: std(0xeae2d2, 0.9),
   ivory: std(0xf2ede2, 0.88),
   paper: std(0xf7f2e7, 0.95),
   felt: std(0x2c3238, 0.98),
-  carpet: std(0x343b44, 0.98),
-  soil: std(0x5b5146, 0.95),
-  silicon: std(0x2d3b48, 0.32, 0.35),
-  siliconBright: std(0x8fa4b5, 0.22, 0.5),
-  circuitGreen: std(0x1d4b34, 0.55, 0.15),
-  screenFrame: std(0x1a1c1f, 0.5, 0.2),
-  screenOff: std(0x0b0d0f, 0.32, 0.1),
-  cable: std(0x1a1d20, 0.75),
-  cableBlue: std(0x2c4c78, 0.65),
-  plasticRed: std(0xb23a2f, 0.5),
-  plasticYellow: std(0xd9a72c, 0.5),
-  plasticGreen: std(0x2f8a5a, 0.5),
-  plasticBlue: std(0x2f5f9e, 0.5),
-  ledWarm: std(0xffcf8a, 0.4, 0, { emissive: 0xffb45c, emissiveIntensity: 2.6 }),
-  ledCool: std(0xbfe6ff, 0.4, 0, { emissive: 0x8fd4ff, emissiveIntensity: 2.6 }),
-  ledWhite: std(0xffffff, 0.4, 0, { emissive: 0xffffff, emissiveIntensity: 2.2 }),
-  ledGreen: std(0x8fffb0, 0.4, 0, { emissive: 0x39ff88, emissiveIntensity: 2.4 }),
-  ledRed: std(0xff9c8a, 0.4, 0, { emissive: 0xff3b2f, emissiveIntensity: 2.2 }),
-  ledAmber: std(0xffd18a, 0.4, 0, { emissive: 0xff9d2f, emissiveIntensity: 2.2 }),
+  carpet: std(0x232b35, 0.96),
+  soil: std(0x3c362f, 0.95),
+  silicon: std(0x2d3b48, 0.26, 0.45, { envMapIntensity: 1.35 }),
+  siliconBright: std(0x8fa4b5, 0.18, 0.62, { envMapIntensity: 1.4 }),
+  circuitGreen: std(0x1d4b34, 0.48, 0.18),
+  screenFrame: std(0x161b22, 0.42, 0.35),
+  screenOff: std(0x090d12, 0.26, 0.18),
+  cable: std(0x1a1d20, 0.72),
+  cableBlue: std(0x2c4c78, 0.62),
+  plasticRed: std(0xb23a2f, 0.48),
+  plasticYellow: std(0xd9a72c, 0.48),
+  plasticGreen: std(0x2f8a5a, 0.48),
+  plasticBlue: std(0x2f5f9e, 0.48),
+  ledWarm: std(0xffd494, 0.32, 0, { emissive: 0xffb85e, emissiveIntensity: 2.9 }),
+  ledCool: std(0xc6ebff, 0.32, 0, { emissive: 0x6cd2ff, emissiveIntensity: 3.0 }),
+  ledWhite: std(0xffffff, 0.32, 0, { emissive: 0xf4f9ff, emissiveIntensity: 2.4 }),
+  ledGreen: std(0x96ffb8, 0.32, 0, { emissive: 0x39ff88, emissiveIntensity: 2.7 }),
+  ledRed: std(0xff9c8a, 0.32, 0, { emissive: 0xff4636, emissiveIntensity: 2.6 }),
+  ledAmber: std(0xffd48f, 0.32, 0, { emissive: 0xffa338, emissiveIntensity: 2.6 }),
   glass: new THREE.MeshPhysicalMaterial({
-    color: 0xdfeef7,
+    color: 0xdaf0ff,
     transparent: true,
-    opacity: 0.16,
-    roughness: 0.06,
-    metalness: 0,
+    opacity: 0.17,
+    roughness: 0.05,
+    metalness: 0.04,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
     transmission: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    envMapIntensity: 1.85,
+  }),
+  glassDim: new THREE.MeshPhysicalMaterial({
+    color: 0x9fb8cc,
+    transparent: true,
+    opacity: 0.11,
+    roughness: 0.1,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.14,
     side: THREE.DoubleSide,
     depthWrite: false,
     envMapIntensity: 1.4,
   }),
-  glassDim: new THREE.MeshPhysicalMaterial({
-    color: 0x9fb4c2,
-    transparent: true,
-    opacity: 0.1,
-    roughness: 0.12,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  }),
   glassTube: new THREE.MeshPhysicalMaterial({
-    color: 0xe8f4ff,
+    color: 0xe6f5ff,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.24,
     roughness: 0.03,
-    metalness: 0,
+    metalness: 0.05,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.06,
     side: THREE.DoubleSide,
     depthWrite: false,
-    envMapIntensity: 2,
+    envMapIntensity: 2.2,
   }),
   glowWarm: new THREE.MeshBasicMaterial({
     color: 0xffc06a,
@@ -431,7 +438,7 @@ export interface PlinthOptions {
   glow?: boolean;
 }
 
-/** 标准展台：深色底座 + 米白台体 + 深色台面 + 主题色灯带 + 展签 */
+/** 标准展台：黑金属底托 + 深黑曜石台体 + 深炭台面 + 主题色灯带 + 暗底展签 */
 export function createPlinth(
   parent: THREE.Object3D,
   opts: PlinthOptions,
@@ -441,11 +448,17 @@ export function createPlinth(
   const accentMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     emissive: new THREE.Color(opts.accent ?? '#c9a24a'),
-    emissiveIntensity: 1.8,
-    roughness: 0.4,
+    emissiveIntensity: 1.85,
+    roughness: 0.35,
+  });
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x18202b,
+    roughness: 0.48,
+    metalness: 0.32,
+    envMapIntensity: 0.85,
   });
   box(g, opts.w + 0.24, 0.1, opts.d + 0.24, MAT.blackMetal, [0, 0.05, 0]);
-  box(g, opts.w, h - 0.16, opts.d, MAT.ivory, [0, 0.1 + (h - 0.16) / 2, 0]);
+  box(g, opts.w, h - 0.16, opts.d, bodyMat, [0, 0.1 + (h - 0.16) / 2, 0]);
   box(g, opts.w + 0.06, 0.06, opts.d + 0.06, MAT.charcoal, [0, h - 0.02, 0]);
   // 台面主题色灯带
   box(g, opts.w * 0.92, 0.015, 0.02, accentMat, [0, h - 0.12, opts.d / 2 + 0.011], [0, 0, 0], 'none');
@@ -462,6 +475,9 @@ export function createPlinth(
       subtitleSize: 58,
       footer: '计算机文明探索馆',
       footerSize: 38,
+      background: '#111822',
+      textColor: '#f5f1e6',
+      subColor: 'rgba(204, 218, 234, 0.74)',
     });
     const lw = Math.min(opts.w * 0.94, opts.labelWidth ?? opts.w * 0.94);
     textPlane(g, tex, lw, lw * 0.5, [0, h * 0.47, opts.d / 2 + 0.015]);
@@ -492,8 +508,14 @@ export function createVitrine(
   const glassH = opts.glassH ?? 0.78;
   const g = addGroup(parent, [opts.x, 0, opts.z], [0, opts.ry ?? 0, 0]);
   const accent = opts.accent ?? '#c9a24a';
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x18202b,
+    roughness: 0.48,
+    metalness: 0.32,
+    envMapIntensity: 0.85,
+  });
   box(g, opts.w + 0.14, 0.08, opts.d + 0.14, MAT.blackMetal, [0, 0.04, 0]);
-  box(g, opts.w, baseH - 0.1, opts.d, MAT.ivory, [0, 0.08 + (baseH - 0.1) / 2, 0]);
+  box(g, opts.w, baseH - 0.1, opts.d, bodyMat, [0, 0.08 + (baseH - 0.1) / 2, 0]);
   box(g, opts.w + 0.04, 0.04, opts.d + 0.04, MAT.steelDark, [0, baseH + 0.02, 0]);
   const accentMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -548,6 +570,9 @@ export function createVitrine(
       subtitleSize: 54,
       footer: '请勿触碰 · 观察就好',
       footerSize: 32,
+      background: '#111822',
+      textColor: '#f5f1e6',
+      subColor: 'rgba(204, 218, 234, 0.74)',
     });
     textPlane(g, tex, Math.min(opts.w * 0.82, 1.5), Math.min(opts.w * 0.82, 1.5) * 0.5, [0, baseH * 0.52, opts.d / 2 + 0.012]);
   }
@@ -633,6 +658,9 @@ export function createInfoStand(
     subtitleSize: 44,
     footer: '探索提示',
     footerSize: 36,
+    background: '#111822',
+    textColor: '#f5f1e6',
+    subColor: 'rgba(208, 222, 238, 0.78)',
   });
   const panel = new THREE.Group();
   panel.position.set(0, 1.02, 0);

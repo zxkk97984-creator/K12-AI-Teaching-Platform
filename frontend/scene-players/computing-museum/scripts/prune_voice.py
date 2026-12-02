@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_DIR = ROOT / "public" / "audio" / "voice"
+FRONTEND_PUBLIC_VOICE = ROOT.parent.parent / "public" / "scene-players" / "computing-museum" / "audio" / "voice"
+OUT_DIR = FRONTEND_PUBLIC_VOICE if FRONTEND_PUBLIC_VOICE.parent.parent.exists() else (ROOT / "public" / "audio" / "voice")
 MANIFEST = OUT_DIR / "manifest.json"
 TEXTS = ROOT / "artifacts" / "voice-texts.json"
 
@@ -24,6 +25,8 @@ def main():
     kept = {k: v for k, v in manifest.items() if k in wanted and (OUT_DIR / v["file"]).exists()}
     removed = 0
     for f in OUT_DIR.glob("*.mp3"):
+        if f.name == "silence.mp3":
+            continue
         if f.stem not in wanted:
             f.unlink()
             removed += 1

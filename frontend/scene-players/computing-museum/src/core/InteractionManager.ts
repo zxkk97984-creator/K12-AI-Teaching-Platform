@@ -99,20 +99,32 @@ export class InteractionManager {
   }
 
   private makeBadgeTexture(color: string): THREE.CanvasTexture {
-    const { canvas, ctx, texture } = createCanvas(128, 128);
+    const { ctx, texture } = createCanvas(128, 128);
     ctx.clearRect(0, 0, 128, 128);
+    const halo = ctx.createRadialGradient(64, 64, 42, 64, 64, 63);
+    halo.addColorStop(0, color);
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.globalAlpha = 1;
     ctx.beginPath();
-    ctx.arc(64, 64, 54, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(12, 17, 22, 0.88)';
+    ctx.arc(64, 64, 50, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(10, 15, 24, 0.92)';
     ctx.fill();
     ctx.lineWidth = 5;
     ctx.strokeStyle = color;
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `700 62px ${FONT_DISPLAY}`;
+    ctx.beginPath();
+    ctx.arc(64, 64, 42, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.stroke();
+    ctx.fillStyle = '#f8f5ec';
+    ctx.font = `700 58px ${FONT_DISPLAY}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('E', 64, 68);
+    ctx.fillText('E', 64, 67);
     texture.needsUpdate = true;
     return texture;
   }
@@ -244,7 +256,7 @@ export class InteractionManager {
   /* ----------------------------- 对外接口 ----------------------------- */
 
   update(dt: number, elapsed: number): void {
-    if (this.app.mode === 'explore') {
+    if (this.app.mode === 'explore' && !this.app.cinema.isActive) {
       this.updateExplore(dt, elapsed);
     } else if (this.app.mode === 'focus') {
       this.hideMarkers();

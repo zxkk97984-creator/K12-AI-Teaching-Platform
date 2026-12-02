@@ -24,7 +24,8 @@ os.environ["NO_PROXY"] = "*"
 
 ROOT = Path(__file__).resolve().parent.parent
 TEXTS_FILE = ROOT / "artifacts" / "voice-texts.json"
-OUT_DIR = ROOT / "public" / "audio" / "voice"
+FRONTEND_PUBLIC_VOICE = ROOT.parent.parent / "public" / "scene-players" / "computing-museum" / "audio" / "voice"
+OUT_DIR = FRONTEND_PUBLIC_VOICE if FRONTEND_PUBLIC_VOICE.parent.parent.exists() else (ROOT / "public" / "audio" / "voice")
 MANIFEST = OUT_DIR / "manifest.json"
 META = OUT_DIR / "voice-meta.json"
 API = "https://api.deepseek.com/v1/tools/tts"
@@ -32,11 +33,11 @@ VOICE = os.environ.get("DEEPSEEK_TTS_VOICE", "stella")
 WORKERS = int(os.environ.get("DEEPSEEK_TTS_WORKERS", "5"))
 FFMPEG = "ffmpeg"
 FFPROBE = "ffprobe"
-KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+KEY = (os.environ.get("DEEPSEEK_TTS_API_KEY") or os.environ.get("DEEPSEEK_API_KEY") or "").strip()
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 if not KEY:
-    raise SystemExit("请先设置环境变量 DEEPSEEK_API_KEY")
+    raise SystemExit("请先设置环境变量 DEEPSEEK_TTS_API_KEY 或 DEEPSEEK_API_KEY")
 
 
 def text_hash(text: str) -> str:
@@ -108,38 +109,64 @@ def synthesize(text: str, out_path: Path) -> float:
     raise RuntimeError(str(last_err))
 
 
+def write_json_atomic(path: Path, text: str) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    for attempt in range(5):
+        try:
+            os.replace(tmp, path)
+            return
+        except OSError:
+            if attempt == 4:
+                raise
+            time.sleep(0.15 * (attempt + 1))
+
+
 def main():
     payload = json.loads(TEXTS_FILE.read_text(encoding="utf-8"))
     texts = payload["texts"]
-    total_chars = sum(len(t) for t in texts)
-    print(f"DeepSeek 官方 TTS · {VOICE} · {len(texts)} 条 · {total_chars} 字符")
     manifest = {}
+    if MANIFEST.exists():
+        try:
+            manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        except Exception:
+            manifest = {}
+    force = os.environ.get("DEEPSEEK_TTS_FORCE", "0") == "1"
+    pending = []
+    for t in texts:
+        digest = text_hash(t)
+        out = OUT_DIR / f"{digest}.mp3"
+        if not force and digest in manifest and out.exists() and out.stat().st_size > 2000:
+            continue
+        pending.append((t, digest, out))
+    pending_chars = sum(len(t) for t, _, _ in pending)
+    print(f"DeepSeek 官方 TTS · {VOICE} · 共 {len(texts)} 条，待生成 {len(pending)} 条 · {pending_chars} 字符")
     done = 0
     failures = []
 
     def one(item):
-        text = item
-        digest = text_hash(text)
-        out = OUT_DIR / f"{digest}.mp3"
+        text, digest, out = item
         duration = synthesize(text, out)
         return digest, duration, text
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        futures = {pool.submit(one, t): t for t in texts}
-        for fut in concurrent.futures.as_completed(futures):
-            try:
-                digest, duration, text = fut.result()
-                manifest[digest] = {"file": f"{digest}.mp3", "duration": duration}
-                done += 1
-                if done % 5 == 0 or done == len(texts):
-                    MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-                    print(f"  {done}/{len(texts)}  {duration:.1f}s  {text[:26]}")
-            except Exception as exc:  # noqa: BLE001
-                failures.append(str(exc))
-                print(f"  [失败] {exc}")
+    if pending:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            futures = {pool.submit(one, item): item for item in pending}
+            for fut in concurrent.futures.as_completed(futures):
+                try:
+                    digest, duration, text = fut.result()
+                    manifest[digest] = {"file": f"{digest}.mp3", "duration": duration}
+                    done += 1
+                    if done % 5 == 0 or done == len(pending):
+                        write_json_atomic(MANIFEST, json.dumps(manifest, ensure_ascii=False, separators=(",", ":")))
+                        print(f"  {done}/{len(pending)}  {duration:.1f}s  {text[:26]}")
+                except Exception as exc:  # noqa: BLE001
+                    failures.append(str(exc))
+                    print(f"  [失败] {exc}")
 
-    MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    META.write_text(
+    write_json_atomic(MANIFEST, json.dumps(manifest, ensure_ascii=False, separators=(",", ":")))
+    write_json_atomic(
+        META,
         json.dumps(
             {
                 "provider": "DeepSeek official TTS",
@@ -153,9 +180,8 @@ def main():
             ensure_ascii=False,
             indent=2,
         ),
-        encoding="utf-8",
     )
-    print(f"完成 {done} 条，失败 {len(failures)} 条")
+    print(f"本次生成 {done} 条，清单共 {len(manifest)} 条，失败 {len(failures)} 条")
     if failures:
         (ROOT / "artifacts" / "voice-failures.json").write_text(
             json.dumps(failures, ensure_ascii=False, indent=2), encoding="utf-8"

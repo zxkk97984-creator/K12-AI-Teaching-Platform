@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>我的知识星系 · 霜铃 K12</title>
+    <style>.hidden{display:none!important}</style>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="我的知识星系 3D 场景"></canvas>
+    <div class="cosmic-vignette" aria-hidden="true"></div>
+
+    <div id="loading" class="overlay" role="status" aria-live="polite">
+      <div class="loading-card">
+        <div class="loading-orbit" aria-hidden="true">
+          <span class="orbit-core"></span>
+          <span class="orbit-ring"></span>
+        </div>
+        <h1 id="loading-title">正在绘制你的知识星系…</h1>
+        <p id="loading-phase">霜铃正在汇聚课程旋臂与学习记录</p>
+        <div class="loading-actions">
+          <button type="button" class="btn-ghost" data-scene-exit>返回 3D 体验</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud" class="hud hidden">
+      <div id="labels-layer" class="labels-layer" aria-hidden="true"></div>
+      <header class="hud-top">
+        <div class="hud-top-left">
+          <button type="button" class="pill-btn" data-scene-exit aria-label="返回 3D 体验">
+            ← 返回
+          </button>
+          <div class="brand-block">
+            <h1 id="hud-title">我的知识星系</h1>
+            <span id="hud-stage" class="stage-chip">初中星图版</span>
+          </div>
+        </div>
+
+        <div class="hud-top-center">
+          <span id="mode-badge" class="mode-badge is-real" data-testid="galaxy-mode-badge">
+            真实星系 · 本账号学习记录
+          </span>
+          <button
+            type="button"
+            id="btn-toggle-mode"
+            class="pill-btn pill-btn--accent"
+            data-testid="galaxy-toggle-mode"
+          >
+            预览示例星系
+          </button>
+          <button
+            type="button"
+            id="active-jobs-pill"
+            class="pill-btn pill-btn--job hidden"
+            data-testid="galaxy-active-jobs"
+          ></button>
+        </div>
+
+        <div class="hud-top-right">
+          <div id="hud-stats" class="stat-strip" aria-label="学习统计"></div>
+          <button type="button" id="btn-reset-view" class="icon-btn" title="重置全景视角" aria-label="重置全景视角">
+            ◎
+          </button>
+          <button type="button" id="btn-audio" class="icon-btn" title="开关环境音效" aria-label="开关环境音效">
+            🔊
+          </button>
+          <button type="button" id="btn-legend" class="icon-btn" title="星图图例" aria-label="星图图例">
+            ?
+          </button>
+        </div>
+      </header>
+
+      <div id="ignite-banner" class="ignite-banner hidden" role="status" aria-live="polite">
+        <span class="ignite-spark" aria-hidden="true">✦</span>
+        <div class="ignite-copy">
+          <strong id="ignite-headline"></strong>
+          <span id="ignite-detail"></span>
+        </div>
+        <button type="button" id="btn-ignite-close" class="icon-close" aria-label="关闭提示">×</button>
+      </div>
+
+      <aside id="companion-panel" class="glass-panel companion-panel" aria-label="霜铃领航">
+        <div class="companion-header">
+          <span class="companion-avatar" aria-hidden="true"></span>
+          <strong id="companion-name">霜铃领航员</strong>
+          <span id="companion-kind" class="mini-tag hidden"></span>
+          <button
+            type="button"
+            id="btn-companion-collapse"
+            class="icon-close companion-collapse-btn"
+            title="收起霜铃面板，获得更大星图视野"
+            aria-label="收起霜铃面板"
+            data-testid="galaxy-companion-collapse"
+          >
+            −
+          </button>
+        </div>
+        <p id="companion-speech" class="companion-speech">霜铃正在为你规划星际航线…</p>
+        <div class="companion-actions">
+          <button
+            type="button"
+            id="btn-guide-next"
+            class="btn-primary"
+            data-testid="galaxy-guide-next"
+          >
+            霜铃带我去下一站 →
+          </button>
+          <button
+            type="button"
+            id="btn-refresh"
+            class="btn-ghost"
+            title="刷新真实学习记录与推荐"
+          >
+            刷新星图
+          </button>
+        </div>
+        <div id="course-arms" class="arm-chips" aria-label="课程旋臂快捷跳转"></div>
+      </aside>
+
+      <div id="companion-dock" class="companion-dock hidden" aria-label="展开霜铃领航">
+        <button
+          type="button"
+          id="btn-companion-expand"
+          class="pill-btn companion-dock-btn"
+          title="展开霜铃领航与星域切换"
+          data-testid="galaxy-companion-expand"
+        >
+          <span class="companion-avatar" aria-hidden="true"></span>
+          <span>霜铃领航</span>
+          <span class="dock-arrow" aria-hidden="true">▴</span>
+        </button>
+        <button
+          type="button"
+          id="btn-dock-next"
+          class="pill-btn pill-btn--accent"
+          title="飞往推荐下一站"
+        >
+          下一站 →
+        </button>
+      </div>
+
+      <aside id="star-card" class="glass-panel star-card hidden" aria-label="星球详情">
+        <div class="star-card-head">
+          <div>
+            <span id="card-course" class="card-course"></span>
+            <h2 id="card-title"></h2>
+          </div>
+          <button type="button" id="btn-card-close" class="icon-close" aria-label="关闭详情">×</button>
+        </div>
+
+        <div class="card-status-row">
+          <span id="card-state-pill" class="state-pill"></span>
+          <span id="card-read-info" class="card-meta"></span>
+        </div>
+
+        <p id="card-summary" class="card-summary"></p>
+
+        <div id="card-mistake-alert" class="mistake-alert hidden"></div>
+
+        <div id="card-telemetry" class="telemetry-box hidden"></div>
+
+        <div id="card-kp-section" class="kp-section">
+          <div class="kp-header">
+            <span>环绕知识点卫星</span>
+            <small>点击可定向出题或提问</small>
+          </div>
+          <ul id="card-kp-list" class="kp-list"></ul>
+        </div>
+
+        <section id="card-tutor" class="tutor-box hidden" aria-label="问问霜铃实时讲解">
+          <div class="tutor-head">
+            <strong>霜铃实时讲解</strong>
+            <label class="tutor-voice-opt" title="使用 DeepSeek 官方海星女声朗读霜铃回复">
+              <input type="checkbox" id="tutor-auto-tts" checked />
+              <span>女声朗读</span>
+            </label>
+          </div>
+          <div id="tutor-quick-prompts" class="tutor-prompts"></div>
+          <form id="tutor-form" class="tutor-form">
+            <input
+              type="text"
+              id="tutor-input"
+              maxlength="400"
+              placeholder="向霜铃提问这颗星的知识点…"
+              aria-label="向霜铃提问"
+              data-testid="galaxy-tutor-input"
+            />
+            <button type="submit" id="btn-tutor-send" class="btn-tutor-send" data-testid="galaxy-tutor-send">
+              提问
+            </button>
+          </form>
+          <div id="tutor-reply-box" class="tutor-reply-box hidden" role="status" aria-live="polite">
+            <div id="tutor-reply-text" class="tutor-reply-text" data-testid="galaxy-tutor-reply"></div>
+            <div class="tutor-reply-bar">
+              <span id="tutor-tts-status" class="tutor-tts-status" data-testid="galaxy-tts-status"></span>
+              <div class="tutor-reply-btns">
+                <button
+                  type="button"
+                  id="btn-tutor-speak"
+                  class="btn-mini hidden"
+                  data-testid="galaxy-tts-speak"
+                >
+                  🔊 霜铃朗读
+                </button>
+                <button
+                  type="button"
+                  id="btn-tutor-stop-tts"
+                  class="btn-mini hidden"
+                >
+                  ⏹ 停止
+                </button>
+                <button
+                  type="button"
+                  id="btn-tutor-settings"
+                  class="btn-mini hidden"
+                >
+                  去开启语音 →
+                </button>
+                <button
+                  type="button"
+                  id="btn-tutor-cancel"
+                  class="btn-mini hidden"
+                >
+                  停止生成
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div id="card-forge" class="forge-box hidden" role="status" aria-live="polite" data-testid="galaxy-forge-box">
+          <div class="forge-head">
+            <span id="forge-spinner" class="forge-spinner" aria-hidden="true"></span>
+            <strong id="forge-title">星核锻造中…</strong>
+            <span id="forge-count" class="forge-count"></span>
+          </div>
+          <div id="forge-progress-track" class="forge-progress-track" aria-hidden="true">
+            <span id="forge-progress-fill" class="forge-progress-fill"></span>
+          </div>
+          <p id="forge-detail" class="forge-detail"></p>
+          <div class="forge-actions">
+            <button type="button" id="btn-forge-open" class="btn-primary hidden">立即进入练习 →</button>
+            <button type="button" id="btn-forge-retry" class="btn-primary hidden">继续补齐剩余题目</button>
+            <button type="button" id="btn-forge-cancel" class="btn-ghost">收起提示</button>
+          </div>
+        </div>
+
+        <div id="card-actions" class="card-actions">
+          <button
+            type="button"
+            id="btn-review-mistake"
+            class="btn-danger hidden"
+            data-testid="galaxy-review-mistake"
+          >
+            去复习错题
+          </button>
+          <button
+            type="button"
+            id="btn-forge-quiz"
+            class="btn-primary"
+            data-testid="galaxy-forge-quiz"
+          >
+            AI 出题点亮它
+          </button>
+          <button
+            type="button"
+            id="btn-open-chapter"
+            class="btn-ghost"
+            data-testid="galaxy-open-chapter"
+          >
+            打开章节阅读
+          </button>
+        </div>
+
+        <p id="card-notice" class="card-notice"></p>
+      </aside>
+
+      <section id="timeline-bar" class="glass-panel timeline-bar" aria-label="成长时光机">
+        <button
+          type="button"
+          id="btn-timeline-play"
+          class="btn-timeline-play"
+          data-testid="galaxy-timeline-play"
+        >
+          ▶ 成长回放
+        </button>
+        <input
+          type="range"
+          id="timeline-slider"
+          min="0"
+          max="1000"
+          value="1000"
+          aria-label="拖动查看星系随时间点亮的过程"
+          data-testid="galaxy-timeline-slider"
+        />
+        <span id="timeline-label" class="timeline-label">当前状态</span>
+      </section>
+
+      <aside id="legend-panel" class="glass-panel legend-panel hidden" aria-label="星图图例">
+        <div class="legend-head">
+          <strong>星图图例</strong>
+          <button type="button" id="btn-legend-close" class="icon-close" aria-label="关闭图例">×</button>
+        </div>
+        <ul class="legend-list">
+          <li><span class="dot dot--unexplored"></span><b>未探索</b>：还没有阅读或作答记录</li>
+          <li><span class="dot dot--read"></span><b>已阅读</b>：已打开章节阅读，尚未练习</li>
+          <li><span class="dot dot--emerging"></span><b>形成中</b>：已有作答记录，证据仍在累积</li>
+          <li><span class="dot dot--consistent"></span><b>较一致</b>：作答 ≥2 次、答对 ≥2 次且无未纠正错题</li>
+          <li><span class="dot dot--mistake"></span><b>待复习（星震）</b>：存在尚未纠正的错题</li>
+          <li><span class="dot dot--beacon"></span><b>金色光柱</b>：推荐的下一步学习目标</li>
+          <li><span class="dot dot--nebula"></span><b>彩色星云</b>：个人记忆里的兴趣标签与关联章节</li>
+        </ul>
+        <p id="legend-notice" class="legend-notice">星星亮度表示你的学习记录，不是掌握度评分。</p>
+      </aside>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

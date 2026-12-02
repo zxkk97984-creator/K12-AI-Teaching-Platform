@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { MUSEUM } from '../world/layout';
 import type { CollisionWorld } from './Collision';
+import { PointerLookFilter } from './pointerLookFilter';
 import { clamp } from './tween';
+
+const MAX_PITCH = Math.PI / 2 - 0.12;
 
 /**
  * 第一人称角色控制器。
@@ -31,6 +34,8 @@ export class PlayerController {
   private moveListeners = new Set<(moving: boolean) => void>();
   private moving = false;
   private disposed = false;
+  private supportsUnadjustedMovement = true;
+  private lookFilter = new PointerLookFilter();
   private lastGroundPos = new THREE.Vector2();
 
   constructor(camera: THREE.PerspectiveCamera, canvas: HTMLCanvasElement, collision: CollisionWorld) {
@@ -82,12 +87,14 @@ export class PlayerController {
     if (wasLocked !== this.locked) {
       this.keys.clear();
       this.velocity.set(0, 0);
+      this.lookFilter.reset(performance.now());
       this.emitLock();
     }
   };
 
   private handlePointerLockError = (): void => {
     this.locked = false;
+    this.lookFilter.reset(performance.now());
     this.emitLock();
     console.warn('[player] 指针锁定失败，请再次点击画面');
   };
@@ -96,19 +103,24 @@ export class PlayerController {
     if (document.hidden) {
       this.keys.clear();
       this.velocity.set(0, 0);
+      this.lookFilter.reset(performance.now());
     }
   };
 
   private handleBlur = (): void => {
     this.keys.clear();
     this.velocity.set(0, 0);
+    this.lookFilter.reset(performance.now());
   };
 
   private handleMouseMove = (e: MouseEvent): void => {
     if (!this.enabled || !this.locked) return;
-    this.yaw -= e.movementX * this.sensitivity;
-    this.pitch -= e.movementY * this.sensitivity;
-    this.pitch = clamp(this.pitch, -Math.PI / 2 + 0.06, Math.PI / 2 - 0.06);
+    const filtered = this.lookFilter.filter(e.movementX, e.movementY, performance.now());
+    if (!filtered) return;
+    this.yaw -= filtered.dx * this.sensitivity;
+    while (this.yaw > Math.PI) this.yaw -= Math.PI * 2;
+    while (this.yaw < -Math.PI) this.yaw += Math.PI * 2;
+    this.pitch = clamp(this.pitch - filtered.dy * this.sensitivity, -MAX_PITCH, MAX_PITCH);
     this.applyCameraRotation();
   };
 
@@ -154,11 +166,35 @@ export class PlayerController {
 
   requestLock(): void {
     if (this.locked) return;
+    const requestStandardLock = () => {
+      this.supportsUnadjustedMovement = false;
+      try {
+        const retry = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+        if (retry && typeof retry.catch === 'function') {
+          void retry.catch(this.handlePointerLockError);
+        }
+      } catch {
+        this.handlePointerLockError();
+      }
+    };
+
     try {
-      const result = this.canvas.requestPointerLock();
-      if (result) void result.catch(this.handlePointerLockError);
+      const result = this.supportsUnadjustedMovement
+        ? (this.canvas.requestPointerLock({ unadjustedMovement: true }) as unknown as Promise<void> | undefined)
+        : (this.canvas.requestPointerLock() as unknown as Promise<void> | undefined);
+      if (result && typeof result.catch === 'function') {
+        void result.catch((err: unknown) => {
+          const name = err && typeof err === 'object' && 'name' in err ? String((err as { name: unknown }).name) : '';
+          if (this.supportsUnadjustedMovement && (name === 'NotSupportedError' || name === 'TypeError')) {
+            requestStandardLock();
+            return;
+          }
+          this.handlePointerLockError();
+        });
+      }
     } catch {
-      this.handlePointerLockError();
+      if (this.supportsUnadjustedMovement) requestStandardLock();
+      else this.handlePointerLockError();
     }
   }
 
@@ -167,14 +203,19 @@ export class PlayerController {
       document.exitPointerLock();
     }
     this.locked = false;
+    this.lookFilter.reset(performance.now());
   }
 
   setEnabled(enabled: boolean): void {
+    const wasEnabled = this.enabled;
     this.enabled = enabled;
     if (!enabled) {
       this.velocity.set(0, 0);
       this.keys.clear();
       this.moving = false;
+      this.lookFilter.reset(performance.now());
+    } else if (!wasEnabled) {
+      this.lookFilter.reset(performance.now());
     }
   }
 
@@ -201,10 +242,11 @@ export class PlayerController {
     this.applyCameraRotation();
   }
 
-  teleport(x: number, z: number, yaw?: number): void {
+  teleport(x: number, z: number, yaw?: number, pitch?: number): void {
     this.x = x;
     this.z = z;
     if (typeof yaw === 'number') this.yaw = yaw;
+    if (typeof pitch === 'number') this.pitch = clamp(pitch, -MAX_PITCH, MAX_PITCH);
     this.camera.position.set(x, MUSEUM.eyeHeight, z);
     this.applyCameraRotation();
     this.lastGroundPos.set(x, z);

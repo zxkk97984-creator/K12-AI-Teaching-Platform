@@ -69,7 +69,7 @@ src/
   world/                圆形大厅、六展厅建筑、程序化纹理与通用展具
   zones/                六个展区与中央大厅的 3D 展品实现（含 AI 年轮）
   ui/                   HUD、互动面板、知识动画舞台、题库、地图、复古终端与 Mac 桌面
-public/audio/voice/     预生成的 DeepSeek 官方 TTS 人声包（281 条 mp3 + manifest.json）
+public/audio/voice/     预生成的 DeepSeek 官方 TTS 人声包（342 条 mp3 + manifest.json，位于 frontend/public/scene-players/computing-museum/audio/voice/）
 scripts/                无头/有界面 Chrome 巡检、语音文本收集与人声生成脚本（开发用）
 ```
 

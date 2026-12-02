@@ -88,10 +88,14 @@ function gearTrain(accent: string, title: string): string {
 }
 
 function vacuumTube(accent: string): string {
-  const electrons = Array.from({ length: 9 }, (_, i) => {
-    const y = 120 + (i % 5) * 18 + (i > 4 ? 8 : 0);
-    return `<circle cx="${300 + (i % 3) * 24}" cy="${y}" r="3" fill="#9fe3ff"/>`;
-  }).join('');
+  const electronCoords: [number, number][] = [
+    [276, 148], [296, 144], [316, 149],
+    [284, 128], [304, 124], [322, 130],
+    [278, 108], [298, 104], [316, 110],
+  ];
+  const electrons = electronCoords
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#9fe3ff"/>`)
+    .join('');
   return frame(
     `<path d="M240 62h112v96a56 56 0 0 1-112 0V62Z" fill="rgba(180,220,255,0.06)" stroke="rgba(210,235,255,0.55)" stroke-width="2"/>
      <rect x="246" y="190" width="100" height="16" rx="2" fill="rgba(255,255,255,0.14)"/>
@@ -177,20 +181,38 @@ function chipLayers(accent: string): string {
 }
 
 function logicGate(accent: string): string {
-  const gate = (x: number, labelText: string, d: string) =>
-    `<path d="${d}" fill="rgba(255,255,255,0.05)" stroke="${accent}" stroke-width="2"/>
-     <text x="${x}" y="236" fill="${MUTED}" font-size="12" text-anchor="middle">${labelText}</text>`;
+  const wire = 'rgba(255,255,255,0.45)';
+  const fill = 'rgba(255,255,255,0.06)';
   return frame(
-    `<text x="96" y="100" fill="${MUTED}" font-size="12">A</text>
-     <text x="96" y="150" fill="${MUTED}" font-size="12">B</text>
-     <line x1="110" y1="96" x2="150" y2="96" stroke="rgba(255,255,255,0.4)"/>
-     <line x1="110" y1="146" x2="150" y2="146" stroke="rgba(255,255,255,0.4)"/>
-     ${gate(210, '非门 NOT', 'M150 74h28l38 38-38 38h-28Z')}
-     ${gate(330, '与门 AND', 'M286 74h24a40 40 0 0 1 0 80h-24Z')}
-     ${gate(470, '或门 OR', 'M424 74h20q16 40 0 80h-20q18-40 0-80Z')}
-     <circle cx="526" cy="194" r="8" fill="${accent}" opacity="0.85"/>
-     ${label(410, 280, '与门：只有两个输入都为 1，输出才为 1', MUTED, 11)}
-     ${label(410, 298, '或门：任一输入为 1，输出即为 1', MUTED, 11)}`,
+    `${label(64, 52, '三种基本逻辑门：把 0 和 1 组合成判断规则', '#ffffff', 14)}
+     <!-- NOT 非门 -->
+     <text x="64" y="132" fill="${MUTED}" font-size="12">A</text>
+     <line x1="78" y1="128" x2="112" y2="128" stroke="${wire}" stroke-width="1.8"/>
+     <path d="M112 96 L170 128 L112 160 Z" fill="${fill}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
+     <circle cx="177" cy="128" r="6" fill="${BG}" stroke="${accent}" stroke-width="2.2"/>
+     <line x1="183" y1="128" x2="210" y2="128" stroke="${wire}" stroke-width="1.8"/>
+     <text x="144" y="192" fill="${TEXT}" font-size="13" text-anchor="middle">非门 NOT</text>
+
+     <!-- AND 与门 -->
+     <text x="234" y="114" fill="${MUTED}" font-size="12">A</text>
+     <text x="234" y="150" fill="${MUTED}" font-size="12">B</text>
+     <line x1="248" y1="110" x2="278" y2="110" stroke="${wire}" stroke-width="1.8"/>
+     <line x1="248" y1="146" x2="278" y2="146" stroke="${wire}" stroke-width="1.8"/>
+     <path d="M278 96 H314 A32 32 0 0 1 314 160 H278 Z" fill="${fill}" stroke="${accent}" stroke-width="2.2"/>
+     <line x1="346" y1="128" x2="376" y2="128" stroke="${wire}" stroke-width="1.8"/>
+     <text x="312" y="192" fill="${TEXT}" font-size="13" text-anchor="middle">与门 AND</text>
+
+     <!-- OR 或门 -->
+     <text x="410" y="114" fill="${MUTED}" font-size="12">A</text>
+     <text x="410" y="150" fill="${MUTED}" font-size="12">B</text>
+     <line x1="424" y1="110" x2="460" y2="110" stroke="${wire}" stroke-width="1.8"/>
+     <line x1="424" y1="146" x2="460" y2="146" stroke="${wire}" stroke-width="1.8"/>
+     <path d="M452 96 Q470 128 452 160 H484 Q518 160 534 128 Q518 96 484 96 Z" fill="${fill}" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>
+     <line x1="534" y1="128" x2="564" y2="128" stroke="${wire}" stroke-width="1.8"/>
+     <text x="492" y="192" fill="${TEXT}" font-size="13" text-anchor="middle">或门 OR</text>
+
+     ${label(64, 240, '非门：输出与输入相反（0 ↔ 1）', MUTED, 12)}
+     ${label(64, 264, '与门：两个输入都为 1，输出才为 1　｜　或门：任一输入为 1，输出即为 1', MUTED, 12)}`,
     accent,
   );
 }
@@ -257,17 +279,17 @@ function network(accent: string): string {
 
 function neural(accent: string): string {
   const layers = [
-    [70, 110, 170],
-    [200, 80, 130, 180],
-    [340, 100, 170],
-    [470, 135],
+    [96, 152, 208],
+    [82, 128, 174, 220],
+    [104, 152, 200],
+    [152],
   ];
-  const xs = [140, 280, 420, 540];
+  const xs = [120, 260, 400, 530];
   let edges = '';
   for (let l = 0; l < layers.length - 1; l++) {
     for (const y1 of layers[l]) {
       for (const y2 of layers[l + 1]) {
-        edges += `<line x1="${xs[l]}" y1="${y1}" x2="${xs[l + 1]}" y2="${y2}" stroke="rgba(160,180,255,0.2)" stroke-width="1.2"/>`;
+        edges += `<line x1="${xs[l]}" y1="${y1}" x2="${xs[l + 1]}" y2="${y2}" stroke="rgba(160,180,255,0.24)" stroke-width="1.2"/>`;
       }
     }
   }
@@ -280,13 +302,13 @@ function neural(accent: string): string {
   }
   return frame(
     `${edges}${nodes}
-     ${label(100, 268, '输入层', MUTED, 12)}
-     ${label(252, 268, '隐藏层', MUTED, 12)}
-     ${label(390, 268, '隐藏层', MUTED, 12)}
-     ${label(514, 200, '输出', accent, 12)}
-     ${label(72, 48, '一个神经元：加权求和 + 阈值判断', '#ffffff', 14)}
-     ${label(400, 48, '训练 = 调整权重', accent, 13)}
-     ${arrow(430, 62, 500, 120, accent, true)}`,
+     <text x="${xs[0]}" y="264" fill="${MUTED}" font-size="12" text-anchor="middle">输入层</text>
+     <text x="${xs[1]}" y="264" fill="${MUTED}" font-size="12" text-anchor="middle">隐藏层 1</text>
+     <text x="${xs[2]}" y="264" fill="${MUTED}" font-size="12" text-anchor="middle">隐藏层 2</text>
+     <text x="${xs[3]}" y="210" fill="${accent}" font-size="12" text-anchor="middle">输出</text>
+     ${label(72, 46, '一个神经元：加权求和 + 阈值判断', '#ffffff', 14)}
+     ${label(408, 46, '训练 = 调整权重', accent, 13)}
+     ${arrow(444, 62, 514, 132, accent, true)}`,
     accent,
   );
 }

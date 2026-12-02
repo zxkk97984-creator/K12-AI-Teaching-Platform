@@ -46,12 +46,12 @@ export class CinematicTour {
     this.controller = controller;
     this.app.progress.beginPreview();
     this.app.ui.setCinema(true);
-    this.app.ui.setCinemaChapter('讲解模式', '从算盘到人工智能');
+    // 在用户点击手势内立即开播开场语音与字幕，避免黑帧沉默和占位文案
+    this.startNarration('讲解模式', CINEMA_VOICE.opening);
     try {
       await this.app.startExperience('cinema');
       this.ensureRunning();
       if (!this.isExploring()) throw new Error('展馆未能载入');
-      this.startNarration('讲解模式', CINEMA_VOICE.opening);
       const player = this.app.player;
       await this.walkTo(player.x + 2.6, player.z, 0.95);
       await this.waitForNarration(2.5);
@@ -131,7 +131,7 @@ export class CinematicTour {
     this.app.ui.setCinemaChapter(chapter, '');
     const target = this.app.guide.exhibitViewAnchor(exhibit);
     const zone = ZONES.find((entry) => entry.id === exhibit.zone.id);
-    await this.app.ui.fadeOut();
+    await this.app.ui.fadeOut(200);
     try {
       this.ensureRunning();
       if (zone) this.positionAtPortal(zone);
@@ -141,11 +141,14 @@ export class CinematicTour {
         this.app.player.teleport(start.x, start.z, Math.atan2(start.x - world.x, start.z - world.z));
       }
     } finally {
-      await this.app.ui.fadeIn();
+      const fadeIn = this.app.ui.fadeIn(240);
+      if (!this.controller?.signal.aborted) {
+        this.startNarration(chapter, transition);
+      }
+      await fadeIn;
     }
     this.ensureRunning();
-    this.startNarration(chapter, transition);
-    await this.wait(0.5);
+    await this.wait(0.25);
     if (zone) {
       const door = zoneLocalToWorld(zone, 0, 21);
       await this.walkTo(door.x, door.z, 1.7);

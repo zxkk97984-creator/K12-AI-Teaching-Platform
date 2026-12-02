@@ -6,6 +6,7 @@ import { useAccount } from "../identity/AccountContext";
 import type { Stage } from "../identity/types";
 import { SCENE_CATALOG_PATH, scenes, type Scene } from "./catalog";
 import { SCENE_CHANNEL, type SceneAudience, type SceneEvent, type SceneInit } from "./protocol";
+import { useSceneBridge } from "./sceneBridge";
 import "./experiences3d.css";
 
 const audiences: Record<Stage, SceneAudience> = {
@@ -20,13 +21,21 @@ export function SceneCatalogPage() {
   return <main className="scene-catalog">
     <PageHeading title="3D 体验" />
     <div className="scene-grid">
-      {scenes.map((scene) => <article key={scene.id} className="scene-card">
-        <img src={scene.cover} alt="" width="640" height="360" />
+      {scenes.map((scene, index) => <article key={scene.id} className="scene-card">
+        <div className="scene-card-media">
+          <img src={scene.cover} alt="" width="640" height="360" decoding="async" />
+          <span className="scene-card-badge" aria-hidden="true">{scene.badge ?? "3D 沉浸场馆"}</span>
+        </div>
         <div className="scene-card-content">
-          <h2>{scene.title}</h2>
-          <p>{scene.description}</p>
-          <Link className="scene-entry" to={`${SCENE_CATALOG_PATH}/${scene.id}`} state={{ fromSceneCatalog: true }}
-            aria-label={`进入体验：${scene.title}`}>进入体验</Link>
+          <div className="scene-card-copy">
+            <span className="scene-card-index" aria-hidden="true">SCENE {String(index + 1).padStart(2, "0")}</span>
+            <h2>{scene.title}</h2>
+            <p>{scene.description}</p>
+          </div>
+          <div className="scene-card-footer">
+            <Link className="scene-entry" data-pet-avoid to={`${SCENE_CATALOG_PATH}/${scene.id}`} state={{ fromSceneCatalog: true }}
+              aria-label={`进入体验：${scene.title}`}>进入体验 <span aria-hidden="true">→</span></Link>
+          </div>
         </div>
       </article>)}
     </div>
@@ -70,13 +79,33 @@ function SceneFrame({ scene, audience, accountId, onRetry }: {
   const frame = useRef<HTMLIFrameElement>(null);
   const fromCatalog = Boolean(useLocation().state?.fromSceneCatalog);
   const navigate = useNavigate();
-  const [state, setState] = useState<{ type: "loading" | "ready" } | { type: "error"; message: string }>({ type: "loading" });
+  const [state, setState] = useState<
+    | { type: "loading"; label: string; progress: number | null }
+    | { type: "ready" }
+    | { type: "error"; message: string }
+  >({ type: "loading", label: "正在加载 3D 场景，请稍候…", progress: null });
+  useSceneBridge(frame, scene);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent<Partial<SceneEvent> | null>) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow ||
         event.data?.channel !== SCENE_CHANNEL) return;
       switch (event.data.type) {
+        case "progress": {
+          const payload = event.data;
+          setState((current) => {
+            if (current.type !== "loading") return current;
+            const nextLabel = typeof payload.label === "string" && payload.label.trim()
+              ? payload.label.trim()
+              : current.label;
+            const rawProgress = payload.progress;
+            const nextProgress = typeof rawProgress === "number" && Number.isFinite(rawProgress)
+              ? Math.max(current.progress ?? 0, Math.min(1, Math.max(0, rawProgress)))
+              : current.progress;
+            return { type: "loading", label: nextLabel, progress: nextProgress };
+          });
+          break;
+        }
         case "ready": setState({ type: "ready" }); break;
         case "exit":
           if (fromCatalog) void navigate(-1);
@@ -114,8 +143,27 @@ function SceneFrame({ scene, audience, accountId, onRetry }: {
       <p>{state.message}</p>
       <div className="scene-player-actions"><button type="button" onClick={onRetry}>重新加载</button><ReturnToScenes /></div>
     </div> : <>
-      <iframe ref={frame} src={`/scene-players/${scene.id}/index.html`} title={scene.title} onLoad={initialize} allowFullScreen />
-      {state.type === "loading" ? <div className="scene-player-loading"><ReturnToScenes /></div> : null}
+      <iframe
+        ref={frame}
+        src={`/scene-players/${scene.id}/index.html`}
+        title={scene.title}
+        onLoad={initialize}
+        allow="autoplay; pointer-lock; fullscreen"
+        allowFullScreen
+      />
+      {state.type === "loading" ? <div className="scene-player-loading" role="status" aria-live="polite" aria-busy="true">
+        <div className="scene-player-loading-inner">
+          <progress className="scene-loading-spinner" aria-label={`正在加载${scene.title}`} />
+          <h1 className="scene-player-loading-title">{scene.title}</h1>
+          <div className={`scene-loading-bar${state.progress === null ? " is-indeterminate" : ""}`} aria-hidden="true">
+            <span
+              className="scene-loading-bar-fill"
+              style={state.progress === null ? undefined : { transform: `scaleX(${Math.max(0.04, state.progress)})` }}
+            />
+          </div>
+          <p className="scene-player-loading-phase">{state.label}</p>
+        </div>
+      </div> : null}
     </>}
   </main>;
 }

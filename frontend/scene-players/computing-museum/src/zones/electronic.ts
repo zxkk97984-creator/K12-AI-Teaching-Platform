@@ -56,12 +56,12 @@ interface SocketDef {
 }
 
 const SOCKET_DEFS: Omit<SocketDef, 'mesh' | 'connected'>[] = [
-  { id: 'p0', label: '程序脉冲 P0', pair: 'p0-a1i', x: -0.62, y: 0.32 },
-  { id: 'a1o', label: '累加器 1 输出', pair: 'a1o-a2i', x: -0.62, y: 0 },
-  { id: 'clk', label: '时钟脉冲 CLK', pair: 'clk-pci', x: -0.62, y: -0.32 },
-  { id: 'a1i', label: '累加器 1 输入', pair: 'p0-a1i', x: 0.62, y: 0.32 },
-  { id: 'a2i', label: '累加器 2 输入', pair: 'a1o-a2i', x: 0.62, y: 0 },
-  { id: 'pci', label: '程序控制输入', pair: 'clk-pci', x: 0.62, y: -0.32 },
+  { id: 'p0', label: '程序脉冲 P0', pair: 'p0-a1i', x: -0.62, y: 0.18 },
+  { id: 'a1o', label: '累加器 1 输出', pair: 'a1o-a2i', x: -0.62, y: -0.04 },
+  { id: 'clk', label: '时钟脉冲 CLK', pair: 'clk-pci', x: -0.62, y: -0.26 },
+  { id: 'a1i', label: '累加器 1 输入', pair: 'p0-a1i', x: 0.62, y: 0.18 },
+  { id: 'a2i', label: '累加器 2 输入', pair: 'a1o-a2i', x: 0.62, y: -0.04 },
+  { id: 'pci', label: '程序控制输入', pair: 'clk-pci', x: 0.62, y: -0.26 },
 ];
 
 class ENIACExhibit extends Exhibit {
@@ -298,8 +298,8 @@ class ENIACExhibit extends Exhibit {
         box(consoleGrp, 0.08, 0.88, 0.08, MAT.steelDark, [sx, 0.44, sz]);
       }
     }
-    // 倾斜的插线板
-    const panelGroup = addGroup(consoleGrp, [0, 1.18, 0.02], [-0.62, 0, 0]);
+    // 倾斜的插线板（适当抬高避免底行插孔与线缆切入控制台桌面）
+    const panelGroup = addGroup(consoleGrp, [0, 1.32, 0.02], [-0.58, 0, 0]);
     box(panelGroup, 2.25, 1.0, 0.08, MAT.blackMetal, [0, 0, -0.03]);
     const panelFace = makeTextTexture(1024, 480, (ctx, w, h) => {
       ctx.fillStyle = '#182126';
@@ -355,8 +355,8 @@ class ENIACExhibit extends Exhibit {
       def.mesh = hit;
     }
 
-    // 控制台的 Nixie 数码管屏幕
-    const nixieGroup = addGroup(consoleGrp, [0, 1.98, 0.18], [-0.12, 0, 0]);
+    // 控制台的 Nixie 数码管屏幕（配合抬高后的插线板留出呼吸间距）
+    const nixieGroup = addGroup(consoleGrp, [0, 2.08, 0.18], [-0.12, 0, 0]);
     box(nixieGroup, 2.1, 0.5, 0.05, MAT.charcoal, [0, 0, -0.03]);
     for (let i = 0; i < 3; i++) {
       const { texture, ctx, canvas } = createCanvas(256, 320);
@@ -1722,8 +1722,8 @@ export function buildZoneElectronic(app: MuseumApp): void {
   b.addExhibit(eniac, {
     pos: [0, 31.0],
     ry: Math.PI,
-    focusPos: [0, 2.1, 25.2],
-    focusTarget: [0, 1.45, 29.0],
+    focusPos: [0, 2.18, 24.9],
+    focusTarget: [0, 1.56, 29.0],
     fov: 54,
     interactRadius: 6.8,
   });

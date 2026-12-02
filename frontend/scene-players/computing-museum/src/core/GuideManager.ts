@@ -4,7 +4,7 @@ import type { Exhibit } from './Exhibit';
 import type { ZoneId } from '../content/types';
 import { ZONES, ZONE_BY_ID, zoneLocalToWorld, type ZoneInfo } from '../world/layout';
 import { GuideVisuals } from '../world/GuideVisuals';
-import { GUIDE_VOICE, type GuideVoiceKey } from '../content/voiceLines';
+import { EXHIBIT_GUIDE, GUIDE_VOICE, type GuideVoiceKey } from '../content/voiceLines';
 
 export type GuideKind = 'intro' | 'travel' | 'main' | 'story' | 'ai-history' | 'finale';
 
@@ -585,10 +585,11 @@ export class GuideManager {
   /** 聚焦展品时给出一句具体操作提示 */
   onExhibitFocus(ex: Exhibit): void {
     if (!this.active) return;
-    const line = ex.guideAction || ex.focusHint || '看看右侧的步骤，跟着提示操作。';
-    this.app.ui.setGuideFocusLine(line);
+    const exhibitVoice = EXHIBIT_GUIDE[ex.id];
+    const line = exhibitVoice?.line || ex.guideAction || ex.focusHint || '看看右侧的步骤，跟着提示操作。';
+    this.app.ui.setGuideFocusLine(ex.guideAction || line);
     const key = `guide.focus.${ex.guideInput}` as GuideVoiceKey;
-    const spoken = GUIDE_VOICE[key] ?? GUIDE_VOICE['guide.focus.try'];
+    const spoken = exhibitVoice?.line ?? GUIDE_VOICE[key] ?? GUIDE_VOICE['guide.focus.try'];
     this.app.narrator.speak(spoken, 'guide');
     this.app.ui.showGuideCaption(line);
     this.visuals.hide();
@@ -656,7 +657,8 @@ export class GuideManager {
         if (performance.now() - this.lastIdleAt > 24000) {
           this.lastIdleAt = performance.now();
           this.app.audio.cue('wrongWay');
-          this.speak(`这里是${other.name}。我们要先去${ZONE_BY_ID[step.zoneId].name}，跟着金色箭头走。`);
+          this.app.ui.showGuideCaption(`这里是${other.name}。我们要先去${ZONE_BY_ID[step.zoneId].name}，跟着金色箭头走。`);
+          this.app.narrator.speak(GUIDE_VOICE['guide.hint'], 'guide');
         }
       }
     }
@@ -673,7 +675,8 @@ export class GuideManager {
       if (this.idleSeconds > 11 && performance.now() - this.lastIdleAt > 17000) {
         this.lastIdleAt = performance.now();
         this.idleSeconds = 0;
-        this.speak(step.hint);
+        this.app.ui.showGuideCaption(step.hint);
+        this.app.narrator.speak(GUIDE_VOICE['guide.hint'], 'guide');
         this.app.audio.cue('listen');
       }
     }

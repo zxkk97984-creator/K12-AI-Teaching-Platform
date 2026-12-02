@@ -264,14 +264,22 @@ export function makePosterTexture(spec: PosterSpec): THREE.CanvasTexture {
   ctx.fillText(spec.kicker, 72, 120);
 
   ctx.fillStyle = '#f4f6f8';
-  ctx.font = `700 96px ${FONT_CN}`;
+  ctx.font = `700 88px ${FONT_CN}`;
   const titleLines = spec.title.split('\n');
-  titleLines.forEach((line, i) => ctx.fillText(line, 72, 260 + i * 110));
+  let titleBottomY = 250;
+  titleLines.forEach((line, i) => {
+    titleBottomY = 250 + i * 106;
+    ctx.fillText(line, 72, titleBottomY, width - 144);
+  });
 
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.font = `400 44px ${FONT_CN}`;
-  const subLines = spec.subtitle.split('\n');
-  subLines.forEach((line, i) => ctx.fillText(line, 72, 500 + i * 62));
+  if (spec.subtitle) {
+    ctx.fillStyle = 'rgba(232,240,248,0.82)';
+    ctx.font = `400 44px ${FONT_CN}`;
+    let sy = titleBottomY + 88;
+    for (const para of spec.subtitle.split('\n')) {
+      sy = drawWrappedText(ctx, para, 72, sy, width - 144, 66);
+    }
+  }
 
   ctx.fillStyle = zone.accentCss;
   ctx.font = `700 210px ${FONT_DISPLAY}`;
@@ -416,7 +424,7 @@ function drawMotif(
   ctx.restore();
 }
 
-/** 展厅地面纹理：微妙的水磨石 + 主题色嵌条 */
+/** 展厅地面纹理：深邃建筑岩板水磨石 + 赛博主题色嵌线 */
 export function makeFloorTexture(baseHex: number, accentCss: string): THREE.CanvasTexture {
   const key = `floor:${baseHex}:${accentCss}`;
   const cached = textureCache.get(key);
@@ -428,37 +436,164 @@ export function makeFloorTexture(baseHex: number, accentCss: string): THREE.Canv
   ctx.fillRect(0, 0, size, size);
   const img = ctx.getImageData(0, 0, size, size);
   for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 26;
+    const n = (Math.random() - 0.5) * 18;
     img.data[i] = Math.min(255, Math.max(0, img.data[i] + n));
     img.data[i + 1] = Math.min(255, Math.max(0, img.data[i + 1] + n));
     img.data[i + 2] = Math.min(255, Math.max(0, img.data[i + 2] + n));
   }
   ctx.putImageData(img, 0, 0);
-  // 水磨石颗粒
-  for (let i = 0; i < 520; i++) {
+  // 细微矿物反光颗粒
+  for (let i = 0; i < 620; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const r = Math.random() * 3 + 0.8;
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(20,24,28,0.14)';
+    const r = Math.random() * 2.4 + 0.6;
+    ctx.fillStyle = Math.random() > 0.45 ? 'rgba(220,238,255,0.12)' : 'rgba(6,10,16,0.22)';
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
-  // 分格缝
-  ctx.strokeStyle = 'rgba(20,24,28,0.16)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, size - 2, size - 2);
-  // 主题色嵌条（对角细线）
+  // 建筑分格缝（暗槽 + 极细亮边）
+  ctx.strokeStyle = 'rgba(4,8,14,0.45)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, size - 3, size - 3);
+  ctx.strokeStyle = 'rgba(200,225,255,0.08)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(4, 4, size - 8, size - 8);
+  // 主题色微光嵌条
   ctx.strokeStyle = accentCss;
-  ctx.globalAlpha = 0.25;
-  ctx.lineWidth = 6;
+  ctx.globalAlpha = 0.24;
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(0, size * 0.82);
-  ctx.lineTo(size, size * 0.82);
+  ctx.moveTo(0, size * 0.84);
+  ctx.lineTo(size, size * 0.84);
   ctx.stroke();
   ctx.globalAlpha = 1;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  textureCache.set(key, texture);
+  return texture;
+}
+
+/** 地面粗糙度贴图：抛光砖面低粗糙度反射霓虹，拼缝与微孔呈哑光 */
+export function makeFloorRoughnessTexture(): THREE.CanvasTexture {
+  const key = 'floor-roughness';
+  const cached = textureCache.get(key);
+  if (cached) return cached as THREE.CanvasTexture;
+  const size = 512;
+  const { ctx, texture } = createCanvas(size, size);
+  texture.colorSpace = THREE.NoColorSpace;
+  ctx.fillStyle = '#989898';
+  ctx.fillRect(0, 0, size, size);
+  // 细微缎面抛光差异，保留石材柔和光泽并避免镜面过曝
+  for (let i = 0; i < 42; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const r = 40 + Math.random() * 90;
+    const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+    const v = Math.random() > 0.5 ? 'rgba(180,180,180,0.16)' : 'rgba(110,110,110,0.16)';
+    g.addColorStop(0, v);
+    g.addColorStop(1, 'rgba(152,152,152,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // 接缝哑光
+  ctx.strokeStyle = '#e0e0e0';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(2, 2, size - 4, size - 4);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  textureCache.set(key, texture);
+  return texture;
+}
+
+/** 赛博科技馆建筑墙面：纵向细拉丝/吸音沟槽 + 板块接缝 */
+export function makeWallPanelTexture(baseHex: number, accentCss = '#7cc4e8'): THREE.CanvasTexture {
+  const key = `wall-panel:${baseHex}:${accentCss}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached as THREE.CanvasTexture;
+  const size = 512;
+  const { ctx, texture } = createCanvas(size, size);
+  const base = '#' + baseHex.toString(16).padStart(6, '0');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  // 纵向微吸音肋纹
+  for (let x = 0; x < size; x += 16) {
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(x, 0, 2, size);
+    ctx.fillStyle = 'rgba(220,240,255,0.035)';
+    ctx.fillRect(x + 2, 0, 2, size);
+  }
+  // 板块横向拼接缝
+  for (const y of [128, 256, 384]) {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(0, y, size, 3);
+    ctx.fillStyle = 'rgba(210,232,255,0.05)';
+    ctx.fillRect(0, y + 3, size, 1);
+  }
+  // 极细科技色隐线
+  ctx.fillStyle = accentCss;
+  ctx.globalAlpha = 0.09;
+  ctx.fillRect(0, 255, size, 2);
+  ctx.globalAlpha = 1;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  textureCache.set(key, texture);
+  return texture;
+}
+
+/** 中央大厅深空能量穹顶天窗贴图 */
+export function makeSkylightTexture(): THREE.CanvasTexture {
+  const key = 'cyber-skylight';
+  const cached = textureCache.get(key);
+  if (cached) return cached as THREE.CanvasTexture;
+  const size = 1024;
+  const { ctx, texture } = createCanvas(size, size);
+  const c = size / 2;
+  const bg = ctx.createRadialGradient(c, c, size * 0.03, c, c, size * 0.5);
+  bg.addColorStop(0, '#eef7ff');
+  bg.addColorStop(0.18, '#7cc6f0');
+  bg.addColorStop(0.42, '#224568');
+  bg.addColorStop(0.75, '#0d192a');
+  bg.addColorStop(1, '#060a12');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+  // 精细星穹同心环与刻度
+  ctx.save();
+  ctx.translate(c, c);
+  for (const [r, w, color] of [
+    [c * 0.92, 4, 'rgba(124,196,232,0.55)'],
+    [c * 0.72, 2.5, 'rgba(226,191,116,0.48)'],
+    [c * 0.48, 2, 'rgba(124,196,232,0.42)'],
+    [c * 0.25, 3, 'rgba(255,232,184,0.65)'],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(226,191,116,0.45)' : 'rgba(124,196,232,0.22)';
+    ctx.lineWidth = i % 3 === 0 ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * c * 0.48, Math.sin(a) * c * 0.48);
+    ctx.lineTo(Math.cos(a) * c * 0.92, Math.sin(a) * c * 0.92);
+    ctx.stroke();
+  }
+  // 细微星点
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = (0.28 + Math.random() * 0.65) * c;
+    ctx.fillStyle = Math.random() > 0.35 ? 'rgba(220,242,255,0.75)' : 'rgba(255,222,155,0.8)';
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 1.2 + Math.random() * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
   texture.needsUpdate = true;
   textureCache.set(key, texture);
   return texture;
@@ -517,7 +652,7 @@ export function makeBlobShadowTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-/** 光锥渐变贴图 */
+/** 光锥渐变贴图（顶部柔化、底部自然渐隐） */
 export function makeConeGradientTexture(): THREE.CanvasTexture {
   const key = 'cone-gradient';
   const cached = textureCache.get(key);
@@ -526,9 +661,10 @@ export function makeConeGradientTexture(): THREE.CanvasTexture {
   const h = 256;
   const { ctx, texture } = createCanvas(w, h);
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(255,244,220,0.42)');
-  g.addColorStop(0.5, 'rgba(255,244,220,0.12)');
-  g.addColorStop(1, 'rgba(255,244,220,0)');
+  g.addColorStop(0, 'rgba(220,240,255,0)');
+  g.addColorStop(0.12, 'rgba(235,244,255,0.45)');
+  g.addColorStop(0.5, 'rgba(255,240,210,0.16)');
+  g.addColorStop(1, 'rgba(255,240,210,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   texture.needsUpdate = true;

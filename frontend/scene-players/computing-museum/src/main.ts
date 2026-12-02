@@ -27,6 +27,9 @@ function onInit(event: MessageEvent<unknown>): void {
     if (import.meta.env.DEV) Object.assign(window, { __museumApp: app });
 
     let disposed = false;
+    app.onLoadingProgress = (label, progress) => {
+      if (!disposed) send({ channel: SCENE_CHANNEL, type: 'progress', label, progress });
+    };
     const dispose = () => {
       if (disposed) return;
       disposed = true;

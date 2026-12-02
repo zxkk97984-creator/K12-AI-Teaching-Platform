@@ -46,6 +46,7 @@ class TimelineExhibit extends Exhibit {
   private plaques: THREE.Mesh[] = [];
   private spinGroup: THREE.Group | null = null;
   private helix: THREE.Mesh | null = null;
+  private counterHelix: THREE.Mesh | null = null;
   private orbitDots: THREE.Object3D[] = [];
 
   constructor() {
@@ -77,52 +78,78 @@ class TimelineExhibit extends Exhibit {
       metalness: 0.4,
     }), [0, 0.26, 0], 64);
     const brassRing = new THREE.Mesh(
-      new THREE.TorusGeometry(3.28, 0.035, 8, 96),
-      new THREE.MeshStandardMaterial({ color: 0x9a7a3a, metalness: 0.9, roughness: 0.28, emissive: 0x5a4216, emissiveIntensity: 0.4 }),
+      new THREE.TorusGeometry(3.28, 0.04, 10, 96),
+      new THREE.MeshStandardMaterial({ color: 0xe6be68, metalness: 0.9, roughness: 0.22, emissive: 0xd89d38, emissiveIntensity: 1.45 }),
     );
     brassRing.rotation.x = Math.PI / 2;
     brassRing.position.y = 0.36;
     this.group.add(brassRing);
+    const cyanBaseRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.54, 0.024, 8, 96),
+      new THREE.MeshStandardMaterial({ color: 0x8ce2ff, metalness: 0.5, roughness: 0.25, emissive: 0x4cc8ff, emissiveIntensity: 2.1 }),
+    );
+    cyanBaseRing.rotation.x = Math.PI / 2;
+    cyanBaseRing.position.y = 0.16;
+    this.group.add(cyanBaseRing);
     cyl(this.group, 0.85, 1.1, 0.4, MAT.charcoal, [0, 0.56, 0], 32);
 
-    // 玻璃柱与内部光核
-    const glass = cyl(this.group, 0.42, 0.42, 3.2, MAT.glassTube, [0, 2.3, 0], 32, [0, 0, 0], 'none');
+    // 玻璃柱与双螺旋能量光核
+    const glass = cyl(this.group, 0.44, 0.44, 3.25, MAT.glassTube, [0, 2.3, 0], 32, [0, 0, 0], 'none');
     glass.renderOrder = 3;
-    // 螺旋光带
+    // 主螺旋光带（暖金）与副螺旋光带（赛博青）
     const points: THREE.Vector3[] = [];
+    const points2: THREE.Vector3[] = [];
     for (let i = 0; i <= 220; i++) {
       const t = i / 220;
       const a = t * Math.PI * 2 * 4.5;
-      points.push(new THREE.Vector3(Math.cos(a) * 0.24, 0.85 + t * 3.0, Math.sin(a) * 0.24));
+      points.push(new THREE.Vector3(Math.cos(a) * 0.25, 0.85 + t * 3.0, Math.sin(a) * 0.25));
+      points2.push(new THREE.Vector3(Math.cos(a + Math.PI) * 0.25, 0.85 + t * 3.0, Math.sin(a + Math.PI) * 0.25));
     }
     const curve = new THREE.CatmullRomCurve3(points);
     this.helix = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 220, 0.025, 6, false),
-      new THREE.MeshBasicMaterial({ color: 0xffe6b8 }),
+      new THREE.TubeGeometry(curve, 220, 0.026, 6, false),
+      new THREE.MeshStandardMaterial({ color: 0xffe9bc, emissive: 0xffc664, emissiveIntensity: 2.2, roughness: 0.2 }),
     );
     this.group.add(this.helix);
-    const core = sphere(this.group, 0.3, new THREE.MeshStandardMaterial({
-      color: 0xfff0c8,
-      emissive: 0xffc46a,
-      emissiveIntensity: 2.4,
-      roughness: 0.3,
+    const curve2 = new THREE.CatmullRomCurve3(points2);
+    this.counterHelix = new THREE.Mesh(
+      new THREE.TubeGeometry(curve2, 220, 0.018, 6, false),
+      new THREE.MeshStandardMaterial({ color: 0xa4ecff, emissive: 0x4ccbff, emissiveIntensity: 2.3, roughness: 0.2 }),
+    );
+    this.group.add(this.counterHelix);
+    const core = sphere(this.group, 0.31, new THREE.MeshStandardMaterial({
+      color: 0xfff3d4,
+      emissive: 0xffc96e,
+      emissiveIntensity: 2.8,
+      roughness: 0.25,
       transparent: true,
-      opacity: 0.75,
+      opacity: 0.84,
     }), [0, 2.25, 0], 24, 18);
     core.renderOrder = 4;
-    glowSprite(this.group, '#ffe6b8', 3.2, [0, 2.3, 0], 0.42);
+    glowSprite(this.group, '#ffe6b8', 3.6, [0, 2.3, 0], 0.48);
+    glowSprite(this.group, '#6cd8ff', 2.4, [0, 2.25, 0], 0.26);
 
-    // 旋转铜环
+    // 旋转铜环与青光环
     this.spinGroup = addGroup(this.group, [0, 2.4, 0]);
     const ringMat = new THREE.MeshStandardMaterial({
-      color: 0xb28d48,
-      emissive: 0x6b4e18,
-      emissiveIntensity: 0.4,
-      metalness: 0.9,
-      roughness: 0.3,
+      color: 0xd4ac5a,
+      emissive: 0x9b6e22,
+      emissiveIntensity: 0.85,
+      metalness: 0.92,
+      roughness: 0.22,
+    });
+    const cyanRingMat = new THREE.MeshStandardMaterial({
+      color: 0x96e6ff,
+      emissive: 0x4bc8ff,
+      emissiveIntensity: 1.9,
+      metalness: 0.4,
+      roughness: 0.25,
     });
     for (let i = 0; i < 4; i++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75 + i * 0.22, 0.014, 6, 64), ringMat);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.75 + i * 0.22, i === 2 ? 0.012 : 0.015, 8, 64),
+        i === 2 ? cyanRingMat : ringMat,
+      );
       ring.rotation.x = Math.PI / 2 + i * 0.37;
       ring.rotation.z = i * 0.7;
       ring.position.y = (i - 1.5) * 0.18;
@@ -339,6 +366,7 @@ class TimelineExhibit extends Exhibit {
       this.spinGroup.rotation.z = Math.sin(elapsed * 0.22) * 0.1;
     }
     if (this.helix) this.helix.rotation.y += dt * 0.35;
+    if (this.counterHelix) this.counterHelix.rotation.y -= dt * 0.28;
     if (this.arrow) {
       const mat = (this.arrow.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
       mat.opacity = 0.32 + 0.22 * (0.5 + 0.5 * Math.sin(elapsed * 2.6));

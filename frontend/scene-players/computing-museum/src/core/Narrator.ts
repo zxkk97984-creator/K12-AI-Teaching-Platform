@@ -14,7 +14,7 @@ const PRIORITY: Record<NarratorPriority, number> = {
 };
 
 /** 更换语音包时递增，避免浏览器继续播放同名的旧音频缓存 */
-const VOICE_VERSION = 'deepseek-stella-3';
+const VOICE_VERSION = 'deepseek-stella-4';
 const voiceDirectory = new URL('./audio/voice/', document.baseURI);
 
 interface ClipInfo {
@@ -127,10 +127,22 @@ export class Narrator {
     const audio = new Audio(new URL(`${clip.file}?v=${VOICE_VERSION}`, voiceDirectory).href);
     audio.preload = 'auto';
     audio.volume = this.volume;
-    if (offset > 0) audio.currentTime = offset;
     this.audio = audio;
     this.activePriority = wanted;
     const myToken = ++this.token;
+    if (offset > 0.05) {
+      const seek = () => {
+        if (myToken !== this.token || this.audio !== audio) return;
+        try {
+          const maxTime = Number.isFinite(audio.duration) ? Math.max(0, audio.duration - 0.05) : offset;
+          audio.currentTime = Math.min(offset, maxTime);
+        } catch {
+          /* ignore */
+        }
+      };
+      if (audio.readyState >= 1) seek();
+      else audio.addEventListener('loadedmetadata', seek, { once: true });
+    }
     audio.onplaying = () => {
       if (myToken === this.token) this.onSpeakingChange?.(true);
     };

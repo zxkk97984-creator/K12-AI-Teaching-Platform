@@ -1,5 +1,5 @@
 /**
- * 收集所有需要人声合成的台词：24 件展品 × 3 学段 × 每个讲解节拍 + AI 简史 + 小智引导。
+ * 收集所有需要人声合成的台词：24 件展品 × 3 学段 × 每个讲解节拍 + AI 简史 + 小智引导 + 讲解模式。
  * 使用 esbuild 把 TypeScript 内容模块打包成临时 ESM，再在 Node 中执行。
  *
  * 输出：artifacts/voice-texts.json
@@ -17,6 +17,7 @@ const entry = `
   import { KNOWLEDGE } from './src/content/exhibits';
   import { loadKnowledgeStory, AI_HISTORY_BEATS } from './src/ui/storyData';
   import { GUIDE_VOICE_TEXTS } from './src/content/voiceLines';
+  import { CINEMA_VOICE_TEXTS } from './src/content/cinemaVoice';
 
   const texts = new Set();
   const meta = [];
@@ -37,8 +38,16 @@ const entry = `
     meta.push({ kind: 'ai-history', text: beat.text.trim() });
   }
   for (const text of GUIDE_VOICE_TEXTS) {
-    texts.add(text.trim());
-    meta.push({ kind: 'guide', text: text.trim() });
+    if (text.trim()) {
+      texts.add(text.trim());
+      meta.push({ kind: 'guide', text: text.trim() });
+    }
+  }
+  for (const text of CINEMA_VOICE_TEXTS) {
+    if (text.trim()) {
+      texts.add(text.trim());
+      meta.push({ kind: 'cinema', text: text.trim() });
+    }
   }
   console.log(JSON.stringify({ texts: [...texts], meta }));
 `;

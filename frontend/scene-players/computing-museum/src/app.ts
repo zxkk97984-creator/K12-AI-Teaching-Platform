@@ -79,6 +79,7 @@ export class MuseumApp {
 
   mode: AppMode = 'boot';
   currentZoneInfo: ZoneInfo | null = null;
+  onLoadingProgress?: (label: string, ratio: number) => void;
 
   private lastZoneId: ZoneId | null = null;
   private overlayReturnMode: AppMode = 'explore';
@@ -90,8 +91,8 @@ export class MuseumApp {
   private started = false;
   private disposed = false;
   private preparingExhibit = false;
-  private targetFogColor = new THREE.Color(0x0b1117);
-  private targetBgColor = new THREE.Color(0x0b1117);
+  private targetFogColor = new THREE.Color(0x070b12);
+  private targetBgColor = new THREE.Color(0x070b12);
   private targetFogNear = 17;
   private targetFogFar = 88;
 
@@ -125,6 +126,12 @@ export class MuseumApp {
   /* 启动                                                                   */
   /* ====================================================================== */
 
+  private reportLoading(label: string, ratio: number): void {
+    const clamped = Math.max(0, Math.min(1, ratio));
+    this.ui.setLoading(label, clamped);
+    this.onLoadingProgress?.(label, clamped);
+  }
+
   async boot(): Promise<void> {
     const marks = ((window as unknown as { __bootLog?: unknown[] }).__bootLog ??= []) as [number, string][];
     const mark = (label: string) => {
@@ -134,31 +141,38 @@ export class MuseumApp {
     };
     mark('boot:start');
     try {
-      this.ui.setLoading('正在打开展馆大门…', 0.02);
+      this.reportLoading('正在打开展馆大门…', 0.04);
       const narratorReady = this.narrator.loadManifest();
       await nextFrame();
       mark('frame:env');
-      this.environment.build((label, ratio) => this.ui.setLoading(label, ratio));
+      this.environment.build((label, ratio) => this.reportLoading(label, 0.06 + ratio * 0.44));
       mark('env:done');
       await nextFrame();
       mark('frame:zones');
 
-      this.ui.setLoading('正在布置六大历史展区…', 0.52);
+      this.reportLoading('正在布置六大历史展区…', 0.52);
       await nextFrame();
       this.buildZones();
       mark('zones:done');
 
-      this.ui.setLoading('最后的检查：互动装置与灯光…', 0.94);
+      this.reportLoading('最后的检查：互动装置与灯光…', 0.94);
       await nextFrame();
       mark('frame:markers');
       this.interaction.buildMarkers();
-      this.ui.setLoading('请进，探索者。', 1);
+      // 提前将相机停到开场机位并预热着色器，点击进入后首帧立即可见、不出现黑屏卡顿
+      this.camera.fov = 62;
+      this.camera.updateProjectionMatrix();
+      this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw, 0);
+      this.player.syncCamera();
+      this.setAtmosphereTarget(null);
+      this.engine.warmUp();
+      this.reportLoading('请进，探索者。', 1);
       await narratorReady;
       this.ui.syncAudioControls();
       await nextFrame();
       mark('frame:final');
 
-      // 封面使用静态图片，进入展区后才启动 3D 渲染。
+      // 封面使用静态图片，进入展区后才启动 3D 主循环。
       this.mode = 'intro';
       this.ui.hideLoading();
       this.ui.showIntro();
@@ -186,15 +200,15 @@ export class MuseumApp {
 
   private buildZones(): void {
     buildZoneOrigins(this);
-    this.ui.setLoading('正在布置「电子计算机的诞生」…', 0.6);
+    this.reportLoading('正在布置「电子计算机的诞生」…', 0.6);
     buildZoneElectronic(this);
-    this.ui.setLoading('正在布置「晶体管与集成电路」…', 0.68);
+    this.reportLoading('正在布置「晶体管与集成电路」…', 0.68);
     buildZoneTransistor(this);
-    this.ui.setLoading('正在布置「个人计算机时代」…', 0.76);
+    this.reportLoading('正在布置「个人计算机时代」…', 0.76);
     buildZonePersonal(this);
-    this.ui.setLoading('正在布置「互联网与移动计算」…', 0.84);
+    this.reportLoading('正在布置「互联网与移动计算」…', 0.84);
     buildZoneInternet(this);
-    this.ui.setLoading('正在布置「人工智能时代」…', 0.9);
+    this.reportLoading('正在布置「人工智能时代」…', 0.9);
     buildZoneAI(this);
     buildCentral(this);
   }
@@ -236,36 +250,55 @@ export class MuseumApp {
     // 指针锁定必须发生在用户手势的同步调用栈里
     if (entry === 'free') this.player.requestLock();
     try {
-      await this.ui.fadeOut();
-      if (this.disposed) return;
-      this.ui.hideIntro();
-      this.ui.hideFinale();
-      this.camera.fov = 62;
-      this.camera.updateProjectionMatrix();
-      this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
-      this.player.setEnabled(!cinema);
-      this.resetFocusViewOffset();
-      this.mode = 'explore';
-      this.lastZoneId = null;
-      this.currentZoneInfo = null;
-      this.ui.setZone(null);
-      if (!cinema) {
+      if (cinema) {
+        this.ui.hideFinale();
+        this.camera.fov = 62;
+        this.camera.updateProjectionMatrix();
+        this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw, 0);
+        this.player.syncCamera();
+        this.player.setEnabled(false);
+        this.resetFocusViewOffset();
+        this.mode = 'explore';
+        this.lastZoneId = null;
+        this.currentZoneInfo = null;
+        this.ui.setZone(null);
+        this.setAtmosphereTarget(null);
+        this.ui.updateProgressHUD();
+        this.engine.renderOnce();
+        this.engine.start();
+        await this.ui.crossfadeIntroOut();
+        if (this.disposed) return;
+      } else {
+        await this.ui.fadeOut(260);
+        if (this.disposed) return;
+        this.ui.hideIntro();
+        this.ui.hideFinale();
+        this.camera.fov = 62;
+        this.camera.updateProjectionMatrix();
+        this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw, 0);
+        this.player.setEnabled(true);
+        this.resetFocusViewOffset();
+        this.mode = 'explore';
+        this.lastZoneId = null;
+        this.currentZoneInfo = null;
+        this.ui.setZone(null);
         this.ui.showHud();
         this.ui.showLockHint(!this.player.locked);
         this.ui.setCrosshair(this.player.locked, false);
+        this.setAtmosphereTarget(null);
+        this.ui.updateProgressHUD();
+        if (entry === 'guide') this.guide.start();
+        this.engine.renderOnce();
+        this.engine.start();
+        await this.ui.fadeIn(260);
+        if (!this.disposed) this.ui.toast('使用 W A S D 移动，靠近展品按 E 互动', 'info', '欢迎来到计算机文明探索馆');
       }
-      this.setAtmosphereTarget(null);
-      this.ui.updateProgressHUD();
-      if (entry === 'guide') this.guide.start();
-      this.engine.start();
-      await this.ui.fadeIn();
-      if (!cinema && !this.disposed) this.ui.toast('使用 W A S D 移动，靠近展品按 E 互动', 'info', '欢迎来到计算机文明探索馆');
     } catch (err) {
       console.error('[app] 进入场馆失败', err);
       this.engine.stop();
       this.mode = 'intro';
       this.ui.showIntro();
-      await this.ui.fadeIn();
+      await this.ui.fadeIn(240);
     }
   }
 
@@ -901,9 +934,9 @@ export class MuseumApp {
         console.error('[app] 展品更新失败：', exhibit.id, err);
       }
     }
+    this.interaction.update(dt, elapsed);
     if (this.cinema.isActive) this.cinema.update(frameSeconds);
     else {
-      this.interaction.update(dt, elapsed);
       this.guide.update(dt);
     }
     this.environment.update(dt, elapsed);
@@ -940,9 +973,9 @@ export class MuseumApp {
       this.targetFogNear = 9;
       this.targetFogFar = 62;
     } else {
-      this.targetFogColor.setHex(0x0b1117);
-      this.targetBgColor.setHex(0x0b1117);
-      this.targetFogNear = 17;
+      this.targetFogColor.setHex(0x070b12);
+      this.targetBgColor.setHex(0x070b12);
+      this.targetFogNear = 18;
       this.targetFogFar = 88;
     }
   }

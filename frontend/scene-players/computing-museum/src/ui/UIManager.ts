@@ -457,11 +457,25 @@ export class UIManager {
   showIntro(): void {
     this.hideLoading();
     this.renderIntro();
+    this.els.intro.classList.remove('fading-out');
     this.els.intro.classList.remove('hidden');
   }
 
   hideIntro(): void {
+    this.els.intro.classList.remove('fading-out');
     this.els.intro.classList.add('hidden');
+  }
+
+  /** 将开场封面直接平滑淡出露出已就绪的 3D 场景，避免先黑屏再淡入 */
+  async crossfadeIntroOut(): Promise<void> {
+    if (this.els.intro.classList.contains('hidden')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.hideIntro();
+      return;
+    }
+    this.els.intro.classList.add('fading-out');
+    await delay(280);
+    this.hideIntro();
   }
 
   isIntroVisible(): boolean {
@@ -493,14 +507,14 @@ export class UIManager {
     }).join('');
   }
 
-  async fadeOut(): Promise<void> {
+  async fadeOut(durationMs = 420): Promise<void> {
     this.els.fade.classList.add('on');
-    await delay(420);
+    await delay(durationMs);
   }
 
-  async fadeIn(): Promise<void> {
+  async fadeIn(durationMs = 420): Promise<void> {
     this.els.fade.classList.remove('on');
-    await delay(420);
+    await delay(durationMs);
   }
 
   /* ====================================================================== */
@@ -1201,14 +1215,14 @@ export class UIManager {
       return;
     }
     const icons: Record<string, string> = {
-      click: '🖱 点击',
-      drag: '✋ 拖动',
-      slider: '🎚 拖动滑杆',
-      type: '⌨ 输入/点按',
-      buttons: '🔘 点按按钮',
+      click: '🖱 操作',
+      drag: '✋ 操作',
+      slider: '🎚 调节',
+      type: '⌨ 终端',
+      buttons: '🔘 操作',
       look: '👁 观察',
     };
-    this.els.opGuideIcon.textContent = icons[ex.guideInput] ?? '🖱 点击';
+    this.els.opGuideIcon.textContent = icons[ex.guideInput] ?? '🖱 操作';
     this.els.opGuideText.textContent = ex.guideAction;
     this.els.opGuide.classList.remove('hidden');
   }

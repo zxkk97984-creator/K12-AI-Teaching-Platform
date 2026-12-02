@@ -106,7 +106,7 @@ class AbacusExhibit extends Exhibit {
       labelWidth: 1.55,
     });
 
-    const abacus = addGroup(this.group, [0, 0.98, 0]);
+    const abacus = addGroup(this.group, [0, 1.15, -0.02], [0.24, 0, 0]);
     const wood = new THREE.MeshStandardMaterial({
       color: 0x5b3a21,
       roughness: 0.42,
@@ -122,82 +122,89 @@ class AbacusExhibit extends Exhibit {
       roughness: 0.32,
       metalness: 0.85,
     });
+    // 展台后部木质斜托（承托微微向观众倾斜的算盘框）
+    box(this.group, 2.48, 0.34, 0.09, woodDark, [0, 1.09, -0.64]);
+    box(this.group, 2.48, 0.06, 0.14, woodDark, [0, 0.95, 0.66]);
 
-    // 外框
-    box(abacus, 2.72, 0.09, 0.09, wood, [0, 0.01, -0.64]);
-    box(abacus, 2.72, 0.09, 0.09, wood, [0, 0.01, 0.64]);
-    box(abacus, 0.09, 0.09, 1.32, wood, [-1.32, 0.01, 0]);
-    box(abacus, 0.09, 0.09, 1.32, wood, [1.32, 0.01, 0]);
-    // 横梁
-    box(abacus, 2.6, 0.05, 0.11, woodDark, [0, 0.075, 0]);
-    box(abacus, 2.56, 0.012, 0.12, brass, [0, 0.105, 0], [0, 0, 0], 'none');
-    // 立柱脚
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        box(abacus, 0.13, 0.04, 0.13, woodDark, [sx * 1.26, -0.055, sz * 0.6]);
-      }
-    }
+    // 外框（按真实二五珠算盘比例：上梁二珠区 + 宽裕下五珠区）
+    box(abacus, 2.74, 0.095, 0.1, wood, [0, 0.02, -0.74]);
+    box(abacus, 2.74, 0.095, 0.12, wood, [0, 0.02, 0.74]);
+    box(abacus, 0.095, 0.095, 1.56, wood, [-1.32, 0.02, 0]);
+    box(abacus, 0.095, 0.095, 1.56, wood, [1.32, 0.02, 0]);
+    // 底板衬托（让杆与算珠边界更清晰）
+    box(abacus, 2.56, 0.016, 1.4, woodDark, [0, -0.02, 0], [0, 0, 0], 'none');
+    // 横梁（位于 z = -0.18，占 [-0.225, -0.135]）
+    box(abacus, 2.6, 0.065, 0.09, woodDark, [0, 0.068, -0.18]);
+    box(abacus, 2.56, 0.012, 0.095, brass, [0, 0.104, -0.18], [0, 0, 0], 'none');
 
-    // 算杆与算珠
-    const beadGeo = new THREE.SphereGeometry(0.085, 14, 10);
+    // 算杆与宽扁算珠（沿杆方向 Z 扁平，拨珠与静止珠之间留出明显空隙）
+    const beadGeo = new THREE.SphereGeometry(0.082, 16, 12);
     const upperMat = new THREE.MeshStandardMaterial({
       color: 0x3b2413,
-      roughness: 0.34,
+      roughness: 0.32,
       metalness: 0.18,
     });
     const lowerMat = new THREE.MeshStandardMaterial({
-      color: 0x8a5a2b,
-      roughness: 0.36,
+      color: 0x9b6530,
+      roughness: 0.34,
       metalness: 0.12,
     });
     for (let col = 0; col < 9; col++) {
       const x = -1.0 + col * 0.25;
-      cyl(abacus, 0.011, 0.011, 1.24, brass, [x, 0.075, 0], 8, [Math.PI / 2, 0, 0], 'none');
+      cyl(abacus, 0.011, 0.011, 1.42, brass, [x, 0.072, 0], 8, [Math.PI / 2, 0, 0], 'none');
+      // 横梁定档铜点（个、千、百万）
+      if (col === 2 || col === 5 || col === 8) {
+        cyl(abacus, 0.018, 0.018, 0.008, brass, [x, 0.112, -0.18], 12, [0, 0, 0], 'none');
+      }
       for (let idx = 0; idx < 2; idx++) {
         const bead = new THREE.Mesh(beadGeo, upperMat);
-        bead.scale.set(0.9, 0.72, 1.18);
-        bead.position.set(x, 0.1, -0.34 - idx * 0.1);
+        bead.scale.set(1.06, 0.72, 0.56);
+        const z = this.upperBeadZ(col, idx);
+        bead.position.set(x, 0.078, z);
         bead.castShadow = true;
         abacus.add(bead);
-        this.beads.push({ mesh: bead, col, kind: 'upper', index: idx, targetZ: bead.position.z });
+        this.beads.push({ mesh: bead, col, kind: 'upper', index: idx, targetZ: z });
         this.pick(bead);
       }
       for (let idx = 0; idx < 5; idx++) {
         const bead = new THREE.Mesh(beadGeo, lowerMat);
-        bead.scale.set(0.9, 0.72, 1.18);
-        bead.position.set(x, 0.1, 0.3 + idx * 0.075);
+        bead.scale.set(1.06, 0.72, 0.56);
+        const z = this.lowerBeadZ(col, idx);
+        bead.position.set(x, 0.078, z);
         bead.castShadow = true;
         abacus.add(bead);
-        this.beads.push({ mesh: bead, col, kind: 'lower', index: idx, targetZ: bead.position.z });
+        this.beads.push({ mesh: bead, col, kind: 'lower', index: idx, targetZ: z });
         this.pick(bead);
       }
     }
 
-    // 数位标签
-    const labelScreen = createScreenCanvas(1400, 160);
+    // 数位标签（贴在前框顶面，与 9 根算杆像素级对齐，百/十/个金色高亮）
+    const labelScreen = createScreenCanvas(1600, 140);
     const lctx = labelScreen.ctx;
-    lctx.clearRect(0, 0, 1400, 160);
+    lctx.clearRect(0, 0, 1600, 140);
     const units = ['亿', '千万', '百万', '十万', '万', '千', '百', '十', '个'];
     lctx.textAlign = 'center';
     lctx.textBaseline = 'middle';
     for (let i = 0; i < 9; i++) {
-      lctx.fillStyle = i % 3 === 0 ? 'rgba(226,191,116,0.9)' : 'rgba(255,255,255,0.4)';
-      lctx.font = `500 ${i % 3 === 0 ? 54 : 42}px ${FONT_CN}`;
-      lctx.fillText(units[i], 78 + i * 155, 84);
+      const highlight = i >= 6;
+      const px = 1600 * (0.1 + i * 0.1);
+      lctx.fillStyle = highlight ? '#ffe39c' : 'rgba(244,236,217,0.62)';
+      lctx.font = `${highlight ? '700 62px' : '500 44px'} ${FONT_CN}`;
+      lctx.fillText(units[i], px, 72);
     }
     labelScreen.markDirty();
     textPlane(
       abacus,
       labelScreen.texture,
-      2.35,
-      0.26,
-      [0, 0.075, 0.665],
-      [0, 0, 0],
+      2.5,
+      0.13,
+      [0, 0.072, 0.742],
+      [-Math.PI / 2, 0, 0],
       true,
     );
 
-    // 动态读数屏
-    const displayGroup = addGroup(this.group, [-1.72, 1.55, 0.42], [0.1, 0, 0]);
+    // 动态读数屏（微调位置与朝向，与新算盘机位自然同框）
+    const displayGroup = addGroup(this.group, [-1.62, 1.48, 0.08], [-0.22, 0.24, 0]);
     box(displayGroup, 1.02, 0.58, 0.06, MAT.charcoal, [0, 0, -0.03]);
     this.displayMesh = plane(
       displayGroup,
@@ -208,9 +215,7 @@ class AbacusExhibit extends Exhibit {
       [0, 0, 0],
       'none',
     );
-    cyl(displayGroup, 0.025, 0.025, 0.5, MAT.steelDark, [0, -0.52, 0], 8);
-    this.drawDisplay();
-
+    cyl(displayGroup, 0.025, 0.025, 0.54, MAT.steelDark, [0, -0.52, 0], 8);
     this.drawDisplay();
   }
 
@@ -275,9 +280,8 @@ class AbacusExhibit extends Exhibit {
     target.upper = digit >= 5;
     target.lower = digit >= 5 ? digit - 5 : digit;
     this.syncBeads();
-    this.updateUI();
-    this.drawDisplay();
     this.ctx.app.audio.click();
+    this.checkTargets();
   }
 
   private resetAbacus(): void {
@@ -300,15 +304,27 @@ class AbacusExhibit extends Exhibit {
     return value;
   }
 
+  /**
+   * 真实二五珠算盘下珠定位：
+   * - 横梁下沿 z = -0.135，下框内沿 z = +0.680，珠厚 0.092、珠距 0.096；
+   * - 拨起的 n 颗珠（idx < n）紧靠横梁向下排列；
+   * - 未拨起的珠（idx >= n）锚定在底框向上排列，与拨起珠之间留出约 3.5 倍珠厚空隙。
+   */
   private lowerBeadZ(col: number, idx: number): number {
     const n = this.columns[col].lower;
-    if (idx < n) return 0.055 + idx * 0.075;
-    return 0.3 + (idx - n) * 0.075;
+    if (idx < n) return -0.088 + idx * 0.096;
+    return 0.632 - (4 - idx) * 0.096;
   }
 
+  /**
+   * 真实二五珠算盘上珠定位：
+   * - 横梁上沿 z = -0.225，上框内沿 z = -0.690；
+   * - 仅靠梁的第 1 颗上珠（idx = 0）拨下靠梁表示 5；
+   * - 第 2 颗上珠（idx = 1）始终停靠顶框，不再随第 1 颗一起落下。
+   */
   private upperBeadZ(col: number, idx: number): number {
-    const active = this.columns[col].upper;
-    return active ? -0.08 - idx * 0.1 : -0.33 - idx * 0.1;
+    if (idx === 1) return -0.642;
+    return this.columns[col].upper ? -0.273 : -0.546;
   }
 
   async demonstrate(demo: ExhibitDemonstration): Promise<void> {
@@ -441,7 +457,7 @@ class AbacusExhibit extends Exhibit {
       const next = clamp(
         this.drag.baseLower + Math.round(delta / 24),
         0,
-        Math.min(5, 9),
+        4,
       );
       if (next !== this.columns[this.drag.col].lower) {
         this.columns[this.drag.col].lower = next;
@@ -487,7 +503,7 @@ class AbacusExhibit extends Exhibit {
         const bead = this.beads.find((b) => b.mesh === info.hit?.object);
         if (bead) {
           if (bead.index < baseLower) this.columns[col].lower = bead.index;
-          else this.columns[col].lower = bead.index + 1;
+          else this.columns[col].lower = Math.min(4, bead.index + 1);
         }
       }
       this.syncBeads();
@@ -1599,9 +1615,10 @@ export function buildZoneOrigins(app: MuseumApp): void {
   b.addExhibit(abacus, {
     pos: [-5.6, 26.6],
     ry: Math.PI,
-    focusPos: [-5.6, 2.6, 23.0],
-    focusTarget: [-5.6, 1.05, 26.4],
+    focusPos: [-5.34, 3.28, 23.82],
+    focusTarget: [-5.34, 1.12, 26.52],
     fov: 52,
+    orbit: true,
     interactRadius: 5.4,
   });
   b.addCollider(-5.6, 26.6, 1.55, 0.8);

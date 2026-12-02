@@ -603,6 +603,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/galaxy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Learning Galaxy
+         * @description Read-only, owner-scoped galaxy aggregate for the 3D knowledge galaxy.
+         */
+        get: operations["read_learning_galaxy_api_v1_learning_galaxy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/student-content": {
         parameters: {
             query?: never;
@@ -1362,6 +1382,11 @@ export interface components {
             has_draft: boolean;
             /** Best Score */
             best_score: number | null;
+            /**
+             * Best Score Scale
+             * @default 100
+             */
+            best_score_scale: number;
             /** Latest Run Id */
             latest_run_id: string | null;
             /** Latest Activity At */
@@ -1485,6 +1510,11 @@ export interface components {
             correctness_status: string;
             /** Deterministic Score */
             deterministic_score: number | null;
+            /**
+             * Score Scale
+             * @default 100
+             */
+            score_scale: number;
             /** Code Hash */
             code_hash: string;
             /** Code */
@@ -1684,6 +1714,163 @@ export interface components {
             task_id: string;
             /** Is Favorite */
             is_favorite: boolean;
+        };
+        /** GalaxyChapterDTO */
+        GalaxyChapterDTO: {
+            /** Chapter Id */
+            chapter_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Order Index */
+            order_index: number;
+            /** Revision */
+            revision: number;
+            /** Is Test Fixture */
+            is_test_fixture: boolean;
+            read: components["schemas"]["GalaxyReadStateDTO"];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "INSUFFICIENT_EVIDENCE" | "EMERGING" | "CONSISTENT";
+            /** Answered */
+            answered: number;
+            /** Correct */
+            correct: number;
+            /** Hints */
+            hints: number;
+            /** Open Mistakes */
+            open_mistakes: number;
+            /** First At */
+            first_at: string | null;
+            /** Last At */
+            last_at: string | null;
+            /** Latest Mistake Quiz Id */
+            latest_mistake_quiz_id?: string | null;
+            /** Latest Mistake Position */
+            latest_mistake_position?: number | null;
+            /** Knowledge Points */
+            knowledge_points: components["schemas"]["GalaxyKnowledgePointDTO"][];
+        };
+        /** GalaxyCourseDTO */
+        GalaxyCourseDTO: {
+            /** Course Id */
+            course_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Topic */
+            topic: string;
+            /** Textbook */
+            textbook: boolean;
+            /** Chapters */
+            chapters: components["schemas"]["GalaxyChapterDTO"][];
+        };
+        /** GalaxyDTO */
+        GalaxyDTO: {
+            /** Owner Scoped */
+            owner_scoped: boolean;
+            /** Stage */
+            stage: string | null;
+            /** Grade */
+            grade: number | null;
+            /** Generated At */
+            generated_at: string;
+            /** Courses */
+            courses: components["schemas"]["GalaxyCourseDTO"][];
+            memory: components["schemas"]["GalaxyMemoryDTO"];
+            totals: components["schemas"]["GalaxyTotalsDTO"];
+            /** Rule Version */
+            rule_version: string;
+            /** Level Rule */
+            level_rule: string;
+            /** Notice */
+            notice: string;
+        };
+        /** GalaxyInterestDTO */
+        GalaxyInterestDTO: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Credibility */
+            credibility: string;
+            /** Related Chapter Ids */
+            related_chapter_ids: string[];
+        };
+        /** GalaxyKnowledgePointDTO */
+        GalaxyKnowledgePointDTO: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Topic */
+            topic: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "INSUFFICIENT_EVIDENCE" | "EMERGING" | "CONSISTENT";
+            /** Answered */
+            answered: number;
+            /** Correct */
+            correct: number;
+            /** Hints */
+            hints: number;
+            /** Open Mistakes */
+            open_mistakes: number;
+            /** First At */
+            first_at: string | null;
+            /** Last At */
+            last_at: string | null;
+            /** Latest Mistake Quiz Id */
+            latest_mistake_quiz_id?: string | null;
+            /** Latest Mistake Position */
+            latest_mistake_position?: number | null;
+        };
+        /** GalaxyMemoryDTO */
+        GalaxyMemoryDTO: {
+            /** Use Enabled */
+            use_enabled: boolean;
+            /** Categories */
+            categories: {
+                [key: string]: number;
+            };
+            /** Interests */
+            interests: components["schemas"]["GalaxyInterestDTO"][];
+        };
+        /** GalaxyReadStateDTO */
+        GalaxyReadStateDTO: {
+            /** Events */
+            events: number;
+            /** First At */
+            first_at: string | null;
+            /** Last At */
+            last_at: string | null;
+        };
+        /** GalaxyTotalsDTO */
+        GalaxyTotalsDTO: {
+            /** Courses */
+            courses: number;
+            /** Chapters */
+            chapters: number;
+            /** Chapters Read */
+            chapters_read: number;
+            /** Knowledge Points */
+            knowledge_points: number;
+            /** Points Consistent */
+            points_consistent: number;
+            /** Points Emerging */
+            points_emerging: number;
+            /** Answers */
+            answers: number;
+            /** Open Mistakes */
+            open_mistakes: number;
+            /** Unplaced Answers */
+            unplaced_answers: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2581,6 +2768,8 @@ export interface components {
             stale_reason: string | null;
             /** Draft Markdown */
             draft_markdown?: string | null;
+            /** Progress Label */
+            progress_label?: string | null;
             card: components["schemas"]["TeachingCardDTO"] | null;
             /** Result Message Id */
             result_message_id?: string | null;
@@ -3814,6 +4003,7 @@ export interface operations {
         parameters: {
             query?: {
                 conversation_id?: string | null;
+                chapter_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -4459,6 +4649,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_learning_galaxy_api_v1_learning_galaxy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                sl_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalaxyDTO"];
                 };
             };
             /** @description Validation Error */

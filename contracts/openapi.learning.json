@@ -2464,6 +2464,23 @@
             }
           },
           {
+            "name": "chapter_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Chapter Id"
+            }
+          },
+          {
             "name": "sl_session",
             "in": "cookie",
             "required": false,
@@ -3976,6 +3993,56 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Read Quiz Review Api V1 Quiz Sessions  Session Id  Review Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/learning/galaxy": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "summary": "Read Learning Galaxy",
+        "description": "Read-only, owner-scoped galaxy aggregate for the 3D knowledge galaxy.",
+        "operationId": "read_learning_galaxy_api_v1_learning_galaxy_get",
+        "parameters": [
+          {
+            "name": "sl_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sl Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GalaxyDTO"
                 }
               }
             }
@@ -8744,6 +8811,11 @@
             ],
             "title": "Best Score"
           },
+          "best_score_scale": {
+            "type": "integer",
+            "title": "Best Score Scale",
+            "default": 100
+          },
           "latest_run_id": {
             "anyOf": [
               {
@@ -9107,6 +9179,11 @@
               }
             ],
             "title": "Deterministic Score"
+          },
+          "score_scale": {
+            "type": "integer",
+            "title": "Score Scale",
+            "default": 100
           },
           "code_hash": {
             "type": "string",
@@ -9708,6 +9785,495 @@
           "is_favorite"
         ],
         "title": "FavoriteView"
+      },
+      "GalaxyChapterDTO": {
+        "properties": {
+          "chapter_id": {
+            "type": "string",
+            "title": "Chapter Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "order_index": {
+            "type": "integer",
+            "title": "Order Index"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "is_test_fixture": {
+            "type": "boolean",
+            "title": "Is Test Fixture"
+          },
+          "read": {
+            "$ref": "#/components/schemas/GalaxyReadStateDTO"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "INSUFFICIENT_EVIDENCE",
+              "EMERGING",
+              "CONSISTENT"
+            ],
+            "title": "Level"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "correct": {
+            "type": "integer",
+            "title": "Correct"
+          },
+          "hints": {
+            "type": "integer",
+            "title": "Hints"
+          },
+          "open_mistakes": {
+            "type": "integer",
+            "title": "Open Mistakes"
+          },
+          "first_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First At"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          },
+          "latest_mistake_quiz_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Mistake Quiz Id"
+          },
+          "latest_mistake_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Mistake Position"
+          },
+          "knowledge_points": {
+            "items": {
+              "$ref": "#/components/schemas/GalaxyKnowledgePointDTO"
+            },
+            "type": "array",
+            "title": "Knowledge Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chapter_id",
+          "slug",
+          "title",
+          "order_index",
+          "revision",
+          "is_test_fixture",
+          "read",
+          "level",
+          "answered",
+          "correct",
+          "hints",
+          "open_mistakes",
+          "first_at",
+          "last_at",
+          "knowledge_points"
+        ],
+        "title": "GalaxyChapterDTO"
+      },
+      "GalaxyCourseDTO": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "title": "Course Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "textbook": {
+            "type": "boolean",
+            "title": "Textbook"
+          },
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/GalaxyChapterDTO"
+            },
+            "type": "array",
+            "title": "Chapters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "slug",
+          "title",
+          "topic",
+          "textbook",
+          "chapters"
+        ],
+        "title": "GalaxyCourseDTO"
+      },
+      "GalaxyDTO": {
+        "properties": {
+          "owner_scoped": {
+            "type": "boolean",
+            "title": "Owner Scoped"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/GalaxyCourseDTO"
+            },
+            "type": "array",
+            "title": "Courses"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/GalaxyMemoryDTO"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/GalaxyTotalsDTO"
+          },
+          "rule_version": {
+            "type": "string",
+            "title": "Rule Version"
+          },
+          "level_rule": {
+            "type": "string",
+            "title": "Level Rule"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "owner_scoped",
+          "stage",
+          "grade",
+          "generated_at",
+          "courses",
+          "memory",
+          "totals",
+          "rule_version",
+          "level_rule",
+          "notice"
+        ],
+        "title": "GalaxyDTO"
+      },
+      "GalaxyInterestDTO": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "credibility": {
+            "type": "string",
+            "title": "Credibility"
+          },
+          "related_chapter_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Related Chapter Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "credibility",
+          "related_chapter_ids"
+        ],
+        "title": "GalaxyInterestDTO"
+      },
+      "GalaxyKnowledgePointDTO": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "INSUFFICIENT_EVIDENCE",
+              "EMERGING",
+              "CONSISTENT"
+            ],
+            "title": "Level"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "correct": {
+            "type": "integer",
+            "title": "Correct"
+          },
+          "hints": {
+            "type": "integer",
+            "title": "Hints"
+          },
+          "open_mistakes": {
+            "type": "integer",
+            "title": "Open Mistakes"
+          },
+          "first_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First At"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          },
+          "latest_mistake_quiz_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Mistake Quiz Id"
+          },
+          "latest_mistake_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Mistake Position"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "topic",
+          "level",
+          "answered",
+          "correct",
+          "hints",
+          "open_mistakes",
+          "first_at",
+          "last_at"
+        ],
+        "title": "GalaxyKnowledgePointDTO"
+      },
+      "GalaxyMemoryDTO": {
+        "properties": {
+          "use_enabled": {
+            "type": "boolean",
+            "title": "Use Enabled"
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Categories"
+          },
+          "interests": {
+            "items": {
+              "$ref": "#/components/schemas/GalaxyInterestDTO"
+            },
+            "type": "array",
+            "title": "Interests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "use_enabled",
+          "categories",
+          "interests"
+        ],
+        "title": "GalaxyMemoryDTO"
+      },
+      "GalaxyReadStateDTO": {
+        "properties": {
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "first_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First At"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "first_at",
+          "last_at"
+        ],
+        "title": "GalaxyReadStateDTO"
+      },
+      "GalaxyTotalsDTO": {
+        "properties": {
+          "courses": {
+            "type": "integer",
+            "title": "Courses"
+          },
+          "chapters": {
+            "type": "integer",
+            "title": "Chapters"
+          },
+          "chapters_read": {
+            "type": "integer",
+            "title": "Chapters Read"
+          },
+          "knowledge_points": {
+            "type": "integer",
+            "title": "Knowledge Points"
+          },
+          "points_consistent": {
+            "type": "integer",
+            "title": "Points Consistent"
+          },
+          "points_emerging": {
+            "type": "integer",
+            "title": "Points Emerging"
+          },
+          "answers": {
+            "type": "integer",
+            "title": "Answers"
+          },
+          "open_mistakes": {
+            "type": "integer",
+            "title": "Open Mistakes"
+          },
+          "unplaced_answers": {
+            "type": "integer",
+            "title": "Unplaced Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "courses",
+          "chapters",
+          "chapters_read",
+          "knowledge_points",
+          "points_consistent",
+          "points_emerging",
+          "answers",
+          "open_mistakes",
+          "unplaced_answers"
+        ],
+        "title": "GalaxyTotalsDTO"
       },
       "HTTPValidationError": {
         "properties": {
@@ -12233,6 +12799,17 @@
               }
             ],
             "title": "Draft Markdown"
+          },
+          "progress_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress Label"
           },
           "card": {
             "anyOf": [

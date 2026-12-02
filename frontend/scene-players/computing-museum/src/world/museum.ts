@@ -12,10 +12,14 @@ import {
   FONT_DISPLAY,
   FONT_MONO,
   createCanvas,
+  makeConeGradientTexture,
+  makeFloorRoughnessTexture,
   makeFloorTexture,
   makeGlowSpriteTexture,
   makePortalSignTexture,
   makePosterTexture,
+  makeSkylightTexture,
+  makeWallPanelTexture,
   makeBlobShadowTexture,
 } from './textures';
 import {
@@ -151,29 +155,34 @@ export class MuseumEnvironment {
   /* --------------------------- 大厅地面 --------------------------- */
 
   private buildRotundaFloor(): void {
-    const floorTex = makeFloorTexture(0xbdb9af, '#c9a24a');
+    const floorTex = makeFloorTexture(0x1a222d, '#68d4ff');
     floorTex.wrapS = THREE.RepeatWrapping;
     floorTex.wrapT = THREE.RepeatWrapping;
     floorTex.repeat.set(12, 12);
+    const floorRough = makeFloorRoughnessTexture();
+    floorRough.wrapS = THREE.RepeatWrapping;
+    floorRough.wrapT = THREE.RepeatWrapping;
+    floorRough.repeat.set(12, 12);
     const floorMat = new THREE.MeshStandardMaterial({
       map: floorTex,
-      roughness: 0.44,
-      metalness: 0.06,
-      envMapIntensity: 0.55,
+      roughnessMap: floorRough,
+      roughness: 0.72,
+      metalness: 0.26,
+      envMapIntensity: 1.15,
     });
     const floor = new THREE.Mesh(new THREE.CircleGeometry(MUSEUM.rotundaRadius + 0.4, 96), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.root.add(floor);
 
-    // 中央徽记
+    // 中央星盘徽记
     const medallion = new THREE.Mesh(
       new THREE.CircleGeometry(5.4, 72),
       new THREE.MeshStandardMaterial({
         map: makeRotundaFloorTexture(),
-        roughness: 0.32,
-        metalness: 0.18,
-        envMapIntensity: 0.65,
+        roughness: 0.26,
+        metalness: 0.3,
+        envMapIntensity: 1.15,
       }),
     );
     medallion.rotation.x = -Math.PI / 2;
@@ -181,26 +190,40 @@ export class MuseumEnvironment {
     medallion.receiveShadow = true;
     this.root.add(medallion);
 
-    // 铜质嵌条
-    for (const [r, width] of [
-      [8.6, 0.09],
-      [13.6, 0.06],
-      [16.9, 0.09],
+    // 黄铜与赛博青发光嵌条
+    const cyanInlayMat = new THREE.MeshStandardMaterial({
+      color: 0x7adfff,
+      emissive: 0x4cc8ff,
+      emissiveIntensity: 1.55,
+      roughness: 0.3,
+      metalness: 0.4,
+    });
+    for (const [r, width, glow] of [
+      [8.6, 0.09, false],
+      [13.6, 0.055, true],
+      [16.9, 0.09, false],
     ] as const) {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(r, r + width, 96),
-        MAT.brass,
+        glow ? cyanInlayMat : MAT.brass,
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.011;
       this.root.add(ring);
     }
 
-    // 中央到六个门洞的铜线
+    // 中央到六个门洞的霓虹导引光带
     for (const zone of ZONES) {
+      const color = new THREE.Color(zone.accent);
+      const lineMat = new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 1.15,
+        roughness: 0.35,
+      });
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(0.065, 12.2),
-        MAT.brassDark,
+        lineMat,
       );
       mesh.rotation.x = -Math.PI / 2;
       mesh.rotation.z = -zone.angle;
@@ -215,7 +238,7 @@ export class MuseumEnvironment {
       const mat = new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.94,
         depthWrite: false,
         side: THREE.DoubleSide,
       });
@@ -229,20 +252,20 @@ export class MuseumEnvironment {
       g.add(mesh);
     }
 
-    // 门洞门槛灯带
+    // 门洞门槛霓虹灯带
     for (const zone of ZONES) {
       const color = new THREE.Color(zone.accent);
       const mat = new THREE.MeshStandardMaterial({
         color,
         emissive: color,
-        emissiveIntensity: 1.3,
-        roughness: 0.4,
+        emissiveIntensity: 2.2,
+        roughness: 0.3,
       });
       const g = new THREE.Group();
       const p = zoneLocalToWorld(zone, 0, 17.6);
       g.position.set(p.x, 0.018, p.z);
       g.rotation.y = zone.angle;
-      const strip = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.1), mat);
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.12), mat);
       strip.rotation.x = -Math.PI / 2;
       g.add(strip);
       this.root.add(g);
@@ -257,8 +280,12 @@ export class MuseumEnvironment {
     const wallLower = 5.9;
     const wallTop = MUSEUM.rotundaHeight;
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e1d7, roughness: 0.9 });
-    const wallMatOuter = new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 0.92 });
+    const innerWallTex = makeWallPanelTexture(0x1b2432, '#68d4ff');
+    innerWallTex.repeat.set(16, 4);
+    const outerWallTex = makeWallPanelTexture(0x151d29, '#c9a24a');
+    outerWallTex.repeat.set(16, 4);
+    const wallMat = new THREE.MeshStandardMaterial({ map: innerWallTex, roughness: 0.68, metalness: 0.24, envMapIntensity: 0.95 });
+    const wallMatOuter = new THREE.MeshStandardMaterial({ map: outerWallTex, roughness: 0.72, metalness: 0.2, envMapIntensity: 0.85 });
 
     for (const zone of ZONES) {
       const start = zone.angle + PORTAL_HALF;
@@ -286,27 +313,29 @@ export class MuseumEnvironment {
     this.root.add(upperOuter);
 
     // 踢脚线
-    const base1 = cylinderArc(R - 0.02, 0.24, 0, Math.PI * 2, MAT.charcoal, 0, THREE.BackSide);
+    const base1 = cylinderArc(R - 0.02, 0.24, 0, Math.PI * 2, MAT.blackMetal, 0, THREE.BackSide);
     this.root.add(base1);
-    // 顶部檐口与灯槽
-    const cove = cylinderArc(R - 0.05, 0.1, 0, Math.PI * 2, MAT.charcoal, 8.0, THREE.BackSide);
+    // 顶部檐口与双色霓虹灯槽
+    const cove = cylinderArc(R - 0.05, 0.1, 0, Math.PI * 2, MAT.blackMetal, 8.0, THREE.BackSide);
     this.root.add(cove);
-    const ledStripMat = new THREE.MeshBasicMaterial({ color: 0xffe7bd });
-    const ledA = cylinderArc(R - 0.06, 0.045, 0, Math.PI * 2, ledStripMat, 8.14, THREE.BackSide);
+    const ledGoldMat = new THREE.MeshStandardMaterial({ color: 0xffe7bd, emissive: 0xffc66a, emissiveIntensity: 2.1, roughness: 0.3 });
+    const ledCyanMat = new THREE.MeshStandardMaterial({ color: 0xb6ecff, emissive: 0x4ecbff, emissiveIntensity: 2.2, roughness: 0.3 });
+    const ledA = cylinderArc(R - 0.06, 0.055, 0, Math.PI * 2, ledGoldMat, 8.14, THREE.BackSide);
     this.root.add(ledA);
-    const ledB = cylinderArc(R - 0.06, 0.045, 0, Math.PI * 2, new THREE.MeshBasicMaterial({ color: 0xcfe6ff }), 12.55, THREE.BackSide);
+    const ledB = cylinderArc(R - 0.06, 0.055, 0, Math.PI * 2, ledCyanMat, 12.55, THREE.BackSide);
     this.root.add(ledB);
 
-    // 竖向墙肋
+    // 竖向建筑肋条与赛博光缝
+    const ribGlowMat = new THREE.MeshStandardMaterial({ color: 0x9ce6ff, emissive: 0x56cbff, emissiveIntensity: 1.75, roughness: 0.3 });
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
       const g = new THREE.Group();
       g.position.set(Math.sin(a) * (R - 0.1), 0, Math.cos(a) * (R - 0.1));
       g.rotation.y = a;
       this.root.add(g);
-      const rib = box(g, 0.14, 4.1, 0.18, MAT.wallWarm, [0, 11.0, 0], [0, 0, 0], 'none');
+      const rib = box(g, 0.14, 4.1, 0.18, MAT.trim, [0, 11.0, 0], [0, 0, 0], 'none');
       rib.receiveShadow = true;
-      box(g, 0.05, 3.4, 0.03, new THREE.MeshBasicMaterial({ color: 0x9fb6c4 }), [0.09, 11.0, 0], [0, 0, 0], 'none');
+      box(g, 0.045, 3.6, 0.035, ribGlowMat, [0.09, 11.0, 0], [0, 0, 0], 'none');
     }
 
     // 六个门洞：门框、门楣、侧壁、地面过渡
@@ -386,8 +415,8 @@ export class MuseumEnvironment {
     const accentMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(zone.accent),
       emissive: new THREE.Color(zone.accent),
-      emissiveIntensity: 1.6,
-      roughness: 0.4,
+      emissiveIntensity: 2.35,
+      roughness: 0.28,
     });
 
     // 门洞侧壁与门楣
@@ -540,17 +569,36 @@ export class MuseumEnvironment {
       beam.receiveShadow = true;
     }
 
-    // 天窗
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(inner, 0.16, 10, 72), MAT.steelDark);
+    // 天窗与星穹能量穹顶
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(inner, 0.16, 12, 72),
+      new THREE.MeshStandardMaterial({
+        color: 0x3b4858,
+        metalness: 0.88,
+        roughness: 0.28,
+      }),
+    );
     rim.rotation.x = Math.PI / 2;
     rim.position.y = H - 0.02;
     this.root.add(rim);
+    const oculusGlowRing = new THREE.Mesh(
+      new THREE.TorusGeometry(inner - 0.14, 0.035, 8, 96),
+      new THREE.MeshStandardMaterial({
+        color: 0xa2e8ff,
+        emissive: 0x52ccff,
+        emissiveIntensity: 2.2,
+        roughness: 0.25,
+      }),
+    );
+    oculusGlowRing.rotation.x = Math.PI / 2;
+    oculusGlowRing.position.y = H - 0.04;
+    this.root.add(oculusGlowRing);
     const glass = new THREE.Mesh(
       new THREE.CircleGeometry(inner, 56),
       new THREE.MeshBasicMaterial({
-        color: 0xdcecff,
+        color: 0x9cd8ff,
         transparent: true,
-        opacity: 0.24,
+        opacity: 0.18,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
@@ -559,38 +607,42 @@ export class MuseumEnvironment {
     glass.position.y = H + 0.12;
     glass.renderOrder = 2;
     this.root.add(glass);
-    // 天窗亮面（略高，形成"天空"）
+    // 深空星环天窗
     const sky = new THREE.Mesh(
-      new THREE.CircleGeometry(inner - 0.1, 48),
-      new THREE.MeshBasicMaterial({ color: 0xa9c2d8 }),
+      new THREE.CircleGeometry(inner - 0.08, 64),
+      new THREE.MeshBasicMaterial({ map: makeSkylightTexture() }),
     );
     sky.rotation.x = Math.PI / 2;
-    sky.position.y = H + 1.6;
+    sky.position.y = H + 1.5;
     this.root.add(sky);
 
-    // 天光光柱
+    // 柔和渐隐天光光瀑
     const shaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(inner * 0.82, inner * 1.35, H - 0.4, 48, 1, true),
+      new THREE.CylinderGeometry(inner * 0.78, inner * 1.42, H - 0.3, 48, 1, true),
       new THREE.MeshBasicMaterial({
-        color: 0xfff3d8,
+        map: makeConeGradientTexture(),
+        color: 0xcbe9ff,
         transparent: true,
-        opacity: 0.018,
+        opacity: 0.065,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
     );
-    shaft.position.y = (H - 0.4) / 2;
+    shaft.position.y = (H - 0.3) / 2;
     shaft.renderOrder = 2;
     this.root.add(shaft);
 
-    // 漂浮微尘
-    const count = 260;
+    // 双色漂浮星尘微光
+    const count = 300;
     const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
     const base = new Float32Array(count * 3);
+    const goldColor = new THREE.Color(0xffe4a8);
+    const cyanColor = new THREE.Color(0x7ae2ff);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const r = Math.sqrt(Math.random()) * (inner - 0.4);
+      const r = Math.sqrt(Math.random()) * (inner + 1.6);
       const y = Math.random() * (H - 1.5) + 0.8;
       positions[i * 3] = Math.cos(a) * r;
       positions[i * 3 + 1] = y;
@@ -598,17 +650,22 @@ export class MuseumEnvironment {
       base[i * 3] = positions[i * 3];
       base[i * 3 + 1] = positions[i * 3 + 1];
       base[i * 3 + 2] = positions[i * 3 + 2];
+      const c = i % 3 === 0 ? cyanColor : goldColor;
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const mat = new THREE.PointsMaterial({
-      color: 0xffedc9,
-      size: 0.035,
+      vertexColors: true,
+      size: 0.048,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.78,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      map: makeGlowSpriteTexture('#fff2d8'),
+      map: makeGlowSpriteTexture('#fff4dc'),
     });
     this.dust = new THREE.Points(geo, mat);
     this.dust.frustumCulled = false;
@@ -676,7 +733,8 @@ export class MuseumEnvironment {
   /* --------------------------- 大厅家具 --------------------------- */
 
   private buildRotundaFurniture(): void {
-    const benchAngles = [30, 150, 210].map((deg) => (deg * Math.PI) / 180);
+    // 210° 已放置「AI 年轮」展台，长椅避开 210° 改为 330° 防止穿模
+    const benchAngles = [30, 150, 330].map((deg) => (deg * Math.PI) / 180);
     for (const angle of benchAngles) {
       const r = 15.1;
       const x = Math.sin(angle) * r;
@@ -754,19 +812,48 @@ export class MuseumEnvironment {
 
   private buildPlanter(x: number, z: number): void {
     const g = addGroup(this.root, [x, 0, z]);
-    cyl(g, 0.42, 0.34, 0.62, MAT.charcoal, [0, 0.31, 0], 18);
-    cyl(g, 0.3, 0.3, 0.04, MAT.soil, [0, 0.6, 0], 16);
-    const green = new THREE.MeshStandardMaterial({ color: 0x3d5c3f, roughness: 0.9 });
-    const green2 = new THREE.MeshStandardMaterial({ color: 0x527a52, roughness: 0.9 });
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34 + Math.random() * 0.16, 0), i % 2 ? green : green2);
-      leaf.position.set(Math.cos(a) * 0.2, 0.95 + Math.random() * 0.35, Math.sin(a) * 0.2);
-      leaf.rotation.set(Math.random(), Math.random(), Math.random());
-      leaf.castShadow = true;
-      g.add(leaf);
+    // 科技感金属拉丝底座 + 底部青光灯圈 + 顶沿黄铜发光环
+    cyl(g, 0.44, 0.34, 0.64, MAT.blackMetal, [0, 0.32, 0], 28);
+    const baseRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.016, 8, 36),
+      new THREE.MeshStandardMaterial({ color: 0x7cdfff, emissive: 0x4cc8ff, emissiveIntensity: 1.9, roughness: 0.25 }),
+    );
+    baseRim.rotation.x = Math.PI / 2;
+    baseRim.position.y = 0.03;
+    g.add(baseRim);
+    const topRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.435, 0.02, 8, 36),
+      new THREE.MeshStandardMaterial({ color: 0xe6c06d, metalness: 0.9, roughness: 0.24, emissive: 0xb68630, emissiveIntensity: 0.6 }),
+    );
+    topRim.rotation.x = Math.PI / 2;
+    topRim.position.y = 0.64;
+    g.add(topRim);
+    cyl(g, 0.38, 0.38, 0.04, MAT.soil, [0, 0.62, 0], 24);
+
+    // 层次舒展的建筑绿植叶片（避免粗糙多面体球块）
+    const leafDark = new THREE.MeshStandardMaterial({ color: 0x204d46, roughness: 0.52, metalness: 0.08 });
+    const leafMid = new THREE.MeshStandardMaterial({ color: 0x2f6f62, roughness: 0.46, metalness: 0.08 });
+    const leafBright = new THREE.MeshStandardMaterial({ color: 0x448d79, roughness: 0.44, metalness: 0.06 });
+    const bladeGeo = new THREE.ConeGeometry(0.11, 0.86, 5);
+    bladeGeo.scale(1, 1, 0.28);
+    bladeGeo.translate(0, 0.43, 0);
+    // 内外两圈舒展叶片
+    for (let ring = 0; ring < 2; ring++) {
+      const count = ring === 0 ? 7 : 5;
+      const tilt = ring === 0 ? 0.56 : 0.26;
+      const scale = ring === 0 ? 1.0 : 0.82;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + ring * 0.45;
+        const blade = new THREE.Mesh(bladeGeo, ring === 0 ? (i % 2 === 0 ? leafDark : leafMid) : leafBright);
+        blade.position.set(Math.cos(a) * (ring === 0 ? 0.14 : 0.07), 0.63, Math.sin(a) * (ring === 0 ? 0.14 : 0.07));
+        blade.rotation.set(0, -a + Math.PI / 2, 0);
+        blade.rotateX(tilt + (i % 2) * 0.08);
+        blade.scale.setScalar(scale * (0.92 + (i % 3) * 0.07));
+        blade.castShadow = true;
+        g.add(blade);
+      }
     }
-    this.app.collision.addCircle(x, z, 0.5);
+    this.app.collision.addCircle(x, z, 0.52);
   }
 
   /* --------------------------- 展厅 --------------------------- */
@@ -783,16 +870,22 @@ export class MuseumEnvironment {
 
     const dark = DARK_HALLS.has(zone.id);
 
-    // 地面
-    const floorTex = makeFloorTexture(zone.floor, zone.accentCss);
+    // 展厅地面：统一深岩板基调微染展区主题色 + 缎面粗糙度贴图，杜绝高光过曝
+    const floorColor = new THREE.Color(0x18202b).lerp(new THREE.Color(zone.accent), 0.09).getHex();
+    const floorTex = makeFloorTexture(floorColor, zone.accentCss);
     floorTex.wrapS = THREE.RepeatWrapping;
     floorTex.wrapT = THREE.RepeatWrapping;
     floorTex.repeat.set(7, 3);
+    const floorRough = makeFloorRoughnessTexture();
+    floorRough.wrapS = THREE.RepeatWrapping;
+    floorRough.wrapT = THREE.RepeatWrapping;
+    floorRough.repeat.set(7, 3);
     const floorMat = new THREE.MeshStandardMaterial({
       map: floorTex,
-      roughness: dark ? 0.38 : 0.5,
-      metalness: dark ? 0.18 : 0.05,
-      envMapIntensity: dark ? 0.7 : 0.4,
+      roughnessMap: floorRough,
+      roughness: 1.0,
+      metalness: 0.1,
+      envMapIntensity: 0.35,
       side: THREE.DoubleSide,
     });
     const floorGeo = createSectorGeometry(rIn, rOut + 0.2, HALF, 48);
@@ -800,12 +893,12 @@ export class MuseumEnvironment {
     floor.receiveShadow = true;
     zoneGroup.add(floor);
 
-    // 地面主题嵌条
+    // 地面主题霓虹嵌条
     const accentMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(zone.accent),
       emissive: new THREE.Color(zone.accent),
-      emissiveIntensity: dark ? 0.8 : 0.25,
-      roughness: 0.4,
+      emissiveIntensity: 1.75,
+      roughness: 0.32,
     });
     for (const [ri, ro] of [
       [21.6, 21.72],
@@ -817,11 +910,14 @@ export class MuseumEnvironment {
       zoneGroup.add(ring);
     }
 
-    // 外侧弧形墙
+    // 外侧弧形墙：带纵向吸音拉丝纹理的深炭科技墙面
+    const outerWallTex = makeWallPanelTexture(dark ? 0x151d28 : 0x1d2633, zone.accentCss);
+    outerWallTex.repeat.set(10, 2.5);
     const wallMat = new THREE.MeshStandardMaterial({
-      color: dark ? 0x252d35 : 0xe2ddd2,
-      roughness: dark ? 0.78 : 0.9,
-      metalness: dark ? 0.2 : 0,
+      map: outerWallTex,
+      roughness: 0.68,
+      metalness: 0.24,
+      envMapIntensity: 0.9,
       side: THREE.BackSide,
     });
     const outerWall = new THREE.Mesh(
@@ -837,7 +933,7 @@ export class MuseumEnvironment {
       [0.16, 0.32],
       [H - 0.22, 0.3],
     ] as const) {
-      const bandMat = dark ? MAT.blackMetal : MAT.trim;
+      const bandMat = MAT.blackMetal;
       const geo = new THREE.CylinderGeometry(rOut - 0.03, rOut - 0.03, h, 48, 1, true, -HALF, HALF * 2);
       const mat = bandMat.clone();
       mat.side = THREE.BackSide;
@@ -846,20 +942,34 @@ export class MuseumEnvironment {
       zoneGroup.add(band);
     }
 
-    // 主题色灯带
-    const ledMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(zone.accent) });
+    // 主题色霓虹灯带
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(zone.accent),
+      emissive: new THREE.Color(zone.accent),
+      emissiveIntensity: 2.15,
+      roughness: 0.28,
+      side: THREE.BackSide,
+    });
     const led = new THREE.Mesh(
-      new THREE.CylinderGeometry(rOut - 0.08, rOut - 0.08, 0.045, 48, 1, true, -HALF + 0.03, HALF * 2 - 0.06),
+      new THREE.CylinderGeometry(rOut - 0.08, rOut - 0.08, 0.055, 48, 1, true, -HALF + 0.03, HALF * 2 - 0.06),
       ledMat,
     );
-    led.material.side = THREE.BackSide;
     led.position.y = 6.35;
     zoneGroup.add(led);
 
     // 侧墙（径向墙）
+    const sideWallTex = makeWallPanelTexture(dark ? 0x17202c : 0x202a37, zone.accentCss);
+    sideWallTex.repeat.set(5, 2.5);
     const sideWallMat = new THREE.MeshStandardMaterial({
-      color: dark ? 0x2a333b : 0xdcd6ca,
-      roughness: 0.88,
+      map: sideWallTex,
+      roughness: 0.7,
+      metalness: 0.2,
+    });
+    const sideStripeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(zone.accent),
+      emissive: new THREE.Color(zone.accent),
+      emissiveIntensity: 2.1,
+      roughness: 0.3,
     });
     const sideLen = rOut - rIn;
     for (const sign of [-1, 1]) {
@@ -871,10 +981,10 @@ export class MuseumEnvironment {
       const wall = box(g, 0.36, H, sideLen, sideWallMat, [0, 0, 0], [0, 0, 0], 'none');
       wall.receiveShadow = true;
       zoneGroup.add(g);
-      // 侧墙竖向灯带
+      // 侧墙竖向霓虹灯带
       const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(0.04, H - 1.4, 0.04),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(zone.accent) }),
+        new THREE.BoxGeometry(0.045, H - 1.4, 0.045),
+        sideStripeMat,
       );
       const stripeZ = midR * 0.72;
       const stripeX = Math.tan(HALF) * stripeZ - 0.22;
@@ -884,12 +994,14 @@ export class MuseumEnvironment {
 
     // 天花板
     const ceilMat = new THREE.MeshStandardMaterial({
-      color: 0x222a31,
-      roughness: 0.9,
+      color: 0x101620,
+      roughness: 0.88,
+      metalness: 0.16,
       side: THREE.DoubleSide,
     });
     const ceiling = new THREE.Mesh(createSectorGeometry(rIn, rOut + 0.1, HALF, 40), ceilMat);
     ceiling.position.y = H;
+    ceiling.castShadow = true;
     zoneGroup.add(ceiling);
 
     // 天花线性灯
@@ -928,26 +1040,14 @@ export class MuseumEnvironment {
     // 悬挂导览牌
     this.buildHallHangingSign(zoneGroup, zone);
 
-    // 氛围光锥
-    createLightCone(zoneGroup, {
-      x: 0,
-      yTop: H - 0.1,
-      z: 27.2,
-      radiusTop: 1.2,
-      radiusBottom: 5.2,
-      height: H - 0.4,
-      color: zone.light,
-      opacity: 0.055,
-    });
-
-    // 真实聚光灯
+    // 真实聚光灯（移除展厅内硬边透明光锥网格，改用超柔边聚光避免在墙面与海报上切出三角痕）
     const localCenter = zoneLocalToWorld(zone, 0, 26.2);
     const spot = new THREE.SpotLight(
       new THREE.Color(zone.light),
-      320,
-      30,
-      1.05,
-      0.92,
+      108,
+      35,
+      1.24,
+      1.0,
       1.45,
     );
     spot.position.set(localCenter.x, H - 0.45, localCenter.z);
@@ -999,9 +1099,9 @@ export class MuseumEnvironment {
       box(g, spec.w + 0.14, spec.h + 0.14, 0.08, MAT.charcoal, [0, 0, -0.05], [0, 0, 0], 'none');
       const tex = makePosterTexture({
         zone,
-        kicker: 'ARCHIVE',
-        title: zone.subtitle.slice(0, 6) + '\n' + zone.subtitle.slice(6, 12),
-        subtitle: '',
+        kicker: `SECTOR ${String(zone.index).padStart(2, '0')}`,
+        title: zone.name,
+        subtitle: zone.subtitle,
         year: String(zone.index).padStart(2, '0'),
         motif: (['abacus', 'tube', 'chip', 'computer', 'network', 'neural'] as const)[zone.index - 1],
       });
@@ -1047,33 +1147,34 @@ export class MuseumEnvironment {
   /* --------------------------- 灯光 --------------------------- */
 
   private buildLighting(): void {
-    const hemi = new THREE.HemisphereLight(0xc6d8e8, 0x3a332b, 0.4);
+    const hemi = new THREE.HemisphereLight(0x8ec8f0, 0x26201a, 0.58);
     this.app.scene.add(hemi);
 
     // 天窗方向的"阳光"，仅在大厅内投影
-    const dir = new THREE.DirectionalLight(0xfff0d2, 1.2);
+    const dir = new THREE.DirectionalLight(0xfff2dc, 1.32);
     dir.position.set(11, 28, 7);
     dir.target.position.set(0, 0, 0);
     dir.castShadow = true;
     dir.shadow.mapSize.set(2048, 2048);
     dir.shadow.camera.near = 8;
-    dir.shadow.camera.far = 52;
-    dir.shadow.camera.left = -23;
-    dir.shadow.camera.right = 23;
-    dir.shadow.camera.top = 23;
-    dir.shadow.camera.bottom = -23;
-    dir.shadow.bias = -0.0006;
+    dir.shadow.camera.far = 64;
+    dir.shadow.camera.left = -36;
+    dir.shadow.camera.right = 36;
+    dir.shadow.camera.top = 36;
+    dir.shadow.camera.bottom = -36;
+    dir.shadow.bias = -0.0005;
     dir.shadow.normalBias = 0.03;
     this.app.scene.add(dir);
     this.app.scene.add(dir.target);
 
-    // 大厅基础光
-    const center = new THREE.PointLight(0xffe0b0, 14, 24, 1.7);
-    center.position.set(0, 8.6, 0);
+    // 大厅中央暖金主光 + 穹顶赛博青氛围补光
+    const center = new THREE.PointLight(0xffdca6, 22, 26, 1.6);
+    center.position.set(0, 7.8, 0);
     this.app.scene.add(center);
 
-    // 门洞内侧补光
-    // （每个门洞已经在 buildPortal 中加了小 PointLight）
+    const domeAccent = new THREE.PointLight(0x5ccfff, 16, 28, 1.55);
+    domeAccent.position.set(0, 11.4, 0);
+    this.app.scene.add(domeAccent);
   }
 
   private buildAtmosphere(): void {
@@ -1086,12 +1187,12 @@ export class MuseumEnvironment {
           map: glowTex,
           color: new THREE.Color(zone.light),
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.08,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
       );
-      sprite.scale.set(2.4, 2.4, 1);
+      sprite.scale.set(1.5, 1.5, 1);
       sprite.position.set(p.x, 0.25, p.z);
       this.root.add(sprite);
     }
