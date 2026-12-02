@@ -1,0 +1,191 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "confusion-counts",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "混淆矩阵：TP、FP、TN、FN",
+  "description": "编写函数 confusion_counts(actual, predicted)，返回 [TP, FP, TN, FN] 四个计数。",
+  "starter_code": "def confusion_counts(actual, predicted):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "confusion_counts",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actual",
+        "predicted"
+      ],
+      "properties": {
+        "actual": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "predicted": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          }
+        }
+      }
+    },
+    "output_schema": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "actual": [
+          1,
+          0,
+          1,
+          1
+        ],
+        "predicted": [
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      "output": [
+        2,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "input": {
+        "actual": [
+          0,
+          0
+        ],
+        "predicted": [
+          1,
+          1
+        ]
+      },
+      "output": [
+        0,
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "input": {
+        "actual": [
+          1
+        ],
+        "predicted": [
+          1
+        ]
+      },
+      "output": [
+        1,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "e2d663e4a2fcc83ff57a78b40ee210048563506a960255099175d4f095f1041e"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-02-senior",
+    "revision": 1,
+    "stage": "SENIOR",
+    "knowledge_point_slugs": [
+      "confusion-matrix",
+      "classification-metrics",
+      "counting"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/confusion-counts-r1.json",
+    "source_sha256": "f88476e6e4cbd416879bcf96aa8b6940c2e4fdccb4aec1399a34d9da8a5a51e8",
+    "reference_solution_sha256": "34a2dad2b5d8c42f03465e32224a3a29a91a3b247b82494b5735968e8df91212"
+  }
+}

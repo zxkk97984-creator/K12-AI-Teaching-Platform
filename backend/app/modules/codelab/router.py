@@ -19,17 +19,22 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.integrations.knodo import GatewayStatus
-from app.integrations.knodo.operations import Operation
 from app.modules.assessment.models import QuizQuestion, QuizSession
-from app.modules.codelab.feedback import (
-    FeedbackSnapshotError,
-    TutorFeedback,
-    build_feedback_request,
-    build_run_snapshot,
-    validate_feedback,
+from app.modules.codelab.ai_grading import (
+    FEEDBACK_FACTS_VERSION,
+    build_code_grade_request,
+    evaluate_code_run_with_ai,
+    execution_score_from_grading,
+    score_scale_from_grading,
+    snapshot_for_run,
+    validation_context_for_request,
 )
-from app.modules.codelab.grading import GradingResult, GroupResult, grade_observations
+from app.modules.codelab.grading import (
+    GRADING_SCHEMA_VERSION_V1,
+    GRADING_SCHEMA_VERSION_V2,
+    TOTAL_SCORE_SCALE,
+    grade_observations,
+)
 from app.modules.codelab.models import (
     CodeDraft,
     CodeRun,
@@ -38,7 +43,7 @@ from app.modules.codelab.models import (
     CodeTaskRevision,
 )
 from app.modules.codelab.trusted import trusted_cases
-from app.modules.content.models import Chapter, ChapterRevision, Course
+from app.modules.content.models import ChapterRevision
 from app.modules.content.service import viewer_scope_from_profile, visible_chapter_detail
 from app.modules.identity.dependencies import SessionContext, csrf_dependency, require_student
 from app.modules.identity.models import LearnerProfile
@@ -47,6 +52,7 @@ from app.modules.teaching.models import LessonSession
 
 router = APIRouter()
 _FEEDBACK_FACTS_VERSION = "persisted-grade-v1"
+_TERMINAL_STUDENT_EXECUTIONS = {"SUCCEEDED", "FAILED", "TIMEOUT", "OUTPUT_LIMIT"}
 
 
 @router.get("/code-runner/status")
@@ -61,9 +67,10 @@ async def runner_status(
         return {"available": False, "reason": "未启动真实 runner；代码可保存，暂不能运行"}
 
     def health() -> bool:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
-            with urllib.request.urlopen(
-                f"{settings.codelab_runner_url.rstrip('/')}/health", timeout=2
+            with opener.open(
+                f"{settings.codelab_runner_url.rstrip('/')}/health", timeout=5
             ) as response:
                 return response.status == 200
         except (urllib.error.URLError, TimeoutError, OSError):
@@ -111,6 +118,7 @@ class CodeProgressView(BaseModel):
     status: Literal["NOT_STARTED", "IN_PROGRESS", "PASSED"]
     has_draft: bool
     best_score: float | None
+    best_score_scale: int = TOTAL_SCORE_SCALE
     latest_run_id: uuid.UUID | None
     latest_activity_at: datetime | None
 
@@ -198,6 +206,7 @@ class CodeRunView(BaseModel):
     execution_status: str
     correctness_status: str
     deterministic_score: float | None
+    score_scale: int = TOTAL_SCORE_SCALE
     code_hash: str
     code: str
     result: dict[str, Any] | None
@@ -412,6 +421,7 @@ def _task_view(
             "status": "NOT_STARTED",
             "has_draft": False,
             "best_score": None,
+            "best_score_scale": TOTAL_SCORE_SCALE,
             "latest_run_id": None,
             "latest_activity_at": None,
         },
@@ -424,25 +434,39 @@ def _feedback_eligibility(row: CodeRun, settings: Any | None = None) -> tuple[bo
         return False, "EXAMPLE_HAS_NO_GRADE"
     if row.status in {"QUEUED", "RUNNING"}:
         return False, "RUN_NOT_COMPLETE"
-    if row.execution_status in {"UNAVAILABLE", "CANCELLED", "SYSTEM_ERROR"}:
+    if row.execution_status not in _TERMINAL_STUDENT_EXECUTIONS:
         return False, "TRUSTED_RESULT_UNAVAILABLE"
-    if row.execution_status != "SUCCEEDED":
-        return False, "TRUSTED_RESULT_UNAVAILABLE"
-    if row.status != "SUCCEEDED" or row.correctness_status not in {"PASSED", "PARTIAL", "FAILED"}:
+    if row.status not in _TERMINAL_STUDENT_EXECUTIONS or row.correctness_status not in {
+        "PASSED",
+        "PARTIAL",
+        "FAILED",
+    }:
         return False, "TRUSTED_RESULT_UNAVAILABLE"
     if row.deterministic_score is None or not isinstance(row.result, dict):
         return False, "TRUSTED_RESULT_UNAVAILABLE"
     grading = row.result.get("grading")
     if (
         not isinstance(grading, dict)
-        or grading.get("schema_version") != "k12.grading-result.v1"
+        or grading.get("schema_version")
+        not in {GRADING_SCHEMA_VERSION_V1, GRADING_SCHEMA_VERSION_V2}
         or grading.get("task_id") != row.task_id
         or grading.get("task_revision") != row.task_revision
         or grading.get("status") != row.correctness_status
-        or grading.get("deterministic_score") != row.deterministic_score
         or not isinstance(grading.get("groups"), list)
     ):
         return False, "TRUSTED_RESULT_UNAVAILABLE"
+    if grading.get("schema_version") == GRADING_SCHEMA_VERSION_V1:
+        if grading.get("deterministic_score") != row.deterministic_score:
+            return False, "TRUSTED_RESULT_UNAVAILABLE"
+    else:
+        execution_score = execution_score_from_grading(grading)
+        if execution_score is None:
+            return False, "TRUSTED_RESULT_UNAVAILABLE"
+        if (
+            grading.get("total_score") != row.deterministic_score
+            and execution_score != row.deterministic_score
+        ):
+            return False, "TRUSTED_RESULT_UNAVAILABLE"
     if settings is not None and settings.gateway_mode not in {"fixture", "knodo", "local"}:
         return False, "AI_DISABLED"
     return True, None
@@ -454,10 +478,11 @@ def _run_view(
     task: CodeTaskRevision | None = None,
 ) -> dict[str, Any]:
     feedback_eligible, feedback_reason = _feedback_eligibility(row, settings)
+    facts_version = (row.feedback or {}).get("facts_version")
     stale_feedback = (
         row.purpose == "GRADE"
         and row.feedback_status == "READY"
-        and (row.feedback or {}).get("facts_version") != _FEEDBACK_FACTS_VERSION
+        and facts_version not in {_FEEDBACK_FACTS_VERSION, FEEDBACK_FACTS_VERSION}
     )
     feedback_evidence_valid, _ = _feedback_eligibility(row)
     public_feedback = (
@@ -471,6 +496,7 @@ def _run_view(
         if feedback_evidence_valid
         else None
     )
+    grading = row.result.get("grading") if isinstance(row.result, dict) else None
     return {
         "id": row.id,
         "task_id": row.task_id,
@@ -484,6 +510,7 @@ def _run_view(
         "execution_status": row.execution_status,
         "correctness_status": row.correctness_status,
         "deterministic_score": row.deterministic_score,
+        "score_scale": score_scale_from_grading(grading),
         "code_hash": row.code_sha256,
         "code": row.code,
         "result": _public_result(row, task),
@@ -549,184 +576,18 @@ def _public_result(row: CodeRun, task: CodeTaskRevision | None = None) -> dict[s
     }
 
 
-def _code_feedback_request(*, run: CodeRun, task: CodeTaskRevision) -> dict[str, Any]:
-    """Build the frozen semantic request for one persisted CodeLab run.
-
-    Code feedback has no lesson session of its own.  The task revision is the
-    source of the chapter and learner stage, while the run facts are attached
-    by ``build_feedback_request`` after the deterministic result is rebuilt.
-    Keeping this request local means student supplied task/chapter fields can
-    never widen the Knodo action or source allow-lists.
-    """
-
-    binding = task.chapter_binding if isinstance(task.chapter_binding, dict) else {}
-    stage = binding.get("stage")
-    if stage not in {"PRIMARY_LOWER", "PRIMARY_UPPER", "JUNIOR", "SENIOR"}:
-        raise ValueError("编程任务缺少有效学段绑定")
-    objectives = [
-        value
-        for value in binding.get("knowledge_point_slugs", [])
-        if isinstance(value, str) and value
-    ][:12]
-    if not objectives:
-        objectives = [f"{task.task_id}-code"]
-    chapter_slug = str(binding.get("chapter_slug") or task.task_id)[:160]
-    curriculum_revision = f"codelab:{task.task_id}:{task.revision}"[:160]
-    return {
-        "schema_version": "k12.teaching.request.v1",
-        "request_id": f"codelab-feedback-{run.id}",
-        "lesson_session_id": f"codelab-{run.id}",
-        "base_revision": 0,
-        "curriculum_revision": curriculum_revision,
-        "policy_revision": "codelab-feedback-v1",
-        "operation": Operation.CODE_FEEDBACK.value,
-        "event": "CODE_RUN_COMPLETED",
-        "current_phase": "PRACTICE",
-        "learner": {"stage": stage, "grade": None, "preferred_style": "CODE"},
-        "chapter": {
-            "id": chapter_slug,
-            "title": task.title[:250],
-            "objective_ids": objectives,
-        },
-        "knowledge_context": [
-            {
-                "source_id": f"codelab-task:{task.task_id}",
-                "revision": str(task.revision),
-                "locator": "task.description",
-                "text": task.description[:8000] or "编程任务代码反馈",
-            }
-        ],
-        "evidence": [],
-        "allowed_actions": [],
-        "allowed_resource_ids": [],
-        "allowed_animation_ids": [],
-        "allowed_code_task_ids": [task.task_id],
-        "allowed_phase_suggestions": ["PRACTICE", "REFLECT"],
-        "limits": {
-            "max_quiz_questions": 0,
-            "allowed_difficulties": ["EASY"],
-            "max_reply_chars": 1200,
-        },
-        "student_input": (
-            "请根据这次代码运行的确定性测试结果，给出适合学生理解的调试建议。"
-            "确定性判分结果是唯一可信判定，不要声称修改分数或测试结论。"
-        ),
-        "code_feedback_facts": None,
-    }
+def _code_feedback_request(
+    *, run: CodeRun, task: CodeTaskRevision, learner_stage: str | None = None
+) -> dict[str, Any]:
+    return build_code_grade_request(run=run, task=task, learner_stage=learner_stage)
 
 
 def _code_feedback_validation_context(request: dict[str, Any]) -> dict[str, Any]:
-    """Allow only source ids actually included in the trusted task snapshot."""
-    return {
-        **request,
-        "allowed_source_ids": [
-            item["source_id"]
-            for item in request.get("knowledge_context", [])
-            if isinstance(item, dict) and isinstance(item.get("source_id"), str)
-        ],
-        "allowed_evidence_ids": [],
-    }
+    return validation_context_for_request(request)
 
 
 def _snapshot_for_run(*, run: CodeRun, task: CodeTaskRevision, owner_id: str):
-    """Use the saved trusted grade; graded observations omit hidden outputs."""
-
-    result_payload = run.result if isinstance(run.result, dict) else {}
-    observations = result_payload.get("observations")
-    if not isinstance(observations, list) or not observations:
-        raise FeedbackSnapshotError("deterministic runner observations are unavailable")
-    if run.purpose != "GRADE":
-        raise FeedbackSnapshotError("AI feedback requires a graded submission")
-    saved = result_payload.get("grading")
-    if (
-        not isinstance(saved, dict)
-        or saved.get("schema_version") != "k12.grading-result.v1"
-        or saved.get("task_id") != task.task_id
-        or saved.get("task_revision") != task.revision
-        or saved.get("status") not in {"PASSED", "PARTIAL", "FAILED"}
-        or saved.get("status") != run.correctness_status
-        or saved.get("deterministic_score") != run.deterministic_score
-        or not isinstance(run.deterministic_score, (int, float))
-        or isinstance(run.deterministic_score, bool)
-        or not isinstance(saved.get("groups"), list)
-    ):
-        raise FeedbackSnapshotError("persisted grade does not match this run")
-    try:
-        groups = tuple(
-            GroupResult(
-                group_id=item["id"],
-                dimension=item["dimension"],
-                max_score=float(item["max_score"]),
-                passed=int(item["passed"]),
-                failed=int(item["failed"]),
-                errors=int(item["errors"]),
-                score=float(item["score"]) if item["score"] is not None else None,
-            )
-            for item in saved["groups"]
-        )
-    except (KeyError, TypeError, ValueError) as caught:
-        raise FeedbackSnapshotError("persisted grade groups are invalid") from caught
-    if any(
-        group.dimension not in {"F", "R"} or min(group.passed, group.failed, group.errors) < 0
-        for group in groups
-    ):
-        raise FeedbackSnapshotError("persisted grade groups are invalid")
-    grade = GradingResult(
-        task_id=task.task_id,
-        task_revision=task.revision,
-        status=saved["status"],
-        deterministic_tests_available=True,
-        deterministic_score=float(run.deterministic_score),
-        groups=groups,
-    )
-    first_case = trusted_cases(task.task_id)[0]
-    from runner.host.runner import ContainerResult, RunRequest
-
-    request = RunRequest.from_payload(
-        {
-            "case_id": first_case.case_id,
-            "task_id": task.task_id,
-            "task_revision": task.revision,
-            "entrypoint": task.entrypoint,
-            "input": first_case.input,
-            "student_code": run.code,
-            "owner_id": owner_id,
-            "lease_id": str(run.id),
-        }
-    )
-    # The persisted aggregate status is authoritative for the run as a whole.
-    execution_status = {
-        "SUCCEEDED": "COMPLETED",
-        "FAILED": "STUDENT_EXCEPTION",
-        "TIMEOUT": "TIMEOUT",
-        "OUTPUT_LIMIT": "OUTPUT_LIMIT",
-        "SYSTEM_ERROR": "RUNNER_ERROR",
-    }.get(run.execution_status, "RUNNER_ERROR")
-    stdout = "\n".join(
-        str(item.get("stdout", ""))[:1000]
-        for item in observations
-        if isinstance(item, dict) and item.get("stdout")
-    )[:3000]
-    stderr = "\n".join(
-        str(item.get("stderr", ""))[:1000]
-        for item in observations
-        if isinstance(item, dict) and item.get("stderr")
-    )[:3000]
-    result = ContainerResult(
-        case_id=first_case.case_id,
-        execution_status=execution_status,
-        student_stdout=stdout,
-        student_stderr=stderr,
-        code_sha256=run.code_sha256,
-        system_error=("runner/system failure" if execution_status == "RUNNER_ERROR" else None),
-    )
-    return build_run_snapshot(
-        owner_id=owner_id,
-        run_id=str(run.id),
-        request=request,
-        result=result,
-        grade=grade,
-    )
+    return snapshot_for_run(run=run, task=task, owner_id=owner_id)
 
 
 async def _task_stage(db: AsyncSession, owner_id: uuid.UUID) -> str:
@@ -737,8 +598,8 @@ async def _task_stage(db: AsyncSession, owner_id: uuid.UUID) -> str:
 
 
 def _matches_stage(task: CodeTaskRevision, stage: str) -> bool:
-    binding = task.chapter_binding if isinstance(task.chapter_binding, dict) else {}
-    return binding.get("stage") == stage
+    # Junior and Senior share the unified 32-task CodeLab catalog.
+    return stage in {"JUNIOR", "SENIOR"}
 
 
 async def _load_task(
@@ -758,64 +619,6 @@ async def _load_task(
     if owner_id is not None and not _matches_stage(task, await _task_stage(db, owner_id)):
         raise HTTPException(status_code=404, detail="当前学段没有这项编程任务")
     return task
-
-
-async def _course_links_for_tasks(
-    db: AsyncSession,
-    *,
-    owner_id: uuid.UUID,
-    settings: Any,
-    tasks: list[CodeTaskRevision],
-) -> dict[tuple[str, str, int], dict[str, Any] | None]:
-    bindings = {
-        (
-            str(row.chapter_binding.get("course_slug", "")),
-            str(row.chapter_binding.get("chapter_slug", "")),
-            int(row.chapter_binding.get("revision", row.revision)),
-        )
-        for row in tasks
-        if isinstance(row.chapter_binding, dict)
-    }
-    if not bindings:
-        return {}
-    profile = await db.scalar(select(LearnerProfile).where(LearnerProfile.user_id == owner_id))
-    rows = (
-        await db.execute(
-            select(Chapter, Course)
-            .join(Course, Course.id == Chapter.course_id)
-            .where(
-                tuple_(Course.stable_slug, Chapter.stable_slug).in_(
-                    {(course_slug, chapter_slug) for course_slug, chapter_slug, _ in bindings}
-                )
-            )
-        )
-    ).all()
-    by_slug = {
-        (course.stable_slug, chapter.stable_slug): (chapter, course) for chapter, course in rows
-    }
-    viewer = viewer_scope_from_profile(profile, settings)
-    result: dict[tuple[str, str, int], dict[str, Any] | None] = {}
-    for course_slug, chapter_slug, revision in bindings:
-        pair = by_slug.get((course_slug, chapter_slug))
-        if pair is None:
-            result[(course_slug, chapter_slug, revision)] = None
-            continue
-        chapter, course = pair
-        detail = await visible_chapter_detail(
-            db,
-            chapter_id=chapter.id,
-            revision=revision,
-            viewer=viewer,
-        )
-        result[(course_slug, chapter_slug, revision)] = {
-            "course_slug": course_slug,
-            "chapter_slug": chapter_slug,
-            "course_title": course.title,
-            "chapter_title": chapter.title,
-            "href": f"/chapters/{chapter.id}?revision={revision}" if detail is not None else None,
-            "available": detail is not None,
-        }
-    return result
 
 
 async def _project_tasks(
@@ -870,12 +673,6 @@ async def _project_tasks(
     for row in runs:
         if revision_by_id.get(row.task_id) == row.task_revision:
             run_by_task.setdefault(row.task_id, []).append(row)
-    course_links = await _course_links_for_tasks(
-        db,
-        owner_id=owner_id,
-        settings=request.app.state.settings,
-        tasks=tasks,
-    )
     projected: list[dict[str, Any]] = []
     for task in tasks:
         task_drafts = draft_by_task.get(task.task_id, [])
@@ -888,7 +685,7 @@ async def _project_tasks(
             run
             for run in task_runs
             if run.purpose == "GRADE"
-            and run.status == "SUCCEEDED"
+            and run.status in _TERMINAL_STUDENT_EXECUTIONS
             and run.correctness_status in {"PASSED", "PARTIAL", "FAILED"}
             and run.deterministic_score is not None
         ]
@@ -896,12 +693,25 @@ async def _project_tasks(
         has_started = bool(task_drafts or task_runs)
         activity = [row.updated_at for row in task_drafts if row.updated_at is not None]
         activity.extend(row.created_at for row in task_runs if row.created_at is not None)
-        binding = task.chapter_binding if isinstance(task.chapter_binding, dict) else {}
-        key = (
-            str(binding.get("course_slug", "")),
-            str(binding.get("chapter_slug", "")),
-            int(binding.get("revision", task.revision)),
-        )
+        scored_runs = [
+            (
+                float(run.deterministic_score),
+                score_scale_from_grading(
+                    (run.result or {}).get("grading") if isinstance(run.result, dict) else None
+                ),
+            )
+            for run in valid_grade_runs
+            if run.deterministic_score is not None
+        ]
+        hundred_scale = [score for score, scale in scored_runs if scale == TOTAL_SCORE_SCALE]
+        if hundred_scale:
+            best_score: float | None = max(hundred_scale)
+            best_score_scale = TOTAL_SCORE_SCALE
+        elif scored_runs:
+            best_score, best_score_scale = max(scored_runs, key=lambda pair: pair[0])
+        else:
+            best_score = None
+            best_score_scale = TOTAL_SCORE_SCALE
         catalog = catalogs.get((task.task_id, task.revision))
         projected.append(
             _task_view(
@@ -915,13 +725,12 @@ async def _project_tasks(
                     if has_started
                     else "NOT_STARTED",
                     "has_draft": bool(task_drafts),
-                    "best_score": max(
-                        (run.deterministic_score for run in valid_grade_runs), default=None
-                    ),
+                    "best_score": best_score,
+                    "best_score_scale": best_score_scale,
                     "latest_run_id": task_runs[0].id if task_runs else None,
                     "latest_activity_at": max(activity, default=None),
                 },
-                course_link=course_links.get(key),
+                course_link=None,
             )
         )
     return projected
@@ -1372,7 +1181,13 @@ async def create_code_run(
         from app.jobs.codelab_worker import execute_code_run
 
         if request.app.state.settings.codelab_autorun:
-            asyncio.create_task(execute_code_run(request.app.state.settings, run.id))
+            asyncio.create_task(
+                execute_code_run(
+                    request.app.state.settings,
+                    run.id,
+                    gateway=getattr(request.app.state, "gateway", None),
+                )
+            )
         return JSONResponse(
             status_code=202,
             content=jsonable_encoder(
@@ -1476,6 +1291,23 @@ async def create_code_run(
         }
         if (
             payload.purpose == "GRADE"
+            and grade is not None
+            and grade.status in {"PASSED", "PARTIAL", "FAILED"}
+            and execution in _TERMINAL_STUDENT_EXECUTIONS
+        ):
+            learner_stage = await _task_stage(db, context.user.id)
+            await evaluate_code_run_with_ai(
+                db,
+                settings=request.app.state.settings,
+                gateway=request.app.state.gateway,
+                run=run,
+                task=task,
+                owner_id=str(context.user.id),
+                learner_stage=learner_stage,
+                raw_observations=observations,
+            )
+        if (
+            payload.purpose == "GRADE"
             and payload.lesson_session_id
             and grade is not None
             and grade.status in {"PASSED", "PARTIAL", "FAILED"}
@@ -1517,9 +1349,6 @@ def _scope_source(run: CodeRun, task: CodeTaskRevision) -> dict[str, Any]:
         "LESSON": "课堂编程练习",
         "QUIZ": "专项练习",
     }[kind]
-    binding = task.chapter_binding if isinstance(task.chapter_binding, dict) else {}
-    if kind == "CHAPTER":
-        label = f"章节课程练习 · {binding.get('course_slug', '课程')}"
     return {"scope_kind": kind, "label": label, "href": None}
 
 
@@ -1586,7 +1415,9 @@ async def list_code_runs(
                 "execution_status": run.execution_status,
                 "correctness_status": run.correctness_status,
                 "deterministic_score": run.deterministic_score,
-                "score_scale": 70,
+                "score_scale": score_scale_from_grading(
+                    (run.result or {}).get("grading") if isinstance(run.result, dict) else None
+                ),
                 "feedback_status": _run_view(run, request.app.state.settings, task).get(
                     "feedback_status"
                 ),
@@ -1674,15 +1505,22 @@ async def request_code_feedback(
         raise HTTPException(
             status_code=409, detail="公开样例运行没有正式判分，不能请求 AI 判题建议"
         )
-    if run.feedback_status == "READY" and (
-        (run.feedback or {}).get("facts_version") == _FEEDBACK_FACTS_VERSION
+    grading_snapshot = (run.result or {}).get("grading") if isinstance(run.result, dict) else None
+    ai_ready = (
+        not isinstance(grading_snapshot, dict) or grading_snapshot.get("ai_status") != "FAILED"
+    )
+    if (
+        run.feedback_status == "READY"
+        and (run.feedback or {}).get("facts_version")
+        in {_FEEDBACK_FACTS_VERSION, FEEDBACK_FACTS_VERSION}
+        and ai_ready
     ):
         return {
             "run": _run_view(run, request.app.state.settings, task),
             "fixture": request.app.state.settings.gateway_mode == "fixture",
         }
 
-    if run.execution_status in {"QUEUED", "RUNNING"}:
+    if run.execution_status in {"QUEUED", "RUNNING"} or run.status in {"QUEUED", "RUNNING"}:
         raise HTTPException(status_code=409, detail="运行尚未完成")
     settings = request.app.state.settings
     feedback_eligible, reason = _feedback_eligibility(run, settings)
@@ -1692,141 +1530,21 @@ async def request_code_feedback(
             "fixture": settings.gateway_mode == "fixture",
             "reason": reason,
         }
-    if settings.gateway_mode in {"knodo", "local"}:
-        try:
-            snapshot = _snapshot_for_run(run=run, task=task, owner_id=str(context.user.id))
-            base_request = _code_feedback_request(run=run, task=task)
-            payload = build_feedback_request(
-                base_request,
-                snapshot,
-                authenticated_owner_id=str(context.user.id),
-            )
-        except (FeedbackSnapshotError, KeyError, TypeError, ValueError):
-            run.feedback_status = "UNAVAILABLE"
-            run.feedback = {
-                "status": "UNAVAILABLE",
-                "run_id": str(run.id),
-                "code_hash": run.code_sha256,
-                "summary": "这次运行缺少可供 AI 参考的确定性结果。",
-                "references": [],
-            }
-            await db.commit()
-            return {
-                "run": _run_view(run, settings, task),
-                "fixture": False,
-                "reason": "DETERMINISTIC_RESULT_UNAVAILABLE",
-            }
-
-        from app.modules.ai.service import target_arguments
-
-        target_options = await target_arguments(
-            db, Operation.CODE_FEEDBACK, payload, require_route=settings.gateway_mode == "knodo"
-        )
-        await db.commit()
-        feedback_provider = getattr(target_options.get("target"), "provider", "KNODO")
-        feedback_source = "LOCAL" if feedback_provider == "LOCAL" else "KNODO"
-        feedback_label = "本地 DSH" if feedback_source == "LOCAL" else "Knodo"
-        feedback_unavailable_code = (
-            "LOCAL_FEEDBACK_UNAVAILABLE"
-            if feedback_source == "LOCAL"
-            else "KNODO_FEEDBACK_UNAVAILABLE"
-        )
-        outcome = await request.app.state.gateway.invoke(
-            Operation.CODE_FEEDBACK,
-            payload,
-            **target_options,
-            timeout_seconds=settings.gateway_timeout_seconds,
-        )
-        if outcome.status == GatewayStatus.OK and outcome.output is not None:
-            message = str(outcome.output.get("message_markdown", "")).strip()
-            problems: list[str] = []
-            try:
-                # Keep the same output boundary as teaching turns. The Tutor
-                # response is advice only and never changes deterministic data.
-                from app.modules.teaching.validation import validate_assistant_output
-
-                problems = validate_assistant_output(
-                    operation=Operation.CODE_FEEDBACK,
-                    payload=outcome.output,
-                    context=_code_feedback_validation_context(base_request),
-                    fixture_allowance=None,
-                )
-                if problems or not message:
-                    raise FeedbackSnapshotError("unsafe Tutor feedback response")
-                feedback = TutorFeedback(
-                    status="READY",
-                    run_id=str(run.id),
-                    code_hash=run.code_sha256,
-                    summary=message,
-                    references=[],
-                )
-                validate_feedback(feedback.model_dump(mode="json"), snapshot)
-            except (FeedbackSnapshotError, ValueError, TypeError):
-                reason = problems[0] if problems else "FEEDBACK_CONTENT_INVALID"
-                run.feedback_status = "FAILED"
-                run.feedback = {
-                    "status": "FAILED",
-                    "source": feedback_source,
-                    "reason_code": reason,
-                    "run_id": str(run.id),
-                    "code_hash": run.code_sha256,
-                    "summary": f"{feedback_label} 返回的代码建议未通过安全校验。",
-                    "references": [],
-                }
-                await db.commit()
-                return {
-                    "run": _run_view(run, settings, task),
-                    "fixture": False,
-                    "reason": reason,
-                }
-            run.feedback_status = "READY"
-            run.feedback = {
-                **feedback.model_dump(mode="json"),
-                "source": feedback_source,
-                "facts_version": _FEEDBACK_FACTS_VERSION,
-            }
-            await db.commit()
-            return {"run": _run_view(run, settings, task), "fixture": False}
-
-        run.feedback_status = "FAILED"
-        run.feedback = {
-            "status": "FAILED",
-            "source": feedback_source,
-            "reason_code": (
-                outcome.error.reason_code
-                if outcome.error is not None
-                else feedback_unavailable_code
-            ),
-            "run_id": str(run.id),
-            "code_hash": run.code_sha256,
-            "summary": f"暂时无法取得{feedback_label}的代码建议，请稍后重试。",
-            "references": [],
-        }
-        await db.commit()
-        return {
-            "run": _run_view(run, settings, task),
-            "fixture": False,
-            "reason": (
-                outcome.error.reason_code
-                if outcome.error is not None
-                else feedback_unavailable_code
-            ),
-        }
-
-    if settings.gateway_mode != "fixture":
-        run.feedback_status = "UNAVAILABLE"
-        await db.commit()
-        return {"run": _run_view(run, settings, task), "fixture": False}
-
-    run.feedback_status = "READY"
-    run.feedback = {
-        "status": "READY",
-        "source": "FIXTURE",
-        "facts_version": _FEEDBACK_FACTS_VERSION,
-        "run_id": str(run.id),
-        "code_hash": run.code_sha256,
-        "summary": "这是本地合成反馈（非真实 Knodo）；确定性测试结果仍是唯一可信判定。",
-        "references": [],
-    }
+    learner_stage = await _task_stage(db, context.user.id)
+    _ok, failure_reason, is_fixture = await evaluate_code_run_with_ai(
+        db,
+        settings=settings,
+        gateway=request.app.state.gateway,
+        run=run,
+        task=task,
+        owner_id=str(context.user.id),
+        learner_stage=learner_stage,
+    )
     await db.commit()
-    return {"run": _run_view(run, settings, task), "fixture": True}
+    response_body: dict[str, Any] = {
+        "run": _run_view(run, settings, task),
+        "fixture": is_fixture,
+    }
+    if failure_reason:
+        response_body["reason"] = failure_reason
+    return response_body

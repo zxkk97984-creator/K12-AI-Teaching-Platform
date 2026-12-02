@@ -3,13 +3,19 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from pathlib import Path
 from textwrap import dedent
 
 import pytest
 from runner.host.runner import DEFAULT_IMAGE, DockerRunner, RunRequest
 
+from app.modules.codelab.contracts import load_catalog
 from app.modules.codelab.grading import grade_observations
 from app.modules.codelab.trusted import expected_output, trusted_cases
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+_CATALOG = {task.task_id: task for _, task in load_catalog()}
+_ENTRYPOINTS = {task_id: task.entrypoint for task_id, task in _CATALOG.items()}
 
 _CORRECT = {
     "temperature-converter": dedent(
@@ -123,6 +129,14 @@ _WRONG = {
     "climbing-stairs": "def climb_stairs(n):\n    return 0\n",
 }
 
+for _task_id, _task in _CATALOG.items():
+    if _task.source.source_kind != "PROJECT_ORIGINAL":
+        continue
+    _CORRECT[_task_id] = (
+        REPO_ROOT / "curriculum" / "code-tasks" / "source" / "solutions" / f"{_task_id}.py"
+    ).read_text(encoding="utf-8")
+    _WRONG[_task_id] = _task.starter_code
+
 
 def _docker_available() -> bool:
     if shutil.which("docker") is None:
@@ -159,20 +173,7 @@ def test_each_catalogue_task_runs_all_trusted_cases_and_rejects_a_wrong_answer(
             "case_id": case.case_id,
             "task_id": task_id,
             "task_revision": 1,
-            "entrypoint": {
-                "temperature-converter": "celsius_to_fahrenheit",
-                "list-summary": "summarize",
-                "binary-search": "binary_search",
-                "odd-even": "is_even",
-                "even-sum": "sum_even",
-                "palindrome-check": "is_palindrome",
-                "word-frequency": "word_frequency",
-                "prediction-accuracy": "accuracy",
-                "sort-unique": "sort_unique",
-                "balanced-brackets": "balanced_brackets",
-                "range-sum": "range_sums",
-                "climbing-stairs": "climb_stairs",
-            }[task_id],
+            "entrypoint": _ENTRYPOINTS[task_id],
             "input": case.input,
             "owner_id": "catalog-runner-test",
         }
@@ -190,7 +191,7 @@ def test_each_catalogue_task_runs_all_trusted_cases_and_rejects_a_wrong_answer(
                 assert result.get("actual_output") == expected_output(task_id, case.input)
 
     assert grade_observations(task_id, 1, correct).status == "PASSED"
-    assert grade_observations(task_id, 1, correct).deterministic_score == 70
+    assert grade_observations(task_id, 1, correct).deterministic_score == 60
     wrong_grade = grade_observations(task_id, 1, wrong)
     assert wrong_grade.status != "PASSED"
-    assert wrong_grade.deterministic_score != 70
+    assert wrong_grade.deterministic_score != 60

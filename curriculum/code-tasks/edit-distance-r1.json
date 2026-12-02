@@ -1,0 +1,138 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "edit-distance",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "编辑距离：两次输入差了多少",
+  "description": "编写函数 edit_distance(left, right)，返回把 left 变成 right 所需的最少单字符插入、删除或替换次数。",
+  "starter_code": "def edit_distance(left, right):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "edit_distance",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "left",
+        "right"
+      ],
+      "properties": {
+        "left": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z]*$"
+        },
+        "right": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z]*$"
+        }
+      }
+    },
+    "output_schema": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "left": "kitten",
+        "right": "sitting"
+      },
+      "output": 3
+    },
+    {
+      "input": {
+        "left": "",
+        "right": "abc"
+      },
+      "output": 3
+    },
+    {
+      "input": {
+        "left": "same",
+        "right": "same"
+      },
+      "output": 0
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "59e4d56b4543d13f3e172dc306b7303322756f5faab271bf8a1cbe146d66d502"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-03-senior",
+    "revision": 1,
+    "stage": "SENIOR",
+    "knowledge_point_slugs": [
+      "dynamic-programming",
+      "edit-distance",
+      "strings"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/edit-distance-r1.json",
+    "source_sha256": "06f309720f3b22fdcac1e366ed8a9f978595d8dc533290e1b94317d9b69578e0",
+    "reference_solution_sha256": "3c3a67efb560f692096bd1064a6ff45a7d02324b67b2b5dd2d5bc668d1b7c5da"
+  }
+}

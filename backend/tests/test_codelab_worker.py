@@ -148,3 +148,62 @@ async def test_cancelled_run_stops_after_the_in_flight_case(
         assert saved.status == "CANCELLED"
         assert saved.correctness_status == "NOT_VERIFIED"
         assert saved.deterministic_score is None
+
+
+async def test_grade_worker_combines_sandbox_60_and_ai_process_40_to_100(
+    content_session, test_settings, monkeypatch
+) -> None:
+    await import_catalog(content_session)
+    user = await create_synthetic_user(
+        test_settings,
+        username="codelab.worker.grade",
+        password="synthetic-worker-pass",
+        stage="JUNIOR",
+        grade=8,
+    )
+    factory = async_sessionmaker(
+        get_engine(test_settings.active_database_url, "test"), expire_on_commit=False
+    )
+    async with factory() as db:
+        run = CodeRun(
+            owner_user_id=user.id,
+            task_id="odd-even",
+            task_revision=1,
+            scope_key="standalone",
+            purpose="GRADE",
+            idempotency_key="worker-grade-hybrid",
+            code="def is_even(number):\n    return number % 2 == 0\n",
+            code_sha256="1" * 64,
+            status="QUEUED",
+            execution_status="QUEUED",
+        )
+        db.add(run)
+        await db.commit()
+        run_id = run.id
+
+    def fake_request(_settings, payload: dict) -> dict:
+        return {
+            "case_id": payload["case_id"],
+            "execution_status": "COMPLETED",
+            "actual_output": expected_output(payload["task_id"], payload["input"]),
+            "student_stdout": "",
+            "student_stderr": "",
+        }
+
+    monkeypatch.setattr(codelab_worker, "_request", fake_request)
+    assert await codelab_worker.execute_code_run(test_settings, run_id) == "SUCCEEDED"
+
+    async with factory() as db:
+        saved = await db.scalar(select(CodeRun).where(CodeRun.id == run_id))
+        assert saved is not None
+        assert saved.status == "SUCCEEDED"
+        assert saved.correctness_status == "PASSED"
+        assert saved.feedback_status == "READY"
+        assert saved.feedback is not None and saved.feedback.get("summary")
+        grading = saved.result["grading"]
+        assert grading["score_scale"] == 100
+        assert grading["execution_score"] == 60.0
+        assert grading["ai_score"] == 32.0
+        assert grading["total_score"] == 92.0
+        assert saved.deterministic_score == 92.0
+        assert [dim["id"] for dim in grading["dimensions"]] == ["CORRECTNESS", "LOGIC", "QUALITY"]

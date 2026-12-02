@@ -167,9 +167,7 @@ class TaskDefinition(StrictModel):
     test_manifest: TestManifest
     rubric: Rubric
     chapter_binding: ChapterBinding
-    source: Annotated[
-        Source | SyntheticSource | ProjectSource, Field(discriminator="source_kind")
-    ]
+    source: Annotated[Source | SyntheticSource | ProjectSource, Field(discriminator="source_kind")]
 
     @model_validator(mode="after")
     def validate_boundaries(self) -> TaskDefinition:

@@ -1,0 +1,158 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "dot-product",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "点积：两个向量的相似度基础",
+  "description": "编写函数 dot_product(left, right)，返回两个等长整数向量的点积；空向量返回 0。",
+  "starter_code": "def dot_product(left, right):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "dot_product",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "left",
+        "right"
+      ],
+      "properties": {
+        "left": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "integer",
+            "minimum": -1000,
+            "maximum": 1000
+          }
+        },
+        "right": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "integer",
+            "minimum": -1000,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    "output_schema": {
+      "type": "integer"
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "left": [
+          1,
+          2,
+          3
+        ],
+        "right": [
+          4,
+          5,
+          6
+        ]
+      },
+      "output": 32
+    },
+    {
+      "input": {
+        "left": [],
+        "right": []
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "left": [
+          1,
+          -2
+        ],
+        "right": [
+          3,
+          4
+        ]
+      },
+      "output": -5
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "c634cdc658a686e7a838a9f660042afd13861bee019879941dad904e8514965b"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-01-senior",
+    "revision": 1,
+    "stage": "SENIOR",
+    "knowledge_point_slugs": [
+      "vectors",
+      "dot-product",
+      "similarity"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/dot-product-r1.json",
+    "source_sha256": "707241c3e698f270cba4c4860f28cae47e09e85d6a5d7bb21eef30497892165f",
+    "reference_solution_sha256": "f9b23fae94e4ac92f02465ed8696863249f8075197befab7acf990cc94214807"
+  }
+}

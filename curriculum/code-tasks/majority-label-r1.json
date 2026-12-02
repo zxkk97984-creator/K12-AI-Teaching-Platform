@@ -1,0 +1,142 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "majority-label",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "多数标签：哪一个出现得最多",
+  "description": "编写函数 majority_label(labels)，返回出现次数最多的标签；并列时返回字典序最小的标签。",
+  "starter_code": "def majority_label(labels):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "majority_label",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "labels"
+      ],
+      "properties": {
+        "labels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "pattern": "^[a-z]+$"
+          }
+        }
+      }
+    },
+    "output_schema": {
+      "type": "string"
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "labels": [
+          "a",
+          "b",
+          "a"
+        ]
+      },
+      "output": "a"
+    },
+    {
+      "input": {
+        "labels": [
+          "b",
+          "a"
+        ]
+      },
+      "output": "a"
+    },
+    {
+      "input": {
+        "labels": [
+          "x"
+        ]
+      },
+      "output": "x"
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "9021976592e68674a89206c4524cb60d29aef2bab1224e9aa013e34d2176614b"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-04-junior",
+    "revision": 1,
+    "stage": "JUNIOR",
+    "knowledge_point_slugs": [
+      "python-dicts",
+      "counting",
+      "tie-breaking"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/majority-label-r1.json",
+    "source_sha256": "b7890fd83a2c38eb07010e62e2ea909c4bbf40cd0825c6723d31d604a1a2801a",
+    "reference_solution_sha256": "9b29da7866520c5f0b0422e6eaedd852b241c2c7d0d03ee3ddb78ec601e0b7d9"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "count-vowels",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "元音计数：数一数出现了几个元音",
+  "description": "编写函数 count_vowels(text)，统计一段小写英文文本中 a、e、i、o、u 的出现次数。空格不计入。",
+  "starter_code": "def count_vowels(text):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "count_vowels",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[a-z ]*$"
+        }
+      }
+    },
+    "output_schema": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "text": "hello"
+      },
+      "output": 2
+    },
+    {
+      "input": {
+        "text": "ai"
+      },
+      "output": 2
+    },
+    {
+      "input": {
+        "text": "rhythm"
+      },
+      "output": 0
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "fecfa1579230370fe5c5f29e28e44543d61bd6a6f0c0ea0e134bce0fe2f4317e"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-01-junior",
+    "revision": 1,
+    "stage": "JUNIOR",
+    "knowledge_point_slugs": [
+      "python-strings",
+      "loops",
+      "counting"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/count-vowels-r1.json",
+    "source_sha256": "6fbc52258329f7db657e3cd0bffcd28efc6c08426e52b9d9ee2bc78e5935529d",
+    "reference_solution_sha256": "20406afe9565b7e312f0ce2546342ecd78d2bc73af9d6f92a062894fb7de7130"
+  }
+}

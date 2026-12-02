@@ -328,7 +328,7 @@ def test_persisted_runner_observations_rebuild_a_trusted_feedback_snapshot() -> 
     )
     snapshot = _snapshot_for_run(run=run, task=task, owner_id="student-a")
     assert snapshot.correctness_status == "PASSED"
-    assert snapshot.deterministic_score == 70
+    assert snapshot.deterministic_score == 60
     assert snapshot.passed_cases == 8
     assert snapshot.total_cases == 8
     feedback_request = _teaching_request()

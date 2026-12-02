@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import os
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -23,6 +25,32 @@ from runner.host.runner import (
 class RunnerHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
+    health_ttl_seconds = 15.0
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        RequestHandlerClass: type[BaseHTTPRequestHandler],
+    ) -> None:
+        super().__init__(server_address, RequestHandlerClass)
+        self._health_lock = threading.Lock()
+        self._health_ok_until = 0.0
+
+    def check_health(self) -> tuple[bool, str]:
+        now = time.monotonic()
+        if now < self._health_ok_until:
+            return True, ""
+        with self._health_lock:
+            now = time.monotonic()
+            if now < self._health_ok_until:
+                return True, ""
+            try:
+                self.runner.ensure_available()  # type: ignore[attr-defined]
+            except RunnerUnavailable as exc:
+                self._health_ok_until = 0.0
+                return False, str(exc)
+            self._health_ok_until = time.monotonic() + self.health_ttl_seconds
+            return True, ""
 
 
 class RunnerHandler(BaseHTTPRequestHandler):
@@ -30,25 +58,28 @@ class RunnerHandler(BaseHTTPRequestHandler):
 
     def _json(self, status: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            runner = self.server.runner  # type: ignore[attr-defined]
-            try:
-                runner.ensure_available()
-            except RunnerUnavailable as exc:
+            server: RunnerHTTPServer = self.server  # type: ignore[assignment]
+            runner = server.runner  # type: ignore[attr-defined]
+            ok, error = server.check_health()
+            if not ok:
                 self._json(
                     503,
                     {
                         "status": "unavailable",
                         "ready": False,
                         "image": runner.image,
-                        "error": str(exc),
+                        "error": error,
                     },
                 )
                 return

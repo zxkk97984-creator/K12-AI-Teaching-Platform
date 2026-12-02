@@ -1,0 +1,142 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "next-token",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "下一词预测：最常出现的词",
+  "description": "编写函数 next_token(tokens)，返回出现次数最多的词；并列时返回字典序最小的词。",
+  "starter_code": "def next_token(tokens):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "next_token",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tokens"
+      ],
+      "properties": {
+        "tokens": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "pattern": "^[a-z]+$"
+          }
+        }
+      }
+    },
+    "output_schema": {
+      "type": "string"
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "tokens": [
+          "a",
+          "b",
+          "a"
+        ]
+      },
+      "output": "a"
+    },
+    {
+      "input": {
+        "tokens": [
+          "b",
+          "a"
+        ]
+      },
+      "output": "a"
+    },
+    {
+      "input": {
+        "tokens": [
+          "x"
+        ]
+      },
+      "output": "x"
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "86f0a2852fef35d9d8a968381431fc4abcc9fe366bea148adb1f38c4ff5ca29c"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-02-senior",
+    "revision": 1,
+    "stage": "SENIOR",
+    "knowledge_point_slugs": [
+      "token-frequency",
+      "counting",
+      "tie-breaking"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/next-token-r1.json",
+    "source_sha256": "9b0a3940da1501084f4ac205efa94888f9b34738bf77d79d9ac9f0287236d4bd",
+    "reference_solution_sha256": "c0433dde6e1734ab302e05b8a35b3736df75420d16e30801c61776efaf9bdbbc"
+  }
+}

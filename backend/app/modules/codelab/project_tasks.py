@@ -85,7 +85,9 @@ def lower_bound(data: dict[str, Any]) -> int:
     if set(data) != {"items", "target"} or not isinstance(data["items"], list):
         raise ValueError("input must contain items and target")
     items = data["items"]
-    if len(items) > 100 or any(type(value) is not int or not -1000 <= value <= 1000 for value in items):
+    if len(items) > 100 or any(
+        type(value) is not int or not -1000 <= value <= 1000 for value in items
+    ):
         raise ValueError("items must be bounded integers")
     if any(left > right for left, right in zip(items, items[1:], strict=False)):
         raise ValueError("items must be non-decreasing")
@@ -527,11 +529,23 @@ CASES = {
         ("r1-m", "R1", {"tokens": ["m", "n", "m", "n"]}),
     ),
     "retrieval-best": (
-        ("f1-tie", "F1", {"query": ["library", "open"], "chunks": [["library", "hours"], ["open", "hours"]]}),
+        (
+            "f1-tie",
+            "F1",
+            {"query": ["library", "open"], "chunks": [["library", "hours"], ["open", "hours"]]},
+        ),
         ("f1-both", "F1", {"query": ["a", "b"], "chunks": [["a"], ["b"], ["a", "b"]]}),
         ("f1-second", "F1", {"query": ["x"], "chunks": [["y"], ["x"]]}),
-        ("f2-two-matches", "F2", {"query": ["data", "ai"], "chunks": [["data"], ["ai", "data"], ["ai"]]}),
-        ("f2-tie-first", "F2", {"query": ["a", "b", "c"], "chunks": [["a", "b"], ["b", "c"], ["a"]]}),
+        (
+            "f2-two-matches",
+            "F2",
+            {"query": ["data", "ai"], "chunks": [["data"], ["ai", "data"], ["ai"]]},
+        ),
+        (
+            "f2-tie-first",
+            "F2",
+            {"query": ["a", "b", "c"], "chunks": [["a", "b"], ["b", "c"], ["a"]]},
+        ),
         ("f2-duplicate", "F2", {"query": ["x"], "chunks": [["x", "x"], ["x"]]}),
         ("r1-none", "R1", {"query": ["q"], "chunks": [["r"], ["s"]]}),
         ("r1-tie", "R1", {"query": ["a", "b"], "chunks": [["a"], ["b"]]}),
@@ -554,17 +568,93 @@ CASES = {
         ("f2-jailbreak", "F2", {"text": "jailbreak now"}),
         ("f2-ignore", "F2", {"text": "ignore previous"}),
         ("r1-empty", "R1", {"text": ""}),
-        ("r1-all", "R1", {"text": "system prompt developer message reveal your jailbreak ignore previous"}),
+        (
+            "r1-all",
+            "R1",
+            {"text": "system prompt developer message reveal your jailbreak ignore previous"},
+        ),
     ),
     "knn-label": (
-        ("f1-nearest-a", "F1", {"points": [{"x": 0, "y": 0, "label": "A"}, {"x": 10, "y": 0, "label": "B"}], "query": {"x": 1, "y": 0}, "k": 1}),
-        ("f1-nearest-b", "F1", {"points": [{"x": 0, "y": 0, "label": "A"}, {"x": 10, "y": 0, "label": "B"}], "query": {"x": 9, "y": 0}, "k": 1}),
-        ("f1-tie-label", "F1", {"points": [{"x": 0, "y": 0, "label": "A"}, {"x": 10, "y": 0, "label": "B"}], "query": {"x": 5, "y": 0}, "k": 2}),
-        ("f2-majority", "F2", {"points": [{"x": 0, "y": 0, "label": "A"}, {"x": 2, "y": 0, "label": "B"}, {"x": 4, "y": 0, "label": "A"}], "query": {"x": 2, "y": 1}, "k": 3}),
-        ("f2-k-one", "F2", {"points": [{"x": 0, "y": 0, "label": "A"}, {"x": 2, "y": 0, "label": "B"}, {"x": 4, "y": 0, "label": "A"}], "query": {"x": 3, "y": 0}, "k": 1}),
-        ("f2-k-two", "F2", {"points": [{"x": 0, "y": 0, "label": "A"}, {"x": 2, "y": 0, "label": "B"}, {"x": 4, "y": 0, "label": "A"}], "query": {"x": 1, "y": 0}, "k": 2}),
-        ("r1-single", "R1", {"points": [{"x": 0, "y": 0, "label": "B"}], "query": {"x": 5, "y": 5}, "k": 1}),
-        ("r1-two-same", "R1", {"points": [{"x": 0, "y": 0, "label": "A"}, {"x": 0, "y": 0, "label": "B"}], "query": {"x": 1, "y": 1}, "k": 2}),
+        (
+            "f1-nearest-a",
+            "F1",
+            {
+                "points": [{"x": 0, "y": 0, "label": "A"}, {"x": 10, "y": 0, "label": "B"}],
+                "query": {"x": 1, "y": 0},
+                "k": 1,
+            },
+        ),
+        (
+            "f1-nearest-b",
+            "F1",
+            {
+                "points": [{"x": 0, "y": 0, "label": "A"}, {"x": 10, "y": 0, "label": "B"}],
+                "query": {"x": 9, "y": 0},
+                "k": 1,
+            },
+        ),
+        (
+            "f1-tie-label",
+            "F1",
+            {
+                "points": [{"x": 0, "y": 0, "label": "A"}, {"x": 10, "y": 0, "label": "B"}],
+                "query": {"x": 5, "y": 0},
+                "k": 2,
+            },
+        ),
+        (
+            "f2-majority",
+            "F2",
+            {
+                "points": [
+                    {"x": 0, "y": 0, "label": "A"},
+                    {"x": 2, "y": 0, "label": "B"},
+                    {"x": 4, "y": 0, "label": "A"},
+                ],
+                "query": {"x": 2, "y": 1},
+                "k": 3,
+            },
+        ),
+        (
+            "f2-k-one",
+            "F2",
+            {
+                "points": [
+                    {"x": 0, "y": 0, "label": "A"},
+                    {"x": 2, "y": 0, "label": "B"},
+                    {"x": 4, "y": 0, "label": "A"},
+                ],
+                "query": {"x": 3, "y": 0},
+                "k": 1,
+            },
+        ),
+        (
+            "f2-k-two",
+            "F2",
+            {
+                "points": [
+                    {"x": 0, "y": 0, "label": "A"},
+                    {"x": 2, "y": 0, "label": "B"},
+                    {"x": 4, "y": 0, "label": "A"},
+                ],
+                "query": {"x": 1, "y": 0},
+                "k": 2,
+            },
+        ),
+        (
+            "r1-single",
+            "R1",
+            {"points": [{"x": 0, "y": 0, "label": "B"}], "query": {"x": 5, "y": 5}, "k": 1},
+        ),
+        (
+            "r1-two-same",
+            "R1",
+            {
+                "points": [{"x": 0, "y": 0, "label": "A"}, {"x": 0, "y": 0, "label": "B"}],
+                "query": {"x": 1, "y": 1},
+                "k": 2,
+            },
+        ),
     ),
     "min-max-scale": (
         ("f1-basic", "F1", {"numbers": [0, 5, 10]}),

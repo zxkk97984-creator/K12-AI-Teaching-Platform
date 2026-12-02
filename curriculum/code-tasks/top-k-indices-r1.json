@@ -1,0 +1,164 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "top-k-indices",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "Top-K 索引：检索结果怎样排序",
+  "description": "编写函数 top_k_indices(values, k)，返回最大的 k 个元素的下标，按值从大到小排列；值相同时下标小的在前。",
+  "starter_code": "def top_k_indices(values, k):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "top_k_indices",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "values",
+        "k"
+      ],
+      "properties": {
+        "values": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "integer",
+            "minimum": -1000,
+            "maximum": 1000
+          }
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "output_schema": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "values": [
+          3,
+          1,
+          4,
+          1,
+          5
+        ],
+        "k": 2
+      },
+      "output": [
+        4,
+        2
+      ]
+    },
+    {
+      "input": {
+        "values": [
+          5
+        ],
+        "k": 1
+      },
+      "output": [
+        0
+      ]
+    },
+    {
+      "input": {
+        "values": [
+          2,
+          2,
+          1
+        ],
+        "k": 2
+      },
+      "output": [
+        0,
+        1
+      ]
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "af3340cb7cfb1485d093fae453ce25b704bde85e30173d09457fbaf75a9f809f"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-01-senior",
+    "revision": 1,
+    "stage": "SENIOR",
+    "knowledge_point_slugs": [
+      "sorting",
+      "top-k",
+      "tie-breaking"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/top-k-indices-r1.json",
+    "source_sha256": "12415b13f27a55ff1b3f5e59d004baa808cad1d610df44e1cf774321e21fc4be",
+    "reference_solution_sha256": "c812f8477f94dd278cf725a7d61be7a515f18bb5f6c702d3714955408e2349d2"
+  }
+}

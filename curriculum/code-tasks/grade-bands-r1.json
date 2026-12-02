@@ -1,0 +1,134 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "grade-bands",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "成绩等级：用条件分支做分档",
+  "description": "编写函数 grade_bands(score)，把 0–100 的分数转成等级：≥90 为 A，≥80 为 B，≥70 为 C，≥60 为 D，否则 F。",
+  "starter_code": "def grade_bands(score):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "grade_bands",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "score"
+      ],
+      "properties": {
+        "score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "output_schema": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "F"
+      ]
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "score": 95
+      },
+      "output": "A"
+    },
+    {
+      "input": {
+        "score": 85
+      },
+      "output": "B"
+    },
+    {
+      "input": {
+        "score": 59
+      },
+      "output": "F"
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "6a0ff89b787aa7bd6558976ba9f63c3dbf2e6c600af44e2e0563b9429a44df17"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-04-junior",
+    "revision": 1,
+    "stage": "JUNIOR",
+    "knowledge_point_slugs": [
+      "conditionals",
+      "boundary-values",
+      "grade-bands"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/grade-bands-r1.json",
+    "source_sha256": "48df28ef35aadb4f2567a037f1e6dc9931720d2c5ddd2ac73d55c2f2c82c9b54",
+    "reference_solution_sha256": "6e0106eb387e63ed3a1a5b982cc61d93f1e0e85aa60d21ba67cd7f8ece366b4c"
+  }
+}

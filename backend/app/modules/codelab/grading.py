@@ -19,6 +19,13 @@ ExecutionStatus = Literal[
     "NO_TESTS",
 ]
 GradeStatus = Literal["PASSED", "PARTIAL", "FAILED", "NOT_VERIFIED", "SYSTEM_ERROR"]
+EXECUTION_MAX_SCORE = 60.0
+AI_LOGIC_MAX_SCORE = 20.0
+AI_QUALITY_MAX_SCORE = 20.0
+AI_PROCESS_MAX_SCORE = AI_LOGIC_MAX_SCORE + AI_QUALITY_MAX_SCORE
+TOTAL_SCORE_SCALE = 100
+GRADING_SCHEMA_VERSION_V1 = "k12.grading-result.v1"
+GRADING_SCHEMA_VERSION_V2 = "k12.grading-result.v2"
 _STUDENT_FAILURES = {"STUDENT_EXCEPTION", "INVALID_JSON", "TIMEOUT", "OUTPUT_LIMIT"}
 _NON_VERIFIED = {"NOT_RUN", "NO_TESTS"}
 _VALID_EXECUTION_STATUSES = {"COMPLETED", "RUNNER_ERROR", *_STUDENT_FAILURES, *_NON_VERIFIED}
@@ -57,14 +64,45 @@ class GradingResult:
     errors: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
+        total_cases = sum(group.passed + group.failed + group.errors for group in self.groups)
+        passed_cases = sum(group.passed for group in self.groups)
+        execution_score = self.deterministic_score
+        dimensions: list[dict[str, Any]] = []
+        if execution_score is not None:
+            dimensions.append(
+                {
+                    "id": "CORRECTNESS",
+                    "name": "功能正确性（沙箱实测）",
+                    "source": "RUNNER",
+                    "score": execution_score,
+                    "max_score": EXECUTION_MAX_SCORE,
+                    "detail": (
+                        f"通过 {passed_cases} / {total_cases} 个测试用例"
+                        if total_cases > 0
+                        else "未执行测试用例"
+                    ),
+                }
+            )
         return {
-            "schema_version": "k12.grading-result.v1",
+            "schema_version": GRADING_SCHEMA_VERSION_V2,
+            "grading_mode": "HYBRID_60_40",
             "task_id": self.task_id,
             "task_revision": self.task_revision,
             "status": self.status,
             "deterministic_tests_available": self.deterministic_tests_available,
-            "deterministic_score": self.deterministic_score,
-            "score_scale": 70,
+            "deterministic_score": execution_score,
+            "execution_score": execution_score,
+            "execution_max_score": EXECUTION_MAX_SCORE,
+            "ai_score": None,
+            "ai_max_score": AI_PROCESS_MAX_SCORE,
+            "total_score": execution_score,
+            "score_scale": TOTAL_SCORE_SCALE,
+            "passed_cases": passed_cases if total_cases > 0 else None,
+            "total_cases": total_cases if total_cases > 0 else None,
+            "ai_status": (
+                "PENDING" if self.status in {"PASSED", "PARTIAL", "FAILED"} else "UNAVAILABLE"
+            ),
+            "dimensions": dimensions,
             "groups": [group.as_dict() for group in self.groups],
             "errors": list(self.errors),
         }
@@ -191,33 +229,41 @@ def grade_observations(
         "F2": ("F", 30.0),
         "R1": ("R", 10.0),
     }
+    total_cases = sum(len(grouped.get(group_id, [])) for group_id in group_definitions)
+    total_passed = sum(
+        sum(1 for _, is_passed, _ in grouped.get(group_id, []) if is_passed)
+        for group_id in group_definitions
+    )
     results: list[GroupResult] = []
-    total = 0.0
-    total_possible = 0.0
-    for group_id, (dimension, max_score) in group_definitions.items():
+    for group_id, (dimension, _legacy_max_score) in group_definitions.items():
         cases_in_group = grouped.get(group_id, [])
         passed = sum(1 for _, is_passed, _ in cases_in_group if is_passed)
         failed = len(cases_in_group) - passed
-        score = max_score * passed / len(cases_in_group) if cases_in_group else None
-        if score is not None:
-            total += score
-            total_possible += max_score
-        results.append(GroupResult(group_id, dimension, max_score, passed, failed, 0, score))
+        scaled_max = (
+            round(EXECUTION_MAX_SCORE * len(cases_in_group) / total_cases, 1)
+            if total_cases > 0 and cases_in_group
+            else 0.0
+        )
+        score = (
+            round(EXECUTION_MAX_SCORE * passed / total_cases, 1)
+            if total_cases > 0 and cases_in_group
+            else None
+        )
+        results.append(GroupResult(group_id, dimension, scaled_max, passed, failed, 0, score))
 
-    score = round(total, 4)
     status: GradeStatus
-    if total_possible == 0:
+    if total_cases == 0:
         status = "NOT_VERIFIED"
         score_value: float | None = None
-    elif score == total_possible:
+    elif total_passed == total_cases:
         status = "PASSED"
-        score_value = score
-    elif score > 0:
+        score_value = EXECUTION_MAX_SCORE
+    elif total_passed > 0:
         status = "PARTIAL"
-        score_value = score
+        score_value = round(EXECUTION_MAX_SCORE * total_passed / total_cases, 1)
     else:
         status = "FAILED"
-        score_value = score
+        score_value = 0.0
     return GradingResult(task_id, task_revision, status, True, score_value, tuple(results), ())
 
 

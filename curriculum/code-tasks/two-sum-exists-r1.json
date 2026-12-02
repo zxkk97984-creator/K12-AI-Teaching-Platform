@@ -1,0 +1,151 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "two-sum-exists",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "两数之和：有没有一对能凑出目标",
+  "description": "编写函数 two_sum_exists(numbers, target)，判断是否存在两个不同下标的数之和等于 target。",
+  "starter_code": "def two_sum_exists(numbers, target):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "two_sum_exists",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numbers",
+        "target"
+      ],
+      "properties": {
+        "numbers": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000
+          }
+        },
+        "target": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        }
+      }
+    },
+    "output_schema": {
+      "type": "boolean"
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "numbers": [
+          2,
+          7,
+          11,
+          15
+        ],
+        "target": 9
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "numbers": [
+          1,
+          2
+        ],
+        "target": 4
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "numbers": [
+          0,
+          0
+        ],
+        "target": 0
+      },
+      "output": true
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "9a7723f4ca773584db153dff7ab64032926070713c34678716771ec43a413d3e"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-02-junior",
+    "revision": 1,
+    "stage": "JUNIOR",
+    "knowledge_point_slugs": [
+      "python-sets",
+      "lookup",
+      "two-sum"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/two-sum-exists-r1.json",
+    "source_sha256": "853d4f3849740ce8fca527a9f711ba25f9d15522afcbdd95b83bee400a04cc82",
+    "reference_solution_sha256": "db360bbc060a65aa67cc7dd7c18ce4fde5c6d1ba7fadb80b18f8ed78f1ca48ac"
+  }
+}

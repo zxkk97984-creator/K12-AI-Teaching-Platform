@@ -378,6 +378,7 @@ def validate_trusted_manifest(task_id: str, *, expected_count: int, expected_sha
     if len(cases) != expected_count or actual != expected_sha256:
         raise ValueError(f"trusted case manifest mismatch for {task_id}")
 
+
 # Project-authored AI literacy tasks. The oracles and cases live in a separate
 # module so this registry stays readable; expected outputs are still computed
 # here at grading time, never supplied by the student process.

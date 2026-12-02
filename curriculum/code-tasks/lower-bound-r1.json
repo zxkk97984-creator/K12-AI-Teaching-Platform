@@ -1,0 +1,154 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "lower-bound",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "下界查找：第一个不小于目标的位置",
+  "description": "编写函数 lower_bound(items, target)，在非降序列表中返回第一个大于等于 target 的下标；都不满足时返回列表长度。",
+  "starter_code": "def lower_bound(items, target):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "lower_bound",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "items",
+        "target"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "integer",
+            "minimum": -1000,
+            "maximum": 1000
+          }
+        },
+        "target": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000
+        }
+      }
+    },
+    "output_schema": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "items": [
+          1,
+          3,
+          5
+        ],
+        "target": 4
+      },
+      "output": 2
+    },
+    {
+      "input": {
+        "items": [
+          1,
+          3,
+          5
+        ],
+        "target": 0
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "items": [
+          1,
+          3,
+          5
+        ],
+        "target": 6
+      },
+      "output": 3
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "d627e09305a95e96c10a3a4dfb6acb2f11764f83124792c1f484f7b0b0c8e201"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-03-junior",
+    "revision": 1,
+    "stage": "JUNIOR",
+    "knowledge_point_slugs": [
+      "binary-search",
+      "lower-bound",
+      "sorted-input"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/lower-bound-r1.json",
+    "source_sha256": "19d5007c291b06292b11c5523e7e30a333b929e2aeaf1960d3817d68b8fb7f5a",
+    "reference_solution_sha256": "9aca6585369c3575964189dd0ca458b505f7a5058507ea2401d4d0ae878131bb"
+  }
+}

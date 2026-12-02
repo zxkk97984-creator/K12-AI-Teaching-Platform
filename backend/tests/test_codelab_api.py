@@ -25,17 +25,22 @@ async def test_task_listing_draft_save_and_owner_scoped_draft(
 ) -> None:
     await import_catalog(content_session)
     owner_csrf = await _login(client, test_settings, "codelab.owner")
-    tasks = await client.get("/api/v1/code-tasks")
+    tasks = await client.get("/api/v1/code-tasks", params={"limit": 50})
     assert tasks.status_code == 200
-    assert {item["task_id"] for item in tasks.json()["items"]} == {
+    junior_ids = {item["task_id"] for item in tasks.json()["items"]}
+    assert {
         "temperature-converter",
         "list-summary",
         "odd-even",
         "even-sum",
         "palindrome-check",
         "word-frequency",
-    }
-    assert (await client.get("/api/v1/code-tasks/binary-search?revision=1")).status_code == 404
+        "binary-search",
+        "climbing-stairs",
+    } <= junior_ids
+    assert len(junior_ids) == 32
+    assert all(item["course_link"] is None for item in tasks.json()["items"])
+    assert (await client.get("/api/v1/code-tasks/binary-search?revision=1")).status_code == 200
     runner = await client.get("/api/v1/code-runner/status")
     assert runner.status_code == 200
     if not test_settings.codelab_runner_url:
@@ -79,22 +84,43 @@ async def test_task_listing_draft_save_and_owner_scoped_draft(
     await client.post("/api/v1/auth/logout", headers=auth_headers(other_csrf))
 
     senior_csrf = await _login(client, test_settings, "codelab.senior", "SENIOR")
-    senior_tasks = (await client.get("/api/v1/code-tasks")).json()["items"]
-    assert {item["task_id"] for item in senior_tasks} == {
+    senior_tasks = (await client.get("/api/v1/code-tasks", params={"limit": 50})).json()["items"]
+    senior_ids = {item["task_id"] for item in senior_tasks}
+    assert {
+        "temperature-converter",
         "binary-search",
         "prediction-accuracy",
         "sort-unique",
         "balanced-brackets",
         "range-sum",
         "climbing-stairs",
-    }
+    } <= senior_ids
+    assert len(senior_ids) == 32
+    assert senior_ids == junior_ids
+    assert all(item["course_link"] is None for item in senior_tasks)
+    assert (
+        await client.get("/api/v1/code-tasks/temperature-converter?revision=1")
+    ).status_code == 200
+    assert (
+        await client.get("/api/v1/code-tasks/temperature-converter/draft?revision=1")
+    ).status_code == 200
+    await client.post("/api/v1/auth/logout", headers=auth_headers(senior_csrf))
+
+    await create_synthetic_user(
+        test_settings,
+        username="codelab.primary",
+        password="synthetic-pass-1",
+        stage="PRIMARY_UPPER",
+        grade=5,
+    )
+    primary_login = await login(client, "codelab.primary", "synthetic-pass-1")
+    assert primary_login.status_code == 200
     assert (
         await client.get("/api/v1/code-tasks/temperature-converter?revision=1")
     ).status_code == 404
-    assert (
-        await client.get("/api/v1/code-tasks/temperature-converter/draft?revision=1")
-    ).status_code == 404
-    await client.post("/api/v1/auth/logout", headers=auth_headers(senior_csrf))
+    await client.post(
+        "/api/v1/auth/logout", headers=auth_headers(primary_login.json()["csrf_token"])
+    )
 
 
 @pytest.mark.asyncio
@@ -211,4 +237,7 @@ async def test_real_runner_bridge_returns_trusted_grade(
     run = response.json()["run"]
     assert run["status"] == "SUCCEEDED"
     assert run["correctness_status"] == "PASSED"
-    assert run["deterministic_score"] == 70
+    assert run["score_scale"] == 100
+    assert 60 <= run["deterministic_score"] <= 100
+    assert run["result"]["grading"]["execution_score"] == 60.0
+    assert run["feedback_status"] == "READY"

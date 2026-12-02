@@ -1,0 +1,234 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "knn-label",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "KNN 分类：最近的邻居怎么投票",
+  "description": "编写函数 knn_label(points, query, k)，按平方欧氏距离选最近的 k 个点，返回多数标签；票数相同时返回字典序最小的标签。",
+  "starter_code": "def knn_label(points, query, k):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "knn_label",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "points",
+        "query",
+        "k"
+      ],
+      "properties": {
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "label"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "y": {
+                "type": "integer",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "label": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B"
+                ]
+              }
+            }
+          }
+        },
+        "query": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            }
+          }
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "output_schema": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B"
+      ]
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "points": [
+          {
+            "x": 0,
+            "y": 0,
+            "label": "A"
+          },
+          {
+            "x": 10,
+            "y": 0,
+            "label": "B"
+          }
+        ],
+        "query": {
+          "x": 1,
+          "y": 0
+        },
+        "k": 1
+      },
+      "output": "A"
+    },
+    {
+      "input": {
+        "points": [
+          {
+            "x": 0,
+            "y": 0,
+            "label": "A"
+          },
+          {
+            "x": 10,
+            "y": 0,
+            "label": "B"
+          }
+        ],
+        "query": {
+          "x": 9,
+          "y": 0
+        },
+        "k": 1
+      },
+      "output": "B"
+    },
+    {
+      "input": {
+        "points": [
+          {
+            "x": 0,
+            "y": 0,
+            "label": "A"
+          },
+          {
+            "x": 10,
+            "y": 0,
+            "label": "B"
+          }
+        ],
+        "query": {
+          "x": 5,
+          "y": 0
+        },
+        "k": 2
+      },
+      "output": "A"
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "f60ddf269d573699fd2a9b2ae4c6279fb4e785c4772cc4f4b2efefe6c626aa17"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-03-senior",
+    "revision": 1,
+    "stage": "SENIOR",
+    "knowledge_point_slugs": [
+      "knn",
+      "distance",
+      "majority-vote"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/knn-label-r1.json",
+    "source_sha256": "06c312095d11d22ce95f8a6fec15c406ae7b95c18984248d6a2a93c5d6db018f",
+    "reference_solution_sha256": "73dd9df6d7ed95f351eec3bf0e446513bed3bf42e5f5d38534e2935547417a7c"
+  }
+}

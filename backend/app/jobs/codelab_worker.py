@@ -14,16 +14,20 @@ import urllib.error
 import urllib.request
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.core.database import get_engine
+from app.integrations.knodo.gateway import build_gateway
 from app.modules.assessment.models import QuizAttempt, QuizQuestion, QuizSession
+from app.modules.codelab.ai_grading import evaluate_code_run_with_ai
 from app.modules.codelab.grading import grade_observations
 from app.modules.codelab.models import CodeRun, CodeTaskRevision
 from app.modules.codelab.trusted import trusted_cases
+from app.modules.identity.models import LearnerProfile
 from app.modules.learning.service import record_evidence
 from app.modules.teaching.models import LessonSession
 
@@ -190,7 +194,12 @@ def _safe_result(
     }
 
 
-async def execute_code_run(settings: Settings, run_id: uuid.UUID) -> str:
+async def execute_code_run(
+    settings: Settings,
+    run_id: uuid.UUID,
+    *,
+    gateway: Any | None = None,
+) -> str:
     factory = session_factory(settings)
     async with factory() as db:
         token = await claim_code_run(
@@ -223,6 +232,10 @@ async def execute_code_run(settings: Settings, run_id: uuid.UUID) -> str:
             ]
         )
         owner_id = str(run.owner_user_id)
+        profile = await db.scalar(
+            select(LearnerProfile).where(LearnerProfile.user_id == run.owner_user_id)
+        )
+        learner_stage = profile.stage if profile is not None else None
         task_id = run.task_id
         task_revision = run.task_revision
         code = run.code
@@ -255,6 +268,10 @@ async def execute_code_run(settings: Settings, run_id: uuid.UUID) -> str:
             break
         observations.append(observation)
 
+    needs_ai_grade = False
+    final_execution = "UNAVAILABLE"
+    final_grade_status: str | None = None
+
     async with factory() as db:
         run = await db.scalar(select(CodeRun).where(CodeRun.id == run_id))
         task = await db.scalar(
@@ -271,31 +288,56 @@ async def execute_code_run(settings: Settings, run_id: uuid.UUID) -> str:
             run.status = "UNAVAILABLE"
             run.execution_status = "UNAVAILABLE"
             run.result = {"error": "RUNNER_UNAVAILABLE"}
-        else:
-            grade = (
-                grade_observations(run.task_id, run.task_revision, observations)
-                if run.purpose == "GRADE"
-                else None
-            )
-            execution = _execution(observations)
+            run.completed_at = datetime.now(UTC)
+            run.lease_token = None
+            run.lease_expires_at = None
+            await db.commit()
+            return run.status
+
+        grade = (
+            grade_observations(run.task_id, run.task_revision, observations)
+            if run.purpose == "GRADE"
+            else None
+        )
+        execution = _execution(observations)
+        final_execution = execution
+        if run.purpose == "EXAMPLE":
             run.status = execution
             run.execution_status = execution
-            if run.purpose == "EXAMPLE":
-                run.correctness_status = "NOT_VERIFIED"
-                run.deterministic_score = None
-            else:
-                assert grade is not None
-                run.correctness_status = (
-                    grade.status if grade.status != "SYSTEM_ERROR" else "NOT_VERIFIED"
+            run.correctness_status = "NOT_VERIFIED"
+            run.deterministic_score = None
+            run.result = _safe_result(run, task, observations, None)
+            run.completed_at = datetime.now(UTC)
+            run.lease_token = None
+            run.lease_expires_at = None
+            await db.commit()
+            return run.status
+
+        assert grade is not None
+        final_grade_status = grade.status
+        run.execution_status = execution
+        run.correctness_status = grade.status if grade.status != "SYSTEM_ERROR" else "NOT_VERIFIED"
+        run.deterministic_score = grade.deterministic_score
+        run.result = _safe_result(run, task, observations, grade.as_dict())
+        needs_ai_grade = (
+            execution in {"SUCCEEDED", "FAILED", "TIMEOUT", "OUTPUT_LIMIT"}
+            and grade.status in {"PASSED", "PARTIAL", "FAILED"}
+            and settings.gateway_mode in {"fixture", "knodo", "local"}
+        )
+        if needs_ai_grade:
+            # Keep status=RUNNING so frontend polling sees the 60-point sandbox
+            # milestone while strict 40-point AI process grading runs.
+            run.status = "RUNNING"
+            run.lease_expires_at = datetime.now(UTC) + timedelta(
+                seconds=max(
+                    settings.teaching_lease_seconds,
+                    int(settings.gateway_timeout_seconds) + 60,
                 )
-                run.deterministic_score = grade.deterministic_score
-            run.result = _safe_result(run, task, observations, grade.as_dict() if grade else None)
-            if (
-                run.purpose == "GRADE"
-                and lesson_id
-                and grade is not None
-                and grade.status in {"PASSED", "PARTIAL", "FAILED"}
-            ):
+            )
+            await db.commit()
+        else:
+            run.status = execution
+            if lesson_id and grade.status in {"PASSED", "PARTIAL", "FAILED"}:
                 lesson = await db.scalar(
                     select(LessonSession).where(
                         LessonSession.id == lesson_id,
@@ -311,11 +353,69 @@ async def execute_code_run(settings: Settings, run_id: uuid.UUID) -> str:
                         reference=f"code-run:{run.id}:{run.code_sha256}",
                     )
             await _complete_quiz_if_ready(db, run=run)
-        run.completed_at = datetime.now(UTC)
-        run.lease_token = None
-        run.lease_expires_at = None
-        await db.commit()
-        return run.status
+            run.completed_at = datetime.now(UTC)
+            run.lease_token = None
+            run.lease_expires_at = None
+            await db.commit()
+            return run.status
+
+    owned_gateway = gateway is None
+    active_gateway = gateway if gateway is not None else build_gateway(settings)
+    try:
+        async with factory() as db:
+            run = await db.scalar(select(CodeRun).where(CodeRun.id == run_id))
+            task = await db.scalar(
+                select(CodeTaskRevision).where(
+                    CodeTaskRevision.task_id == run.task_id,
+                    CodeTaskRevision.revision == run.task_revision,
+                )
+            )
+            if run is None or task is None or run.lease_token != token:
+                return "STALE"
+            if run.status == "CANCELLED":
+                return "CANCELLED"
+            await evaluate_code_run_with_ai(
+                db,
+                settings=settings,
+                gateway=active_gateway,
+                run=run,
+                task=task,
+                owner_id=owner_id,
+                learner_stage=learner_stage,
+                raw_observations=observations,
+            )
+            async with factory() as cancel_db:
+                latest_status = await cancel_db.scalar(
+                    select(CodeRun.status).where(CodeRun.id == run_id)
+                )
+            if latest_status == "CANCELLED":
+                await db.rollback()
+                return "CANCELLED"
+            run.status = final_execution
+            if lesson_id and final_grade_status in {"PASSED", "PARTIAL", "FAILED"}:
+                lesson = await db.scalar(
+                    select(LessonSession).where(
+                        LessonSession.id == lesson_id,
+                        LessonSession.owner_user_id == run.owner_user_id,
+                    )
+                )
+                if lesson is not None:
+                    await record_evidence(
+                        db,
+                        session=lesson,
+                        kind="CODE_RUN_COMPLETED",
+                        outcome="PASSED" if final_grade_status == "PASSED" else "FAILED",
+                        reference=f"code-run:{run.id}:{run.code_sha256}",
+                    )
+            await _complete_quiz_if_ready(db, run=run)
+            run.completed_at = datetime.now(UTC)
+            run.lease_token = None
+            run.lease_expires_at = None
+            await db.commit()
+            return run.status
+    finally:
+        if owned_gateway:
+            await active_gateway.aclose()
 
 
 async def recover_code_runs(settings: Settings) -> int:

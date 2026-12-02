@@ -1,0 +1,189 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "retrieval-best",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "最佳检索片段：关键词重合最多",
+  "description": "编写函数 retrieval_best(query, chunks)，返回与 query 关键词重合最多的片段下标；重合数相同时返回下标最小的。",
+  "starter_code": "def retrieval_best(query, chunks):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "retrieval_best",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query",
+        "chunks"
+      ],
+      "properties": {
+        "query": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "pattern": "^[a-z]+$"
+          }
+        },
+        "chunks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "pattern": "^[a-z]+$"
+            }
+          }
+        }
+      }
+    },
+    "output_schema": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "query": [
+          "library",
+          "open"
+        ],
+        "chunks": [
+          [
+            "library",
+            "hours"
+          ],
+          [
+            "open",
+            "hours"
+          ]
+        ]
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "query": [
+          "a",
+          "b"
+        ],
+        "chunks": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ],
+          [
+            "a",
+            "b"
+          ]
+        ]
+      },
+      "output": 2
+    },
+    {
+      "input": {
+        "query": [
+          "x"
+        ],
+        "chunks": [
+          [
+            "y"
+          ],
+          [
+            "x"
+          ]
+        ]
+      },
+      "output": 1
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "a195810df7495025d8c422659edf027e5f64bb8c3c996636e1e99c45413afc6e"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-02-senior",
+    "revision": 1,
+    "stage": "SENIOR",
+    "knowledge_point_slugs": [
+      "retrieval",
+      "keyword-overlap",
+      "ranking"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/retrieval-best-r1.json",
+    "source_sha256": "d5ad50a4e41176f2580b889c5cccfeb433fd13e557bd848ade047167ad19191a",
+    "reference_solution_sha256": "de1eb430b77245be838006d8c1d982fc38aa32d04ca06e06d593ae7e35ea4e02"
+  }
+}

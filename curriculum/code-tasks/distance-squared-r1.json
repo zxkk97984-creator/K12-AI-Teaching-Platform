@@ -1,0 +1,185 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "distance-squared",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "距离平方：KNN 的距离计算",
+  "description": "编写函数 distance_squared(left, right)，返回两个二维点之间的平方欧氏距离。",
+  "starter_code": "def distance_squared(left, right):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "distance_squared",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "left",
+        "right"
+      ],
+      "properties": {
+        "left": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            }
+          }
+        },
+        "right": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            }
+          }
+        }
+      }
+    },
+    "output_schema": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "left": {
+          "x": 0,
+          "y": 0
+        },
+        "right": {
+          "x": 3,
+          "y": 4
+        }
+      },
+      "output": 25
+    },
+    {
+      "input": {
+        "left": {
+          "x": 1,
+          "y": 1
+        },
+        "right": {
+          "x": 1,
+          "y": 1
+        }
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "left": {
+          "x": -1,
+          "y": -2
+        },
+        "right": {
+          "x": 2,
+          "y": 2
+        }
+      },
+      "output": 25
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "ae96a9e57893a90dd7f4d4ddf37b6f0718389bd069c628ddba6c85dbbf7131d5"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-04-senior",
+    "revision": 1,
+    "stage": "SENIOR",
+    "knowledge_point_slugs": [
+      "distance",
+      "knn",
+      "coordinate-geometry"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/distance-squared-r1.json",
+    "source_sha256": "b0b33f04faa219e3618e3d864d31fc3c546965eeddbce1299ece219ad7556bcc",
+    "reference_solution_sha256": "9139082a081480c6eb059fba12e8ef19e040ad95cba56d074dd76dc5fa07d74c"
+  }
+}

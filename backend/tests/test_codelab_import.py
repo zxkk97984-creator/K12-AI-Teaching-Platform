@@ -12,25 +12,29 @@ async def test_task_import_is_idempotent_and_keeps_tasks_draft(content_session) 
     first = await import_catalog(content_session)
     second = await import_catalog(content_session)
 
-    assert first.created == 12
+    loaded = load_catalog()
+    assert first.created == len(loaded)
     assert first.reused == 0
     assert second.created == 0
-    assert second.reused == 12
+    assert second.reused == len(loaded)
     count = await content_session.scalar(select(func.count()).select_from(CodeTaskRevision))
-    assert count == 12
+    assert count == len(loaded)
     rows = (await content_session.scalars(select(CodeTaskRevision))).all()
     assert {(row.task_id, row.revision) for row in rows} == {
-        (task.task_id, task.revision) for _, task in load_catalog()
+        (task.task_id, task.revision) for _, task in loaded
     }
-    assert all(row.status == "DRAFT" and row.review_status == "UNREVIEWED" for row in rows)
+    expected = {task.task_id: task for _, task in loaded}
+    for row in rows:
+        task = expected[row.task_id]
+        assert (row.status, row.review_status) == (task.status, task.review_status)
     assert all(not hasattr(row, "reference_solution") for row in rows)
     metadata_count = await content_session.scalar(select(func.count()).select_from(CodeTaskCatalog))
-    assert metadata_count == 12
+    assert metadata_count == len(loaded)
 
 
 async def test_import_is_dry_run_without_persisting_rows(content_session) -> None:
     result = await import_catalog(content_session, dry_run=True)
-    assert result.created == 12
+    assert result.created == len(load_catalog())
     count = await content_session.scalar(select(func.count()).select_from(CodeTaskRevision))
     assert count == 0
     metadata_count = await content_session.scalar(select(func.count()).select_from(CodeTaskCatalog))

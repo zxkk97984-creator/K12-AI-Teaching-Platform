@@ -1,0 +1,139 @@
+{
+  "schema_version": "k12.code-task.v1",
+  "task_id": "max-min-gap",
+  "revision": 1,
+  "status": "PUBLISHED",
+  "is_test_fixture": false,
+  "review_status": "HUMAN_REVIEWED",
+  "title": "最大最小差：看看数据的跨度",
+  "description": "编写函数 max_min_gap(numbers)，返回列表中最大值与最小值的差；空列表返回 0。",
+  "starter_code": "def max_min_gap(numbers):\n    # 在这里写下你的代码\n    pass\n",
+  "entrypoint": "max_min_gap",
+  "io_contract": {
+    "protocol": "function-json.v1",
+    "language": "python",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numbers"
+      ],
+      "properties": {
+        "numbers": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "integer",
+            "minimum": -1000,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    "output_schema": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2000
+    },
+    "limits": {
+      "max_input_bytes": 65536,
+      "max_output_bytes": 16384,
+      "timeout_ms": 3000
+    },
+    "errors": [
+      "INVALID_JSON",
+      "INVALID_INPUT",
+      "STUDENT_EXCEPTION",
+      "TIMEOUT",
+      "OUTPUT_LIMIT",
+      "SYSTEM_ERROR"
+    ]
+  },
+  "examples": [
+    {
+      "input": {
+        "numbers": [
+          3,
+          1,
+          7
+        ]
+      },
+      "output": 6
+    },
+    {
+      "input": {
+        "numbers": [
+          5
+        ]
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "numbers": []
+      },
+      "output": 0
+    }
+  ],
+  "test_manifest": {
+    "oracle_boundary": "TRUSTED_RUNNER_ONLY",
+    "public_groups": [
+      {
+        "id": "F1",
+        "name": "常规用例",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "F2",
+        "name": "变化与边界",
+        "dimension": "F",
+        "max_score": 30,
+        "case_count": 3
+      },
+      {
+        "id": "R1",
+        "name": "健壮性",
+        "dimension": "R",
+        "max_score": 10,
+        "case_count": 2
+      }
+    ],
+    "hidden_case_count": 8,
+    "hidden_cases_sha256": "0693bfc59c2557e815badc8d9d7fb75841cf69005e7e6e511c1a3a9e59ef7712"
+  },
+  "rubric": {
+    "version": "k12.codelab.rubric.v1",
+    "deterministic_dimensions": [
+      {
+        "id": "F",
+        "max_score": 60
+      },
+      {
+        "id": "R",
+        "max_score": 10
+      }
+    ],
+    "score_scale": 70,
+    "ai_feedback_non_authoritative": true
+  },
+  "chapter_binding": {
+    "release_key": "ai-literacy-k12-v1-667024d2ff1a",
+    "course_slug": "ai-literacy-k12",
+    "chapter_slug": "ch-01-junior",
+    "revision": 1,
+    "stage": "JUNIOR",
+    "knowledge_point_slugs": [
+      "python-lists",
+      "max-min",
+      "empty-input"
+    ]
+  },
+  "source": {
+    "source_kind": "PROJECT_ORIGINAL",
+    "source_path": "curriculum/code-tasks/max-min-gap-r1.json",
+    "source_sha256": "4c02a0459584948257af7bd03577a32d22b82cd330f3028e7073120dab34f65e",
+    "reference_solution_sha256": "9a62bf3695bf5ea2e157c5fdeb39d4df7b9015d56519a5670e7c05bc3f20bb98"
+  }
+}

@@ -15,9 +15,9 @@ from app.modules.codelab.contracts import (
 from app.modules.codelab.trusted import validate_trusted_manifest
 
 
-def test_catalog_has_twelve_stage_bound_tasks_and_real_trusted_digests() -> None:
+def test_catalog_has_stage_bound_tasks_and_real_trusted_digests() -> None:
     loaded = load_catalog()
-    assert [task.task_id for _, task in loaded] == [
+    legacy_ids = {
         "balanced-brackets",
         "binary-search",
         "climbing-stairs",
@@ -30,7 +30,9 @@ def test_catalog_has_twelve_stage_bound_tasks_and_real_trusted_digests() -> None
         "sort-unique",
         "temperature-converter",
         "word-frequency",
-    ]
+    }
+    assert legacy_ids <= {task.task_id for _, task in loaded}
+    assert len(loaded) == 32
     stages = {
         task.chapter_binding.stage
         for _, task in loaded
@@ -50,16 +52,22 @@ def test_catalog_has_twelve_stage_bound_tasks_and_real_trusted_digests() -> None
         }
     } == {"SENIOR"}
     for _, task in loaded:
-        assert task.status == "DRAFT"
-        assert task.review_status == "UNREVIEWED"
-        assert task.is_test_fixture is (task.source.source_kind == "SYNTHETIC_FIXTURE")
+        if task.source.source_kind == "PROJECT_ORIGINAL":
+            assert task.status == "PUBLISHED"
+            assert task.review_status == "HUMAN_REVIEWED"
+            assert task.is_test_fixture is False
+            assert task.chapter_binding.course_slug == "ai-literacy-k12"
+        else:
+            assert task.status == "DRAFT"
+            assert task.review_status == "UNREVIEWED"
+            assert task.is_test_fixture is (task.source.source_kind == "SYNTHETIC_FIXTURE")
         validate_trusted_manifest(
             task.task_id,
             expected_count=task.test_manifest.hidden_case_count,
             expected_sha256=task.test_manifest.hidden_cases_sha256,
         )
 
-    assert len(load_catalog_metadata()) == 12
+    assert len(load_catalog_metadata()) == 32
 
 
 def test_public_task_view_excludes_reference_and_hidden_data() -> None:
