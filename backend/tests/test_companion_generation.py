@@ -334,7 +334,9 @@ async def test_chapter_context_and_twenty_question_group(content_session, test_s
 
 
 @pytest.mark.asyncio
-async def test_live_quiz_progress_updates_and_resets_on_batch_failure(content_session, test_settings):
+async def test_live_quiz_progress_updates_and_resets_on_batch_failure(
+    content_session, test_settings
+):
     await create_synthetic_user(
         test_settings,
         username="companion.liveprogress",
@@ -362,7 +364,9 @@ async def test_live_quiz_progress_updates_and_resets_on_batch_failure(content_se
                     await login(probe, "companion.liveprogress", "synthetic-pass-1")
                     jobs = (await probe.get("/api/v1/quiz-generation-jobs")).json()["items"]
                     summary = jobs[0]["request_summary"]
-                    saw_mid_progress.append((summary["generated_count"], summary.get("progress_phase")))
+                    saw_mid_progress.append(
+                        (summary["generated_count"], summary.get("progress_phase"))
+                    )
             return await original(operation, payload, **options)
         if on_progress is not None:
             await on_progress({"phase": "writing", "completed_questions": 3})
@@ -389,13 +393,15 @@ async def test_live_quiz_progress_updates_and_resets_on_batch_failure(content_se
         job = await wait_job(client, response.json()["job"]["id"])
         assert saw_mid_progress == [(2, "WRITING")]
         assert job["status"] == "FAILED"
-        # Batch 2 streamed up to 3 before failing, so generated_count must reset to saved batch 1 (5).
+        # Batch 2 failed after streaming three questions. Restore the five saved in batch 1.
         assert job["request_summary"]["generated_count"] == 5
         assert job["request_summary"].get("progress_phase") is None
 
 
 @pytest.mark.asyncio
-async def test_local_mode_batch_auto_retries_duplicate_question(content_session, test_settings, monkeypatch):
+async def test_local_mode_batch_auto_retries_duplicate_question(
+    content_session, test_settings, monkeypatch
+):
     from app.integrations.knodo.gateway import build_gateway
     from app.modules.ai.models import AIConfiguration
     from app.scripts.configure_local_agent import apply_local_routes, asset_revision

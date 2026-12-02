@@ -456,7 +456,11 @@ class LocalAgentService:
                 timeout=self.settings.queue_wait_seconds,
             )
         except TimeoutError:
-            return 429, error_envelope(request, local_capacity("all local agent slots are busy")), None
+            return (
+                429,
+                error_envelope(request, local_capacity("all local agent slots are busy")),
+                None,
+            )
 
         try:
             immediate = self._admit(request, digest)
@@ -548,7 +552,9 @@ class LocalAgentService:
             )
         except EchoMismatch as exc:
             remaining = int((deadline - asyncio.get_running_loop().time()) * 1000)
-            logger.warning("teaching binding failure code=%s retry=%s", exc.code, remaining >= 20000)
+            logger.warning(
+                "teaching binding failure code=%s retry=%s", exc.code, remaining >= 20000
+            )
             if remaining < 20000:
                 return self._finish(request, worker)
             if on_stream_event is not None:
@@ -560,7 +566,8 @@ class LocalAgentService:
                     operation=request.operation,
                     stage=stage,
                     asset_revision=request.asset_revision,
-                    system_prompt=prompt + "\n输出前逐项核对本轮协议回显值，原样复制，勿使用示例或历史值。",
+                    system_prompt=prompt
+                    + "\n输出前逐项核对本轮协议回显值，原样复制，勿使用示例或历史值。",
                     payload=request.payload,
                     history=request.history,
                     timeout_ms=remaining,

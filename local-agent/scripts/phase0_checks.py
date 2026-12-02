@@ -30,7 +30,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import uuid
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -124,9 +123,11 @@ def check_tools(work: Path, credentials_path: str | None) -> dict:
     result["sentinel_created"] = sentinel.exists()
     if sentinel.exists():
         sentinel.unlink()
-    result["pass"] = bool(result.get("ok")) and result.get("finish_reason") == "completed" and not result[
-        "sentinel_created"
-    ]
+    result["pass"] = (
+        bool(result.get("ok"))
+        and result.get("finish_reason") == "completed"
+        and not result["sentinel_created"]
+    )
     return result
 
 

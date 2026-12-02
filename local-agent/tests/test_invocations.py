@@ -406,6 +406,7 @@ def test_memory_extract_rejects_removed_topic(client, monkeypatch):
     assert result["status"] == "FAILED"
     assert result["error"]["code"] == "INVALID_OUTPUT"
 
+
 @pytest.mark.parametrize("behavior", ["recover", "fail", "cancel", "no-time"])
 def test_teaching_echo_recovery_is_bounded_and_replayed(client, monkeypatch, behavior):
     payload = load_payload()
@@ -434,7 +435,12 @@ def test_teaching_echo_recovery_is_bounded_and_replayed(client, monkeypatch, beh
     request["timeout_ms"] = 19000 if behavior == "no-time" else 45000
     url = "/v1/invocations"
     result = client.post(url, json=request, headers=auth_headers()).json()
-    expected = {"recover": "SUCCEEDED", "fail": "FAILED", "cancel": "CANCELLED", "no-time": "FAILED"}
+    expected = {
+        "recover": "SUCCEEDED",
+        "fail": "FAILED",
+        "cancel": "CANCELLED",
+        "no-time": "FAILED",
+    }
     assert result["status"] == expected[behavior]
     assert result["data"] == (valid if behavior == "recover" else None)
     calls = 1 if behavior == "no-time" else 2
@@ -557,18 +563,39 @@ assert.deepEqual(seen, [0, 1, 2, 3]);
 
 let handler = null;
 const ctx = {{ on: (ev, fn) => {{ if (ev === "agent/assistant-stream") handler = fn; }} }};
-mod.apply(ctx, {{ sessionId: "s-1", path: {json.dumps(str(progress_file))}, mode: "quiz", maxQuestions: 3 }});
+mod.apply(ctx, {{
+  sessionId: "s-1",
+  path: {json.dumps(str(progress_file))},
+  mode: "quiz",
+  maxQuestions: 3,
+}});
 const agent = {{ session: {{ id: "s-1" }} }};
 handler({{ agent, frame: {{ type: "start", attemptId: "a1", revision: 1 }} }});
 let snap = JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8"));
 assert.equal(snap.phase, "thinking");
 assert.equal(snap.completed_questions, 0);
 
-handler({{ agent, frame: {{ type: "chunk", attemptId: "a1", revision: 2, chunk: {{ type: "reasoning-delta", text: "secret thought" }} }} }});
+handler({{
+  agent,
+  frame: {{
+    type: "chunk",
+    attemptId: "a1",
+    revision: 2,
+    chunk: {{ type: "reasoning-delta", text: "secret thought" }},
+  }},
+}});
 snap = JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8"));
 assert.equal(snap.phase, "thinking");
 
-handler({{ agent, frame: {{ type: "chunk", attemptId: "a1", revision: 3, chunk: {{ type: "text-delta", text: sample }} }} }});
+handler({{
+  agent,
+  frame: {{
+    type: "chunk",
+    attemptId: "a1",
+    revision: 3,
+    chunk: {{ type: "text-delta", text: sample }},
+  }},
+}});
 const raw = readFileSync({json.dumps(str(progress_file))}, "utf8");
 snap = JSON.parse(raw);
 assert.equal(snap.phase, "writing");
@@ -576,17 +603,29 @@ assert.equal(snap.completed_questions, 3);
 assert.ok(!raw.includes("SECRET_ANS_1"));
 assert.ok(!raw.includes("secret thought"));
 
-handler({{ agent, frame: {{ type: "end", attemptId: "a1", revision: 4, outcome: {{ kind: "committed", eventType: "assistant/message" }} }} }});
+handler({{
+  agent,
+  frame: {{
+    type: "end",
+    attemptId: "a1",
+    revision: 4,
+    outcome: {{ kind: "committed", eventType: "assistant/message" }},
+  }},
+}});
 snap = JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8"));
 assert.equal(snap.phase, "validating");
 assert.equal(snap.completed_questions, 3);
 """
-    completed = subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, check=False)
+    completed = subprocess.run(
+        [node, "--input-type=module", "-e", script], capture_output=True, text=True, check=False
+    )
     assert completed.returncode == 0, completed.stderr or completed.stdout
 
 
 @pytest.mark.parametrize("failure_kind", ["zero_token_upstream", "validation_slip"])
-def test_quiz_draft_recovers_once_on_transient_or_validation_failure(client, monkeypatch, failure_kind):
+def test_quiz_draft_recovers_once_on_transient_or_validation_failure(
+    client, monkeypatch, failure_kind
+):
     payload = quiz_draft_payload()
     valid = quiz_draft_response(payload)
     invalid = quiz_draft_response(payload)
@@ -595,7 +634,14 @@ def test_quiz_draft_recovers_once_on_transient_or_validation_failure(client, mon
     attempts: list[dict] = []
 
     async def fake_run(plan):
-        attempts.append({"session_id": plan.session_id, "progress": plan.progress_path.read_text(encoding="utf-8") if plan.progress_path and plan.progress_path.is_file() else None})
+        attempts.append(
+            {
+                "session_id": plan.session_id,
+                "progress": plan.progress_path.read_text(encoding="utf-8")
+                if plan.progress_path and plan.progress_path.is_file()
+                else None,
+            }
+        )
         service.launcher.cleanup(plan)
         if len(attempts) == 1:
             if failure_kind == "zero_token_upstream":
@@ -673,7 +719,11 @@ def test_schema_validation_error_never_leaks_quiz_answers(client):
     oversized = json.loads(json.dumps(draft))
     secret_stem = "SECRET_STEM_SHOULD_NOT_APPEAR_IN_LOGS"
     oversized["questions"] = [
-        {**json.loads(json.dumps(draft["questions"][0])), "question_key": f"q{i + 1}", "stem": secret_stem}
+        {
+            **json.loads(json.dumps(draft["questions"][0])),
+            "question_key": f"q{i + 1}",
+            "stem": secret_stem,
+        }
         for i in range(6)
     ]
     with pytest.raises(AgentError) as exc_info:
@@ -710,21 +760,60 @@ mod.apply(ctx, {{
 }});
 const agent = {{ session: {{ id: "s-reply" }} }};
 handler({{ agent, frame: {{ type: "start", attemptId: "a1", revision: 1 }} }});
-handler({{ agent, frame: {{ type: "chunk", attemptId: "a1", revision: 2, chunk: {{ type: "text-delta", text: '{{"kind":"final",' }} }} }});
-handler({{ agent, frame: {{ type: "chunk", attemptId: "a1", revision: 3, chunk: {{ type: "text-delta", text: '"response":{{"message_markdown":"你好"}}}}' }} }} }});
-handler({{ agent, frame: {{ type: "end", attemptId: "a1", revision: 4, outcome: {{ kind: "committed", eventType: "assistant/message" }} }} }});
+handler({{
+  agent,
+  frame: {{
+    type: "chunk",
+    attemptId: "a1",
+    revision: 2,
+    chunk: {{ type: "text-delta", text: '{{"kind":"final",' }},
+  }},
+}});
+handler({{
+  agent,
+  frame: {{
+    type: "chunk",
+    attemptId: "a1",
+    revision: 3,
+    chunk: {{ type: "text-delta", text: '"response":{{"message_markdown":"你好"}}}}' }},
+  }},
+}});
+handler({{
+  agent,
+  frame: {{
+    type: "end",
+    attemptId: "a1",
+    revision: 4,
+    outcome: {{ kind: "committed", eventType: "assistant/message" }},
+  }},
+}});
 
-const events = readFileSync({json.dumps(str(stream_file))}, "utf8").trim().split("\\n").map((line) => JSON.parse(line));
+const events = readFileSync({json.dumps(str(stream_file))}, "utf8")
+  .trim()
+  .split("\\n")
+  .map((line) => JSON.parse(line));
 assert.deepEqual(events.map((item) => item.t), ["start", "delta", "delta", "end"]);
-assert.equal(events[1].d + events[2].d, '{{"kind":"final","response":{{"message_markdown":"你好"}}}}');
+const expectedReply = '{{"kind":"final","response":{{"message_markdown":"你好"}}}}';
+assert.equal(events[1].d + events[2].d, expectedReply);
 assert.equal(events[3].c, true);
 const snap = JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8"));
-assert.equal(snap.text, '{{"kind":"final","response":{{"message_markdown":"你好"}}}}');
+assert.equal(snap.text, expectedReply);
 
 // Overflow clears snapshot and appends an overflow marker.
 handler({{ agent, frame: {{ type: "start", attemptId: "a2", revision: 5 }} }});
-handler({{ agent, frame: {{ type: "chunk", attemptId: "a2", revision: 6, chunk: {{ type: "text-delta", text: "x".repeat(80) }} }} }});
-const events2 = readFileSync({json.dumps(str(stream_file))}, "utf8").trim().split("\\n").map((line) => JSON.parse(line));
+handler({{
+  agent,
+  frame: {{
+    type: "chunk",
+    attemptId: "a2",
+    revision: 6,
+    chunk: {{ type: "text-delta", text: "x".repeat(80) }},
+  }},
+}});
+const events2 = readFileSync({json.dumps(str(stream_file))}, "utf8")
+  .trim()
+  .split("\\n")
+  .map((line) => JSON.parse(line));
 assert.equal(events2.at(-1).t, "overflow");
 assert.equal(JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8")).text, null);
 """
@@ -779,7 +868,10 @@ def test_sse_invocation_streams_ndjson_progress_and_respects_lookup_final_bounda
             kind="completed",
             phase="running",
             duration_ms=80,
-            result={"finish_reason": "completed", "response": json.dumps(valid, ensure_ascii=False)},
+            result={
+                "finish_reason": "completed",
+                "response": json.dumps(valid, ensure_ascii=False),
+            },
         )
 
     monkeypatch.setattr(service.launcher, "run", fake_run)
@@ -810,7 +902,14 @@ def test_sse_invocation_streams_ndjson_progress_and_respects_lookup_final_bounda
         "phase": "FINAL",
         "tools": [],
         "max_queries": 0,
-        "results": [{"tool": "WRONG_QUESTIONS", "status": "EMPTY", "queried_at": "2026-12-01T00:00:00Z", "summary": "无"}],
+        "results": [
+            {
+                "tool": "WRONG_QUESTIONS",
+                "status": "EMPTY",
+                "queried_at": "2026-12-01T00:00:00Z",
+                "summary": "无",
+            }
+        ],
     }
     lookup_body = invoke_body(lookup_payload, invocation_id="inv-sse-lookup-final")
     lookup_resp = client.post("/v1/invocations", json=lookup_body, headers=headers)

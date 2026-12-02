@@ -61,7 +61,5 @@ def prompt_tokens(assets) -> list[tuple[int, str]]:
                     text = assets.system_prompt(agent, operation, stage)
                 except Exception:  # noqa: BLE001 - unsupported combos are simply absent
                     continue
-                measured.append(
-                    (estimate_tokens(text), f"{agent.agent_key}/{operation}/{stage}")
-                )
+                measured.append((estimate_tokens(text), f"{agent.agent_key}/{operation}/{stage}"))
     return measured

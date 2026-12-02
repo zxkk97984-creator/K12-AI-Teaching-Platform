@@ -94,9 +94,7 @@ async def run_once(settings=None, *, extractor=extract):
                 seconds=settings.memory_max_wait_seconds
             ):
                 interactive_busy = await db.scalar(
-                    select(GenerationJob.id)
-                    .where(GenerationJob.status == "RUNNING")
-                    .limit(1)
+                    select(GenerationJob.id).where(GenerationJob.status == "RUNNING").limit(1)
                 ) or await db.scalar(
                     select(AgentRun.id).where(AgentRun.status == "RUNNING").limit(1)
                 )

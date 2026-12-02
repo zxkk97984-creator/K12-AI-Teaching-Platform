@@ -397,7 +397,9 @@ def test_database_targets_do_not_require_legacy_environment_ids(test_settings, m
 
 
 @pytest.mark.asyncio
-async def test_memory_worker_defers_while_quiz_generation_is_running(content_session, test_settings):
+async def test_memory_worker_defers_while_quiz_generation_is_running(
+    content_session, test_settings
+):
     from app.modules.assessment.models import DesignerSession, GenerationJob
 
     db = content_session

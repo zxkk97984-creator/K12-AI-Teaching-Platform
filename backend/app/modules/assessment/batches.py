@@ -112,7 +112,12 @@ async def generate_batches(factory, *, settings, gateway, job_id, token, materia
 
             last_progress: tuple[int, str] | None = (saved_count, "THINKING")
 
-            async def report_progress(progress: dict[str, object]) -> None:
+            async def report_progress(
+                progress: dict[str, object],
+                *,
+                batch_size: int = batch_size,
+                saved_count: int = saved_count,
+            ) -> None:
                 nonlocal last_progress
                 raw_phase = str(progress.get("phase") or "").upper()
                 if raw_phase not in {"THINKING", "WRITING", "VALIDATING", "RETRYING"}:
@@ -121,7 +126,9 @@ async def generate_batches(factory, *, settings, gateway, job_id, token, materia
                 if type(raw_completed) is not int or raw_completed < 0:
                     return
                 bounded = min(raw_completed, batch_size)
-                phase = "VALIDATING" if bounded >= batch_size and raw_phase != "RETRYING" else raw_phase
+                phase = (
+                    "VALIDATING" if bounded >= batch_size and raw_phase != "RETRYING" else raw_phase
+                )
                 live_count = saved_count + bounded
                 marker = (live_count, phase)
                 if marker == last_progress:
@@ -151,11 +158,15 @@ async def generate_batches(factory, *, settings, gateway, job_id, token, materia
                     # Streaming progress is best-effort and must never fail generation.
                     return
 
-            async def reset_progress(*, phase: str | None = None) -> None:
+            async def reset_progress(
+                *, phase: str | None = None, saved_count: int = saved_count
+            ) -> None:
                 try:
                     async with factory() as reset_db:
                         live_job = await reset_db.scalar(
-                            select(GenerationJob).where(GenerationJob.id == job_id).with_for_update()
+                            select(GenerationJob)
+                            .where(GenerationJob.id == job_id)
+                            .with_for_update()
                         )
                         if (
                             live_job is None
@@ -226,8 +237,12 @@ async def generate_batches(factory, *, settings, gateway, job_id, token, materia
                             if exc.code == "DUPLICATE_QUESTION"
                             else f" 请修正校验问题（{exc.code}）后重新输出合法题目。"
                         )
-                        current_summary = str(request["quiz_spec"].get("misconception_summary") or "")
-                        request["quiz_spec"]["misconception_summary"] = (current_summary + hint)[:1500]
+                        current_summary = str(
+                            request["quiz_spec"].get("misconception_summary") or ""
+                        )
+                        request["quiz_spec"]["misconception_summary"] = (current_summary + hint)[
+                            :1500
+                        ]
                     last_progress = (saved_count, "RETRYING")
                     await reset_progress(phase="RETRYING")
                 except Exception:

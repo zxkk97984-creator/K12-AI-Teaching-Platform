@@ -102,7 +102,7 @@ async def create_invocation(request: Request):
         async def sse_body() -> AsyncIterator[bytes]:
             async for event_name, event_payload in stream:
                 encoded = json.dumps(event_payload, ensure_ascii=False, separators=(",", ":"))
-                yield f"event: {event_name}\ndata: {encoded}\n\n".encode("utf-8")
+                yield f"event: {event_name}\ndata: {encoded}\n\n".encode()
 
         return StreamingResponse(
             sse_body(),

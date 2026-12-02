@@ -770,28 +770,31 @@ async def test_progress_code_and_watching_do_not_leak_hidden_payloads(
 @pytest.mark.asyncio
 async def test_picturebook_progress_remains_owner_scoped(content_session, test_settings):
     from app.modules.learning.models import PicturebookProgress
+    from app.modules.learning.study_content import visible_picturebooks
 
+    stage = "PRIMARY_LOWER"
+    owner_book, other_book = visible_picturebooks(stage)[:2]
+    owner_story_id, other_story_id = owner_book["id"], other_book["id"]
     settings = teaching_settings(test_settings)
-    owner = await student(settings, "lookup.picture.owner", "PRIMARY_LOWER", 2)
-    other = await student(settings, "lookup.picture.other", "PRIMARY_LOWER", 2)
-    content_session.add(PicturebookProgress(owner_user_id=owner.id, story_id="crow", page_index=1))
+    owner = await student(settings, "lookup.picture.owner", stage, 2)
+    other = await student(settings, "lookup.picture.other", stage, 2)
     content_session.add(
-        PicturebookProgress(owner_user_id=other.id, story_id="tortoise", page_index=2)
+        PicturebookProgress(owner_user_id=owner.id, story_id=owner_story_id, page_index=1)
+    )
+    content_session.add(
+        PicturebookProgress(owner_user_id=other.id, story_id=other_story_id, page_index=2)
     )
     await content_session.commit()
-    runtime = LookupRuntime(content_session, owner.id, "PRIMARY_LOWER", settings)
+
+    runtime = LookupRuntime(content_session, owner.id, stage, settings)
     result = await learning_progress(LookupInput(content_type="READING"), {}, runtime=runtime)
     assert result.total == 1
-    assert result.cards[0].target.id == "crow"
-    assert "第 2 页" in result.cards[0].description
-    assert await resolve_target(runtime, result.cards[0].target) == "/picturebooks/crow"
-    assert (
-        await resolve_target(
-            LookupRuntime(content_session, other.id, "PRIMARY_LOWER", settings),
-            result.cards[0].target,
-        )
-        is None
-    )
+    card = result.cards[0]
+    assert card.target.id == owner_story_id
+    assert "第 2 页" in card.description
+    assert await resolve_target(runtime, card.target) == f"/picturebooks/{owner_story_id}"
+    other_runtime = LookupRuntime(content_session, other.id, stage, settings)
+    assert await resolve_target(other_runtime, card.target) is None
 
 
 @pytest.mark.asyncio

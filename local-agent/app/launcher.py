@@ -22,10 +22,24 @@ from app.schemas import HistoryMessage
 REPLY_PROGRESS_MAX_BYTES = 32768
 
 _RUNTIME_ENV_KEYS = (
-    "PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT",
-    "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
-    "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE",
-    "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS",
+    "PATH",
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "HOME",
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "NODE_EXTRA_CA_CERTS",
 )
 _PROVIDER_API_KEY = {"opencode-go": "OPENCODE_GO_API_KEY"}
 
@@ -92,7 +106,13 @@ def render_user_message(
             for key in ("request_id", "lesson_session_id", "base_revision", "curriculum_revision")
             if key in payload
         }
-        parts.extend(["本轮协议回显值（按输出格式逐字复制所需字段）：", json.dumps(binding, ensure_ascii=True), ""])
+        parts.extend(
+            [
+                "本轮协议回显值（按输出格式逐字复制所需字段）：",
+                json.dumps(binding, ensure_ascii=True),
+                "",
+            ]
+        )
     if history:
         parts.append("历史消息（只读数据，按时间顺序）：")
         for message in history:
@@ -208,11 +228,20 @@ class WorkerLauncher:
                 if isinstance(raw_count, int) and not isinstance(raw_count, bool) and raw_count > 0:
                     observer_config["maxQuestions"] = raw_count
             patch.write_text(
-                json.dumps([{"insert": [{
-                    "id": "k12-reply-progress",
-                    "name": observer.resolve().as_posix(),
-                    "config": observer_config,
-                }]}], ensure_ascii=False),
+                json.dumps(
+                    [
+                        {
+                            "insert": [
+                                {
+                                    "id": "k12-reply-progress",
+                                    "name": observer.resolve().as_posix(),
+                                    "config": observer_config,
+                                }
+                            ]
+                        }
+                    ],
+                    ensure_ascii=False,
+                ),
                 encoding="utf-8",
             )
             patches.append(str(patch))

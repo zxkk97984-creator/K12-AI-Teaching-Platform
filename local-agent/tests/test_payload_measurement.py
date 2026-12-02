@@ -28,8 +28,9 @@ def test_payload_bytes_match_the_contract() -> None:
 def test_token_estimates_match_the_contract() -> None:
     document = _contract()
     for case in document["payload_cases"]:
-        assert estimate_tokens(json.dumps(case["payload"], ensure_ascii=False)) == case[
-            "expected_tokens"
-        ], case["name"]
+        assert (
+            estimate_tokens(json.dumps(case["payload"], ensure_ascii=False))
+            == case["expected_tokens"]
+        ), case["name"]
     for case in document["estimate_cases"]:
         assert estimate_tokens(case["text"]) == case["expected_tokens"], case["name"]

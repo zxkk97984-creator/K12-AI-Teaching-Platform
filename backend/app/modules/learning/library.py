@@ -218,9 +218,7 @@ async def library_items(
             display_format = "HTML"
             # The manifest is part of an HTML lesson's content identity.
             digest = (
-                re.sub(
-                    r"-(primary-lower|primary-upper|junior|senior)$", "", resource.stable_slug
-                )
+                re.sub(r"-(primary-lower|primary-upper|junior|senior)$", "", resource.stable_slug)
                 if resource.stable_slug.startswith("lab-v2-")
                 else revision.package_sha256
             )

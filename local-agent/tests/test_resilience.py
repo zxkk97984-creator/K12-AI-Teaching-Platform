@@ -51,8 +51,9 @@ def test_worker_child_receives_only_approved_variables(client, monkeypatch):
         (1, "0.2.2-rc.2\n", (None, "RUNTIME_UNAVAILABLE")),
     ],
 )
-def test_runtime_version_probe_uses_isolated_home(service_env, monkeypatch, exit_code, stdout,
-                                                 expected):
+def test_runtime_version_probe_uses_isolated_home(
+    service_env, monkeypatch, exit_code, stdout, expected
+):
     settings = get_settings()
 
     def run(args, *, env, **kwargs):

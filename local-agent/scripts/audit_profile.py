@@ -143,7 +143,7 @@ def assert_model_route(rows: list[dict]) -> list[str]:
         )
 
     pi_ai = by_id.get("llm-pi-ai", {})
-    providers = ((pi_ai.get("config") or {}).get("providers") or {})
+    providers = (pi_ai.get("config") or {}).get("providers") or {}
     opencode = providers.get("opencode-go") if isinstance(providers, dict) else None
     if not isinstance(opencode, dict):
         problems.append("llm-pi-ai has no opencode-go provider")
