@@ -1181,6 +1181,8 @@ body #companion-panel .conv-composer.conv-composer--compact {
   gap: 4px;
 }
 body #companion-panel .conv-composer--compact .conv-input-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 4px;
 }
 body #companion-panel .conv-composer--compact .conv-input-line textarea {
@@ -1190,6 +1192,12 @@ body #companion-panel .conv-composer--compact .conv-input-line textarea {
   font-size: 15px;
   line-height: 1.55;
 }
-body #companion-panel .conv-composer--compact .conv-composer-actions {
-  gap: 2px;
+body #companion-panel .conv-composer--compact :is(.conv-composer-actions, .conv-voice-control) {
+  display: contents;
+}
+body #companion-panel .conv-composer--compact .conv-voice-feedback:not(:empty) {
+  position: static;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding: 0 6px 4px;
 }

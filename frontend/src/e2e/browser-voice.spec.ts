@@ -190,18 +190,30 @@ test("settings share voice and speed with chapter narration; microphone takes ow
   expect(errors).toEqual([]);
 });
 
-test("compact composer keeps idle speech quiet and shows recording and permission errors", async ({ page }) => {
+test("compact composer keeps voice feedback below the input controls", async ({ page }) => {
   const { errors } = await voiceFixture(page);
   await page.goto(`/conversations?session=${session.id}`);
   await page.getByRole("button", { name: "打开霜铃学习助手" }).click();
   const panel = page.locator("#companion-panel");
   const feedback = panel.locator(".conv-voice-feedback");
+  const expectFeedbackBelowInput = async () => {
+    const controlsBottom = await panel.locator(".conv-input-line :is(textarea, button)").evaluateAll(controls =>
+      Math.max(...controls.map(control => control.getBoundingClientRect().bottom)),
+    );
+    expect((await feedback.boundingBox())!.y).toBeGreaterThanOrEqual(controlsBottom);
+  };
   await expect(feedback).toBeEmpty();
   expect((await panel.locator(".conv-composer").boundingBox())!.height).toBeLessThanOrEqual(76);
   await panel.getByRole("button", { name: "开始语音输入", exact: true }).click();
   await expect(feedback).toContainText("正在听");
+  await expectFeedbackBelowInput();
+  await page.evaluate(() => (window as unknown as {voiceTest:{captures:Array<{onerror:(event:unknown)=>void}>}}).voiceTest.captures.at(-1)!.onerror({error:"no-speech"}));
+  await expect(panel.getByRole("alert")).toContainText("没有识别到语音");
+  await expectFeedbackBelowInput();
+  await panel.getByRole("button", { name: "开始语音输入", exact: true }).click();
   await page.evaluate(() => (window as unknown as {voiceTest:{captures:Array<{onerror:(event:unknown)=>void}>}}).voiceTest.captures.at(-1)!.onerror({error:"not-allowed"}));
   await expect(panel.getByRole("alert")).toContainText("麦克风权限被拒绝");
+  await expectFeedbackBelowInput();
   await panel.getByLabel("想对老师说什么").fill("继续使用文字提问");
   await expect(panel.getByTestId("send-turn")).toBeEnabled();
   expect(errors).toEqual([]);
