@@ -69,6 +69,7 @@ from app.modules.teaching.schemas import (
     SessionDetail,
     SessionSummary,
 )
+from app.modules.teaching.stream_hub import run_stream_hub
 
 
 class SessionNotVisible(Exception):
@@ -493,6 +494,24 @@ async def run_dto(db: AsyncSession, run: AgentRun, *, replay: bool = False) -> R
     binding_kind = await db.scalar(
         select(RemoteBinding.remote_kind).where(RemoteBinding.run_id == run.id)
     )
+    live = (
+        run_stream_hub.get_live_state(str(run.id))
+        if run.status in (RunStatus.QUEUED.value, RunStatus.RUNNING.value)
+        else None
+    )
+    if run.status == RunStatus.RUNNING.value:
+        draft_markdown = (
+            live.draft
+            if (live is not None and live.draft_set and not live.terminal)
+            else run.draft_markdown
+        )
+        progress_label = live.progress_label if (live is not None and not live.terminal) else None
+    elif run.status == RunStatus.QUEUED.value:
+        draft_markdown = None
+        progress_label = live.progress_label if (live is not None and not live.terminal) else None
+    else:
+        draft_markdown = None
+        progress_label = None
     return RunDTO(
         id=run.id,
         session_id=run.session_id,
@@ -503,7 +522,8 @@ async def run_dto(db: AsyncSession, run: AgentRun, *, replay: bool = False) -> R
         fixture=binding_kind == "FIXTURE" or (card or {}).get("fixture") is True,
         error_category=run.error_category,
         stale_reason=run.stale_reason,
-        draft_markdown=(run.draft_markdown if run.status == RunStatus.RUNNING.value else None),
+        draft_markdown=draft_markdown,
+        progress_label=progress_label,
         card=card,
         result_message_id=run.result_message_id,
         created_at=run.created_at,

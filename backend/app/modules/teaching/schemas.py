@@ -130,6 +130,7 @@ class RunDTO(BaseModel):
     error_category: str | None
     stale_reason: str | None
     draft_markdown: str | None = None
+    progress_label: str | None = None
     card: TeachingCardDTO | None
     result_message_id: uuid.UUID | None = None
     created_at: datetime

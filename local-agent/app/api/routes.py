@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import hmac
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError
 
 from app.errors import AgentError, invalid_json, invalid_request
@@ -89,6 +90,25 @@ async def create_invocation(request: Request):
         fields = ", ".join(".".join(str(part) for part in item["loc"]) for item in exc.errors()[:6])
         error = invalid_request(f"request envelope is invalid at: {fields}")
         return JSONResponse(status_code=422, content=_envelope(None, error))
+    wants_sse = "text/event-stream" in request.headers.get("accept", "").lower()
+    if wants_sse:
+        report_progress = request.headers.get(_REPLY_PROGRESS_HEADER) != "0"
+        status, payload, stream = await service.invoke_stream(
+            envelope, report_progress=report_progress
+        )
+        if stream is None:
+            return JSONResponse(status_code=status, content=payload)
+
+        async def sse_body() -> AsyncIterator[bytes]:
+            async for event_name, event_payload in stream:
+                encoded = json.dumps(event_payload, ensure_ascii=False, separators=(",", ":"))
+                yield f"event: {event_name}\ndata: {encoded}\n\n".encode("utf-8")
+
+        return StreamingResponse(
+            sse_body(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
     status, payload = await service.invoke(
         envelope, report_progress=request.headers.get(_REPLY_PROGRESS_HEADER) == "1"
     )

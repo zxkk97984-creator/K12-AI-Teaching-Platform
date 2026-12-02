@@ -123,6 +123,7 @@ async def test_only_free_conversation_page_publishes_provisional_text(
         gateway = client._transport.app.state.gateway
         real_invoke = gateway.invoke
         visible_during_run: list[str | None] = []
+        status_during_run: list[str | None] = []
         active_run_id = ""
 
         async def observe_invoke(operation, payload, **kwargs):
@@ -130,6 +131,7 @@ async def test_only_free_conversation_page_publishes_provisional_text(
             snapshot = await client.get(f"/api/v1/agent-runs/{active_run_id}")
             assert snapshot.status_code == 200
             visible_during_run.append(snapshot.json()["draft_markdown"])
+            status_during_run.append(snapshot.json()["progress_label"])
             return await real_invoke(operation, payload, **kwargs)
 
         gateway.invoke = observe_invoke
@@ -137,6 +139,7 @@ async def test_only_free_conversation_page_publishes_provisional_text(
             (
                 {"page_type": "conversation", "route": "/conversations?session=" + session_id},
                 {"page_type": "practice", "route": "/practice"},
+                {"page_type": "workbench", "route": "/workbench"},
             )
         ):
             sent = await client.post(
@@ -156,8 +159,11 @@ async def test_only_free_conversation_page_publishes_provisional_text(
 
         assert visible_during_run[0]
         assert visible_during_run[1] is None
+        assert status_during_run[1] == "正在结合练习内容核对并整理回答…"
+        assert visible_during_run[2]
         final = await client.get(f"/api/v1/agent-runs/{active_run_id}")
         assert final.json()["draft_markdown"] is None
+        assert final.json()["progress_label"] is None
 
 
 @pytest.mark.asyncio

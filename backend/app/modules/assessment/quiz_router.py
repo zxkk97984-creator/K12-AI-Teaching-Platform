@@ -561,20 +561,13 @@ async def create_student_generation(
                 request.app.state.settings, request.app.state.gateway, job.id
             )
         )
-    return {
-        "job": {
-            "id": str(job.id),
-            "status": job.status,
-            "error_code": job.error_code,
-            "quiz_session_id": str(job.quiz_session_id) if job.quiz_session_id else None,
-        },
-        "quiz": None,
-    }
+    return {"job": _job_public(job), "quiz": None}
 
 
 @router.get("/quiz-generation-jobs")
 async def list_student_generation_jobs(
     conversation_id: uuid.UUID | None = None,
+    chapter_id: uuid.UUID | None = None,
     context: SessionContext = Depends(require_student),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
@@ -583,7 +576,8 @@ async def list_student_generation_jobs(
         requester=context.user,
         purpose="STUDENT",
         source_conversation_id=conversation_id,
-        limit=100 if conversation_id is not None else 20,
+        chapter_id=chapter_id,
+        limit=100 if conversation_id is not None else 30,
     )
     return {"items": [_job_public(job) for job in jobs], "total": len(jobs)}
 

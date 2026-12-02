@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import heapq
 import json
 import logging
 import re
 import subprocess
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 
 from app.assets import Assets
@@ -30,7 +32,14 @@ from app.errors import (
     upstream_rate_limit,
     upstream_uncertain,
 )
-from app.launcher import WorkerLauncher, WorkerOutcome, parse_json_object, runtime_environment
+from app.launcher import (
+    RunPlan,
+    WorkerLauncher,
+    WorkerOutcome,
+    parse_json_object,
+    runtime_environment,
+    tail_reply_stream,
+)
 from app.ledger import TERMINAL, Ledger
 from app.measurement import payload_bytes
 from app.schemas import (
@@ -53,6 +62,61 @@ _FAILURE_CODES = {
     "QUOTA": upstream_quota,
     "MAX_TOKENS": invalid_output,
 }
+
+
+class _RecoverableQuizFailure(Exception):
+    """A single bounded QUIZ_DRAFT retry is safe (zero-token drop or output validation slip)."""
+
+    def __init__(self, reason: str, *, prompt_hint: str | None = None) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.prompt_hint = prompt_hint
+
+
+class _PrioritySlotPool:
+    """Bounded concurrency slots where interactive operations preempt background work."""
+
+    def __init__(self, capacity: int) -> None:
+        self._available = capacity
+        self._waiters: list[tuple[int, int, asyncio.Future[None]]] = []
+        self._seq = 0
+
+    async def acquire(self, *, priority: int, timeout: float) -> None:
+        if self._available > 0 and not self._waiters:
+            self._available -= 1
+            return
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[None] = loop.create_future()
+        self._seq += 1
+        heapq.heappush(self._waiters, (priority, self._seq, future))
+        try:
+            await asyncio.wait_for(asyncio.shield(future), timeout=timeout)
+        except BaseException:
+            if not future.done():
+                future.cancel()
+            elif not future.cancelled():
+                self.release()
+            raise
+
+    def release(self) -> None:
+        while self._waiters:
+            _, _, future = heapq.heappop(self._waiters)
+            if not future.done():
+                future.set_result(None)
+                return
+        self._available += 1
+
+
+def _slot_priority(operation: str) -> int:
+    return 1 if operation == "MEMORY_EXTRACT" else 0
+
+
+def _is_zero_token_usage(usage: dict[str, Any] | None) -> bool:
+    if usage is None:
+        return True
+    if not isinstance(usage, dict):
+        return False
+    return int(usage.get("inputTokens") or 0) == 0 and int(usage.get("outputTokens") or 0) == 0
 
 
 def request_digest(request: InvokeRequest) -> str:
@@ -184,8 +248,9 @@ class LocalAgentService:
         self.runtime_version: str | None = None
         self.runtime_probe = "RUNTIME_UNAVAILABLE"
         self.startup_error: str | None = None
-        self.semaphore = asyncio.Semaphore(settings.concurrency)
+        self.slots = _PrioritySlotPool(settings.concurrency)
         self._cancel_requested: set[str] = set()
+        self._background_tasks: set[asyncio.Task[None]] = set()
 
     # -- lifecycle -------------------------------------------------------
     def startup(self) -> None:
@@ -271,46 +336,19 @@ class LocalAgentService:
         return agent, stage, prompt
 
     # -- public operations ----------------------------------------------
-    async def invoke(
-        self, request: InvokeRequest, *, report_progress: bool = False
-    ) -> tuple[int, dict[str, Any]]:
-        try:
-            if self.runtime_probe == "RUNTIME_UNAVAILABLE":
-                raise runtime_unavailable("DSH runtime failed its startup probe")
-            _, stage, prompt = self._validate(request)
-        except AgentError as exc:
-            return exc.http_status, error_envelope(request, exc)
+    def _progress_mode_for(self, request: InvokeRequest, *, report_progress: bool) -> str | None:
+        if not report_progress:
+            return None
+        if request.operation == "TEACH_TURN":
+            lookup = request.payload.get("lookup_context") or {}
+            is_lookup_final = lookup.get("phase") == "FINAL" and bool(lookup.get("results"))
+            return None if is_lookup_final else "reply"
+        if request.operation == "QUIZ_DRAFT":
+            return "quiz"
+        return None
 
-        digest = request_digest(request)
-        bounded = min(request.timeout_ms, self.settings.max_timeout_ms)
-        try:
-            await asyncio.wait_for(
-                self.semaphore.acquire(), timeout=self.settings.queue_wait_seconds
-            )
-        except TimeoutError:
-            return 429, error_envelope(request, local_capacity("all local agent slots are busy"))
-
-        try:
-            return await self._execute(
-                request, stage, prompt, digest, bounded, report_progress=report_progress
-            )
-        finally:
-            self.semaphore.release()
-
-    async def _execute(
-        self,
-        request: InvokeRequest,
-        stage: str,
-        prompt: str,
-        digest: str,
-        timeout_ms: int,
-        *,
-        report_progress: bool,
-    ) -> tuple[int, dict[str, Any]]:
+    def _admit(self, request: InvokeRequest, digest: str) -> tuple[int, dict[str, Any]] | None:
         assert self.ledger is not None
-        assert self.assets is not None
-        assert self.launcher is not None
-
         admission, row = self.ledger.admit(
             invocation_id=request.invocation_id,
             request_digest=digest,
@@ -340,8 +378,145 @@ class LocalAgentService:
             envelope = failure_envelope(request, cancelled(), status="CANCELLED")
             self.ledger.finish(request.invocation_id, "CANCELLED", envelope.model_dump())
             return 200, envelope.model_dump()
+        return None
+
+    async def _run_plan(
+        self,
+        plan: RunPlan,
+        on_stream_event: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    ) -> WorkerOutcome:
+        assert self.launcher is not None
+        if on_stream_event is None or plan.stream_path is None:
+            return await self.launcher.run(plan)
+        stop = asyncio.Event()
+        stream_path = plan.stream_path
+
+        async def forward() -> None:
+            async for event in tail_reply_stream(stream_path, stop):
+                if plan.cancelled:
+                    break
+                await on_stream_event(event)
+
+        watcher = asyncio.create_task(forward())
+        try:
+            return await self.launcher.run(plan)
+        finally:
+            stop.set()
+            await asyncio.gather(watcher, return_exceptions=True)
+
+    async def invoke(
+        self, request: InvokeRequest, *, report_progress: bool = False
+    ) -> tuple[int, dict[str, Any]]:
+        try:
+            if self.runtime_probe == "RUNTIME_UNAVAILABLE":
+                raise runtime_unavailable("DSH runtime failed its startup probe")
+            _, stage, prompt = self._validate(request)
+        except AgentError as exc:
+            return exc.http_status, error_envelope(request, exc)
+
+        digest = request_digest(request)
+        bounded = min(request.timeout_ms, self.settings.max_timeout_ms)
+        try:
+            await self.slots.acquire(
+                priority=_slot_priority(request.operation),
+                timeout=self.settings.queue_wait_seconds,
+            )
+        except TimeoutError:
+            return 429, error_envelope(request, local_capacity("all local agent slots are busy"))
+
+        try:
+            immediate = self._admit(request, digest)
+            if immediate is not None:
+                return immediate
+            return await self._execute_admitted(
+                request, stage, prompt, bounded, report_progress=report_progress
+            )
+        finally:
+            self.slots.release()
+
+    async def invoke_stream(
+        self, request: InvokeRequest, *, report_progress: bool = True
+    ) -> tuple[
+        int,
+        dict[str, Any] | None,
+        AsyncIterator[tuple[str, dict[str, Any]]] | None,
+    ]:
+        try:
+            if self.runtime_probe == "RUNTIME_UNAVAILABLE":
+                raise runtime_unavailable("DSH runtime failed its startup probe")
+            _, stage, prompt = self._validate(request)
+        except AgentError as exc:
+            return exc.http_status, error_envelope(request, exc), None
+
+        digest = request_digest(request)
+        bounded = min(request.timeout_ms, self.settings.max_timeout_ms)
+        try:
+            await self.slots.acquire(
+                priority=_slot_priority(request.operation),
+                timeout=self.settings.queue_wait_seconds,
+            )
+        except TimeoutError:
+            return 429, error_envelope(request, local_capacity("all local agent slots are busy")), None
+
+        try:
+            immediate = self._admit(request, digest)
+        except BaseException:
+            self.slots.release()
+            raise
+        if immediate is not None:
+            self.slots.release()
+            return immediate[0], immediate[1], None
+
+        queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
+
+        async def emit_progress(event: dict[str, Any]) -> None:
+            await queue.put(("progress", event))
+
+        async def drive() -> None:
+            try:
+                _, result_payload = await self._execute_admitted(
+                    request,
+                    stage,
+                    prompt,
+                    bounded,
+                    report_progress=report_progress,
+                    on_stream_event=emit_progress,
+                )
+                await queue.put(("result", result_payload))
+            finally:
+                self.slots.release()
+                await queue.put(None)
+
+        task = asyncio.create_task(drive())
+        self._background_tasks.add(task)
+        task.add_done_callback(self._background_tasks.discard)
+
+        async def stream() -> AsyncIterator[tuple[str, dict[str, Any]]]:
+            yield "accepted", {"invocation_id": request.invocation_id}
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                yield item
+
+        return 200, None, stream()
+
+    async def _execute_admitted(
+        self,
+        request: InvokeRequest,
+        stage: str,
+        prompt: str,
+        timeout_ms: int,
+        *,
+        report_progress: bool,
+        on_stream_event: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    ) -> tuple[int, dict[str, Any]]:
+        assert self.ledger is not None
+        assert self.assets is not None
+        assert self.launcher is not None
 
         deadline = asyncio.get_running_loop().time() + timeout_ms / 1000
+        progress_mode = self._progress_mode_for(request, report_progress=report_progress)
         try:
             plan = self.launcher.prepare(
                 invocation_id=request.invocation_id,
@@ -353,11 +528,7 @@ class LocalAgentService:
                 payload=request.payload,
                 history=request.history,
                 timeout_ms=timeout_ms,
-                report_progress=(
-                    report_progress
-                    and request.operation == "TEACH_TURN"
-                    and (request.payload.get("lookup_context") or {}).get("phase") != "FINAL"
-                ),
+                progress_mode=progress_mode,
             )
         except AgentError as exc:
             envelope = failure_envelope(
@@ -367,14 +538,21 @@ class LocalAgentService:
             return exc.http_status, envelope.model_dump()
 
         self.ledger.mark_running(request.invocation_id, None)
-        worker = await self.launcher.run(plan)
+        worker = await self._run_plan(plan, on_stream_event)
         try:
-            return self._finish(request, worker, recover_echo=request.operation == "TEACH_TURN")
+            return self._finish(
+                request,
+                worker,
+                recover_echo=request.operation == "TEACH_TURN",
+                recover_quiz=request.operation == "QUIZ_DRAFT",
+            )
         except EchoMismatch as exc:
             remaining = int((deadline - asyncio.get_running_loop().time()) * 1000)
             logger.warning("teaching binding failure code=%s retry=%s", exc.code, remaining >= 20000)
             if remaining < 20000:
                 return self._finish(request, worker)
+            if on_stream_event is not None:
+                await on_stream_event({"t": "reset"})
             try:
                 retry = self.launcher.prepare(
                     invocation_id=request.invocation_id,
@@ -386,6 +564,7 @@ class LocalAgentService:
                     payload=request.payload,
                     history=request.history,
                     timeout_ms=remaining,
+                    progress_mode=progress_mode,
                     echo_retry=True,
                 )
             except AgentError:
@@ -394,7 +573,57 @@ class LocalAgentService:
                 self._cancel_requested.discard(request.invocation_id)
                 self.launcher.cleanup(retry)
                 return self._finish(request, WorkerOutcome(kind="cancelled"))
-            recovered = await self.launcher.run(retry)
+            recovered = await self._run_plan(retry, on_stream_event)
+            recovered.duration_ms += worker.duration_ms
+            if self.ledger.cancel_requested(request.invocation_id):
+                recovered.kind = "cancelled"
+            self._cancel_requested.discard(request.invocation_id)
+            calls = 2 if recovered.kind == "completed" or recovered.phase == "running" else 1
+            return self._finish(request, recovered, upstream_calls=calls)
+        except _RecoverableQuizFailure as exc:
+            remaining = int((deadline - asyncio.get_running_loop().time()) * 1000)
+            will_retry = remaining >= 20000 and not self.ledger.cancel_requested(
+                request.invocation_id
+            )
+            logger.warning("quiz draft recovery reason=%s retry=%s", exc.reason, will_retry)
+            if not will_retry:
+                return self._finish(request, worker)
+            try:
+                retry = self.launcher.prepare(
+                    invocation_id=request.invocation_id,
+                    agent_key=request.agent_key,
+                    operation=request.operation,
+                    stage=stage,
+                    asset_revision=request.asset_revision,
+                    system_prompt=prompt + (exc.prompt_hint or ""),
+                    payload=request.payload,
+                    history=request.history,
+                    timeout_ms=remaining,
+                    progress_mode=progress_mode,
+                    echo_retry=True,
+                )
+            except AgentError:
+                return self._finish(request, worker)
+            if retry.progress_path is not None:
+                try:
+                    retry.progress_path.write_text(
+                        json.dumps(
+                            {
+                                "attempt_id": retry.session_id,
+                                "revision": 0,
+                                "phase": "retrying",
+                                "completed_questions": 0,
+                            }
+                        ),
+                        encoding="utf-8",
+                    )
+                except OSError:
+                    pass
+            if self.ledger.cancel_requested(request.invocation_id):
+                self._cancel_requested.discard(request.invocation_id)
+                self.launcher.cleanup(retry)
+                return self._finish(request, WorkerOutcome(kind="cancelled"))
+            recovered = await self._run_plan(retry, on_stream_event)
             recovered.duration_ms += worker.duration_ms
             if self.ledger.cancel_requested(request.invocation_id):
                 recovered.kind = "cancelled"
@@ -403,7 +632,12 @@ class LocalAgentService:
             return self._finish(request, recovered, upstream_calls=calls)
 
     def _finish(
-        self, request: InvokeRequest, worker: WorkerOutcome, *, recover_echo: bool = False,
+        self,
+        request: InvokeRequest,
+        worker: WorkerOutcome,
+        *,
+        recover_echo: bool = False,
+        recover_quiz: bool = False,
         upstream_calls: int | None = None,
     ) -> tuple[int, dict[str, Any]]:
         assert self.ledger is not None
@@ -459,6 +693,13 @@ class LocalAgentService:
         if finish_reason != "completed":
             code = str(payload.get("failure_code") or "")
             factory = _FAILURE_CODES.get(code)
+            if (
+                recover_quiz
+                and finish_reason != "max-tokens"
+                and factory is None
+                and _is_zero_token_usage(usage)
+            ):
+                raise _RecoverableQuizFailure(f"upstream:{finish_reason or 'error'}")
             if finish_reason == "max-tokens":
                 error = invalid_output("model output was truncated by the token limit")
             elif factory is not None:
@@ -495,6 +736,14 @@ class LocalAgentService:
         except AgentError as exc:
             if isinstance(exc, EchoMismatch) and recover_echo:
                 raise
+            if recover_quiz:
+                raise _RecoverableQuizFailure(
+                    exc.message,
+                    prompt_hint=(
+                        f"\n上一次草稿未通过校验（{exc.message[:160]}），"
+                        "请修正该问题并仅输出合法 JSON 对象。"
+                    ),
+                ) from exc
             envelope = failure_envelope(
                 request,
                 exc,
@@ -507,6 +756,14 @@ class LocalAgentService:
             self.ledger.finish(request.invocation_id, "FAILED", envelope.model_dump())
             return 200, envelope.model_dump()
         except ValueError as exc:
+            if recover_quiz:
+                raise _RecoverableQuizFailure(
+                    str(exc),
+                    prompt_hint=(
+                        f"\n上一次草稿格式无效（{str(exc)[:160]}），"
+                        "请严格按契约仅输出单个合法 JSON 对象。"
+                    ),
+                ) from exc
             error = invalid_output(f"model output rejected: {exc}")
             envelope = failure_envelope(
                 request,

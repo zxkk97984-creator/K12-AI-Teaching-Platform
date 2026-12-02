@@ -16,11 +16,14 @@ import httpx
 
 from app.integrations.knodo.errors import GatewayError, GatewayErrorCategory
 from app.integrations.knodo.operations import Operation
-from app.integrations.knodo.partial import partial_top_level_string
+from app.integrations.knodo.partial import partial_teaching_markdown
 from app.integrations.knodo.types import BackendOutcome, TargetSpec
 
 _PROGRESS_HEADERS = {"X-K12-Reply-Progress": "1"}
+_STREAM_HEADERS = {"Accept": "text/event-stream", "X-K12-Reply-Progress": "1"}
 _PROGRESS_INTERVAL = 0.15
+_QUIZ_PROGRESS_INTERVAL = 0.5
+_QUIZ_PROGRESS_PHASES = frozenset({"thinking", "writing", "validating", "retrying"})
 _MAX_PROGRESS_BYTES = 32768
 _MEMORY_RECOVERY_SECONDS = 5.0
 
@@ -117,6 +120,7 @@ class LocalAgentClient:
         history: list[dict[str, str]] | None = None,
         cancel: asyncio.Event | None = None,
         on_content: Callable[[str | None], Awaitable[None]] | None = None,
+        on_progress: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
         skill_id: str | None = None,
     ) -> BackendOutcome:
         if target.agent_key is None or target.asset_revision is None:
@@ -147,24 +151,44 @@ class LocalAgentClient:
             watchers.append(cancel_watcher)
         headers = None
         progress_done = None
-        if (
+        lookup_context = payload.get("lookup_context") if isinstance(payload, dict) else None
+        is_lookup_final = (
+            isinstance(lookup_context, dict)
+            and lookup_context.get("phase") == "FINAL"
+            and bool(lookup_context.get("results"))
+        )
+        stream_reply = (
             on_content is not None
             and operation_name == Operation.TEACH_TURN.value
-            and isinstance(payload, dict)
-            and (payload.get("lookup_context") or {}).get("phase") != "FINAL"
+            and not is_lookup_final
+        )
+        if (
+            not stream_reply
+            and on_progress is not None
+            and operation_name == Operation.QUIZ_DRAFT.value
         ):
             headers = _PROGRESS_HEADERS
             progress_done = asyncio.Event()
             watchers.append(
                 asyncio.create_task(
-                    self._follow_reply(invocation_id, on_content, cancel, progress_done)
+                    self._follow_quiz_progress(invocation_id, on_progress, cancel, progress_done)
                 )
             )
         is_memory = operation_name == Operation.MEMORY_EXTRACT
-        request_options = (
-            {"timeout": httpx.Timeout(timeout_seconds, connect=10.0)} if is_memory else {}
+        http_timeout = (
+            timeout_seconds if is_memory else max(timeout_seconds + 10.0, timeout_seconds)
         )
+        request_options = {"timeout": httpx.Timeout(http_timeout, connect=10.0)}
         try:
+            if stream_reply:
+                assert on_content is not None
+                return await self._invoke_sse(
+                    body=body,
+                    target=target,
+                    on_content=on_content,
+                    cancel=cancel,
+                    request_options=request_options,
+                )
             response = await self._client.post(
                 "/v1/invocations", json=body, headers=headers, **request_options
             )
@@ -205,6 +229,135 @@ class LocalAgentClient:
         if not isinstance(envelope, dict):
             if is_memory:
                 return await self._recover_memory(invocation_id, target)
+            return BackendOutcome(
+                error=GatewayError(GatewayErrorCategory.SERVER, "LOCAL_PROTOCOL_ERROR"),
+                upstream_calls=1,
+            )
+        return self._result_from_envelope(envelope, target)
+
+    async def _invoke_sse(
+        self,
+        *,
+        body: dict[str, Any],
+        target: TargetSpec,
+        on_content: Callable[[str | None], Awaitable[None]],
+        cancel: asyncio.Event | None,
+        request_options: dict[str, Any],
+    ) -> BackendOutcome:
+        async with self._client.stream(
+            "POST",
+            "/v1/invocations",
+            json=body,
+            headers=_STREAM_HEADERS,
+            **request_options,
+        ) as response:
+            if response.status_code != 200:
+                await response.aread()
+                return BackendOutcome(error=self._envelope_error(response), upstream_calls=1)
+            content_type = response.headers.get("content-type", "").lower()
+            if not content_type.startswith("text/event-stream"):
+                await response.aread()
+                try:
+                    envelope = response.json()
+                except ValueError:
+                    envelope = None
+                if not isinstance(envelope, dict):
+                    return BackendOutcome(
+                        error=GatewayError(GatewayErrorCategory.SERVER, "LOCAL_PROTOCOL_ERROR"),
+                        upstream_calls=1,
+                    )
+                return self._result_from_envelope(envelope, target)
+
+            envelope: dict[str, Any] | None = None
+            event_name = "message"
+            data_lines: list[str] = []
+            attempt_id: str | None = None
+            document = ""
+            published: str | None = None
+
+            async def dispatch(name: str, lines: list[str]) -> None:
+                nonlocal envelope, attempt_id, document, published
+                if not lines:
+                    return
+                try:
+                    payload = json.loads("\n".join(lines))
+                except (json.JSONDecodeError, ValueError):
+                    return
+                if not isinstance(payload, dict):
+                    return
+                if name == "result":
+                    envelope = payload
+                    return
+                if name != "progress" or (cancel is not None and cancel.is_set()):
+                    return
+                kind = payload.get("t")
+                if kind in ("reset", "overflow"):
+                    attempt_id = None
+                    document = ""
+                    if published is not None:
+                        await on_content(None)
+                        published = None
+                    return
+                if kind == "start":
+                    attempt_id = str(payload.get("a") or "")
+                    document = ""
+                    if published is not None:
+                        await on_content(None)
+                        published = None
+                    return
+                if kind == "end":
+                    if not payload.get("c"):
+                        document = ""
+                        if published is not None:
+                            await on_content(None)
+                            published = None
+                    return
+                if kind == "delta":
+                    attempt = str(payload.get("a") or "")
+                    delta = payload.get("d")
+                    if not isinstance(delta, str) or not delta:
+                        return
+                    if attempt != attempt_id:
+                        attempt_id = attempt
+                        document = ""
+                        if published is not None:
+                            await on_content(None)
+                            published = None
+                    if len(document) + len(delta) > _MAX_PROGRESS_BYTES:
+                        document = ""
+                        if published is not None:
+                            await on_content(None)
+                            published = None
+                        return
+                    document += delta
+                    visible = partial_teaching_markdown(document)
+                    if published is not None and (
+                        visible is None or not visible.startswith(published)
+                    ):
+                        await on_content(None)
+                        published = None
+                    if visible and visible != published:
+                        await on_content(visible)
+                        published = visible
+
+            async for line in response.aiter_lines():
+                if line == "":
+                    await dispatch(event_name, data_lines)
+                    event_name = "message"
+                    data_lines = []
+                    if envelope is not None:
+                        break
+                    continue
+                if line.startswith(":"):
+                    continue
+                if line.startswith("event:"):
+                    event_name = line[6:].strip() or "message"
+                elif line.startswith("data:"):
+                    data_lines.append(line[5:].lstrip(" "))
+            if envelope is None and data_lines:
+                await dispatch(event_name, data_lines)
+
+        if not isinstance(envelope, dict):
             return BackendOutcome(
                 error=GatewayError(GatewayErrorCategory.SERVER, "LOCAL_PROTOCOL_ERROR"),
                 upstream_calls=1,
@@ -336,7 +489,7 @@ class LocalAgentClient:
             document = progress.get("text")
             visible = None
             if isinstance(document, str) and len(document) <= _MAX_PROGRESS_BYTES:
-                visible = partial_top_level_string(document, "message_markdown")
+                visible = partial_teaching_markdown(document)
 
             if published is not None and (
                 attempt != attempt_id or visible is None or not visible.startswith(published)
@@ -348,6 +501,57 @@ class LocalAgentClient:
                 published = visible
             attempt_id = attempt
             last_revision = revision
+
+    async def _follow_quiz_progress(
+        self,
+        invocation_id: str,
+        on_progress: Callable[[dict[str, Any]], Awaitable[None]],
+        cancel: asyncio.Event | None,
+        done: asyncio.Event,
+    ) -> None:
+        last_revision = -1
+        attempt_id: str | None = None
+        last_emitted: tuple[str, int] | None = None
+        while cancel is None or not cancel.is_set():
+            try:
+                await asyncio.wait_for(done.wait(), timeout=_QUIZ_PROGRESS_INTERVAL)
+                return
+            except TimeoutError:
+                pass
+            if done.is_set() or (cancel is not None and cancel.is_set()):
+                return
+            state = await self.get_invocation(invocation_id, include_progress=True)
+            if done.is_set():
+                return
+            if state is None or state.get("invocation_id") != invocation_id:
+                continue
+            if state.get("status") not in ("ADMITTED", "RUNNING"):
+                return
+            progress = state.get("progress")
+            if not isinstance(progress, dict):
+                continue
+            if cancel is not None and cancel.is_set():
+                continue
+
+            revision = progress.get("revision")
+            attempt = progress.get("attempt_id")
+            if type(revision) is not int or not isinstance(attempt, str):
+                continue
+            if attempt != attempt_id:
+                last_revision = -1
+            if revision <= last_revision:
+                continue
+            phase = progress.get("phase")
+            completed = progress.get("completed_questions")
+            if phase not in _QUIZ_PROGRESS_PHASES or type(completed) is not int or completed < 0:
+                continue
+
+            attempt_id = attempt
+            last_revision = revision
+            key = (phase, completed)
+            if key != last_emitted:
+                last_emitted = key
+                await on_progress({"phase": phase, "completed_questions": completed})
 
     async def get_invocation(
         self, invocation_id: str, *, include_progress: bool = False

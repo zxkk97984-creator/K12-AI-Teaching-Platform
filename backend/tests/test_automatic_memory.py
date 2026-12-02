@@ -394,3 +394,68 @@ def test_database_targets_do_not_require_legacy_environment_ids(test_settings, m
     )
     settings = Settings(**values)
     assert settings.knodo_tutor_bot_id is None
+
+
+@pytest.mark.asyncio
+async def test_memory_worker_defers_while_quiz_generation_is_running(content_session, test_settings):
+    from app.modules.assessment.models import DesignerSession, GenerationJob
+
+    db = content_session
+    settings = test_settings.model_copy(
+        update={
+            "gateway_mode": "fixture",
+            "memory_coalesce_seconds": 0,
+            "memory_max_wait_seconds": 120,
+        }
+    )
+    user = await student(settings, "auto.defer.quiz")
+    session = await create_free_session(db, settings=settings, user=user)
+    run, _ = await create_turn(
+        db,
+        user=user,
+        session=session,
+        operation="TEACH_TURN",
+        message="我喜欢机器人编程。",
+        idempotency_key="auto-defer-turn",
+    )
+    run.status = "SUCCEEDED"
+    await enqueue_run(db, run)
+    designer_session = DesignerSession(
+        owner_user_id=user.id,
+        chapter_id=None,
+        revision_id=None,
+        source_conversation_id=session.id,
+        curriculum_revision="conv:r1",
+        stage="JUNIOR",
+    )
+    db.add(designer_session)
+    await db.flush()
+    active_job = GenerationJob(
+        owner_user_id=user.id,
+        designer_session_id=designer_session.id,
+        chapter_id=None,
+        revision_id=None,
+        source_conversation_id=session.id,
+        operation="QUIZ_DRAFT",
+        purpose="STUDENT",
+        request_id="defer-check-1",
+        request_hash="h" * 64,
+        request_config={},
+        status="RUNNING",
+        gateway_mode="fixture",
+        fixture=True,
+        request_summary={"count": 3, "generated_count": 0},
+    )
+    db.add(active_job)
+    await db.commit()
+
+    # While quiz generation is RUNNING, memory extraction defers without burning attempts.
+    assert await run_once(settings) == 0
+    queued_task = await db.scalar(select(MemoryTask).where(MemoryTask.owner_user_id == user.id))
+    assert queued_task is not None and queued_task.status == "QUEUED" and queued_task.attempt == 0
+
+    # Once the quiz job finishes, memory extraction runs on the very next poll.
+    active_job.status = "SUCCEEDED"
+    await db.commit()
+    assert await run_once(settings) == 1
+    assert len(list(await db.scalars(select(PersonalMemoryItem)))) == 1

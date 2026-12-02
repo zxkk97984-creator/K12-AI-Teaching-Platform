@@ -319,7 +319,7 @@ async def test_fake_source_and_resource_are_rejected_qa13(content_session, test_
     assert outcome == RunStatus.FAILED.value
     run = await content_session.scalar(select(AgentRun).where(AgentRun.id == uuid.UUID(run_id)))
     assert run.error_category == "SOURCE_NOT_ALLOWED"
-    assert running_draft is None
+    assert running_draft == "这段课程解释未经来源审查，不得提前显示给学生。"
     assert run.draft_markdown is None
     assert await _count(content_session, ConversationMessage) == 1
 
@@ -428,3 +428,49 @@ async def test_history_endpoint_shows_real_records(content_session, test_setting
     assert body["messages"][0]["content_markdown"] == "历史记录"
     assert body["messages"][1]["card"]["message_markdown"]
     assert [message["run_id"] for message in body["messages"]] == [run_id, run_id]
+
+
+@pytest.mark.asyncio
+async def test_sse_hub_delivers_live_status_and_incremental_drafts(
+    content_session, test_settings: Settings
+):
+    settings = teaching_settings(test_settings, teaching_autorun=False)
+    _, session = await _setup(settings, content_session, "t12.livehub")
+    client = create_app_client(settings)
+    async with client:
+        await login(client, "t12.livehub", "synthetic-pass-1")
+        created = await client.post(
+            f"/api/v1/lesson-sessions/{session.id}/turns",
+            json={"message": "流式推送测试", "idempotency_key": "livehub-key"},
+            headers=await csrf_headers(client),
+        )
+        assert created.status_code == 202
+        run_id = created.json()["run"]["id"]
+        gateway = client._transport.app.state.gateway
+        real_invoke = gateway.invoke
+
+        async def streaming_invoke(operation, payload, **kwargs):
+            await asyncio.sleep(0.05)
+            await kwargs["on_content"]("第一步：")
+            await asyncio.sleep(0.05)
+            await kwargs["on_content"]("第一步：先看条件。")
+            await asyncio.sleep(0.05)
+            return await real_invoke(operation, payload, **kwargs)
+
+        gateway.invoke = streaming_invoke
+        reader = asyncio.create_task(_read_sse_until(client, run_id, "done", timeout=10.0))
+        await asyncio.sleep(0.05)
+        outcome = await teaching_worker.execute_run(settings, gateway, run_id)
+        events = await reader
+
+    assert outcome == RunStatus.SUCCEEDED.value
+    drafts = [
+        payload["draft_markdown"]
+        for name, payload in events
+        if name == "update" and payload.get("draft_markdown")
+    ]
+    assert "第一步：" in drafts
+    assert "第一步：先看条件。" in drafts
+    done = [payload for name, payload in events if name == "done"][0]
+    assert done["draft_markdown"] is None
+    assert done["progress_label"] is None

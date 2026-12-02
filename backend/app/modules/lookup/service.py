@@ -555,7 +555,15 @@ async def learning_progress(params: LookupInput, context: dict, *, runtime: Look
                 if row.purpose == "EXAMPLE":
                     description = f"示例运行：{execution}（示例运行不计成绩）"
                 elif row.deterministic_score is not None:
-                    description += f"；已记录成绩：{row.deterministic_score:g}"
+                    grading = (
+                        (row.result or {}).get("grading") if isinstance(row.result, dict) else None
+                    )
+                    scale = (
+                        grading.get("score_scale")
+                        if isinstance(grading, dict) and isinstance(grading.get("score_scale"), int)
+                        else 100
+                    )
+                    description += f"；已记录成绩：{row.deterministic_score:g} / {scale}"
                 target = LookupTarget(type="CODE_RUN", id=str(row.id))
                 route = f"/code?task={row.task_id}&revision={row.task_revision}&run={row.id}"
             if _matches(params, title, description):

@@ -26,25 +26,39 @@ FORBIDDEN_MARKERS = (
     "reference_solution",
     "-----BEGIN",
 )
+_LOWER_FORBIDDEN_MARKERS = tuple(marker.lower() for marker in FORBIDDEN_MARKERS)
+_MAX_MARKER_PREFIX = max(len(marker) for marker in _LOWER_FORBIDDEN_MARKERS) - 1
 CONTROL_CHARS = (
     {chr(code) for code in range(0, 9)} | {chr(11), chr(12)} | {chr(code) for code in range(14, 32)}
 )
 
 
+def _trailing_marker_prefix_length(lowered: str) -> int:
+    """Return length of the longest suffix that starts any forbidden marker."""
+
+    max_check = min(len(lowered), _MAX_MARKER_PREFIX)
+    for size in range(max_check, 0, -1):
+        suffix = lowered[-size:]
+        if any(marker.startswith(suffix) for marker in _LOWER_FORBIDDEN_MARKERS):
+            return size
+    return 0
+
+
 def safe_partial_markdown(text: str, *, max_chars: int) -> str | None:
     """Return a cautious visible prefix, or None if the draft is unsafe.
 
-    Hold back enough trailing characters to catch a forbidden marker split
-    across multiple upstream chunks before any part of that marker is shown.
+    Hold back only a trailing suffix that could start a forbidden marker split
+    across multiple upstream chunks, keeping zero holdback on ordinary prose.
     The complete response still needs full schema and teaching validation.
     """
 
     if len(text) > max_chars or any(char in CONTROL_CHARS for char in text):
         return None
-    if any(marker.lower() in text.lower() for marker in FORBIDDEN_MARKERS):
+    lowered = text.lower()
+    if any(marker in lowered for marker in _LOWER_FORBIDDEN_MARKERS):
         return None
-    holdback = max(map(len, FORBIDDEN_MARKERS)) - 1
-    return text[: max(0, len(text) - holdback)]
+    holdback = _trailing_marker_prefix_length(lowered)
+    return text[: len(text) - holdback] if holdback else text
 
 
 def _allowed(context: dict[str, Any], allowance: dict[str, Any] | None, key: str) -> set[str]:

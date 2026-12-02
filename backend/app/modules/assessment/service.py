@@ -275,6 +275,23 @@ async def enqueue_student_generation(
         if existing.request_hash != request_hash:
             raise ValueError("同一幂等键对应不同的出题配置") from None
         return existing
+    in_flight = await db.scalar(
+        select(GenerationJob)
+        .where(
+            GenerationJob.owner_user_id == requester.id,
+            GenerationJob.purpose == "STUDENT",
+            GenerationJob.request_hash == request_hash,
+            GenerationJob.status.in_(("QUEUED", "RUNNING")),
+        )
+        .order_by(GenerationJob.created_at.desc())
+        .limit(1)
+    )
+    if in_flight is not None:
+        return in_flight
+    default_counts = {"PRIMARY_LOWER": 1, "PRIMARY_UPPER": 2, "JUNIOR": 3, "SENIOR": 3}
+    effective_count = (
+        question_count if question_count is not None else default_counts.get(material.stage, 3)
+    )
     request_id = f"student-quiz-{uuid.uuid4().hex[:20]}"
     request_config["request_id"] = request_id
     designer_session = DesignerSession(
@@ -304,7 +321,10 @@ async def enqueue_student_generation(
         fixture=settings.gateway_mode == "fixture",
         request_summary={
             "request_id": request_id,
-            "count": question_count,
+            "chapter_id": str(material.chapter_id),
+            "topic": material.chapter_title,
+            "count": effective_count,
+            "generated_count": 0,
             "difficulty": difficulty,
             "question_types": list(question_types or []),
             "objective_ids": list(objective_ids or []),
@@ -400,6 +420,7 @@ async def enqueue_conversation_generation(
             "source_message_id": str(message_id),
             "topic": snapshot["topic"],
             "count": question_count,
+            "generated_count": 0,
             "difficulty": difficulty,
             "question_types": list(question_types or []),
         },
@@ -610,12 +631,15 @@ async def list_jobs(
     limit: int = 20,
     purpose: str | None = None,
     source_conversation_id: uuid.UUID | None = None,
+    chapter_id: uuid.UUID | None = None,
 ) -> list[GenerationJob]:
     statement = select(GenerationJob).where(GenerationJob.owner_user_id == requester.id)
     if purpose is not None:
         statement = statement.where(GenerationJob.purpose == purpose)
     if source_conversation_id is not None:
         statement = statement.where(GenerationJob.source_conversation_id == source_conversation_id)
+    if chapter_id is not None:
+        statement = statement.where(GenerationJob.chapter_id == chapter_id)
     rows = await db.scalars(statement.order_by(GenerationJob.created_at.desc()).limit(limit))
     return list(rows)
 

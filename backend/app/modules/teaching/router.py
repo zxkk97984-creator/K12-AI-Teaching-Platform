@@ -65,6 +65,7 @@ from app.modules.teaching.service import (
     start_event_run,
     update_session,
 )
+from app.modules.teaching.stream_hub import run_stream_hub
 
 router = APIRouter(tags=["teaching"])
 
@@ -458,6 +459,7 @@ async def cancel_agent_run(
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="运行不存在")
     signal_cancel(str(run_id))  # fast path for the in-process worker only
+    run_stream_hub.publish_terminal(str(run_id))
     return await run_dto(db, run)
 
 
@@ -482,34 +484,82 @@ async def stream_agent_run(
 
     async def event_stream() -> AsyncIterator[bytes]:
         factory = session_factory(settings)
-        last_state: tuple[str, str | None] | None = None
+        run_key = str(run_id)
+        last_state: tuple[str, str | None, str | None] | None = None
+        cached_payload: dict | None = None
         last_emit = time.monotonic()
-        while True:
-            async with factory() as stream_db:
-                current = await stream_db.scalar(
-                    select(AgentRun).where(
-                        AgentRun.id == run_id, AgentRun.owner_user_id == owner_id
-                    )
+        last_db_check = 0.0
+        async with run_stream_hub.subscribe(run_key) as waiter:
+            while True:
+                now = time.monotonic()
+                live = run_stream_hub.get_live_state(run_key)
+                need_db = (
+                    cached_payload is None
+                    or live is None
+                    or live.terminal
+                    or now - last_db_check >= settings.teaching_sse_poll_seconds
                 )
-                if current is None:
-                    yield b'event: failed\ndata: {"status": "MISSING"}\n\n'
+                if need_db:
+                    async with factory() as stream_db:
+                        current = await stream_db.scalar(
+                            select(AgentRun).where(
+                                AgentRun.id == run_id, AgentRun.owner_user_id == owner_id
+                            )
+                        )
+                        if current is None:
+                            yield b'event: failed\ndata: {"status": "MISSING"}\n\n'
+                            return
+                        payload = (await run_dto(stream_db, current)).model_dump(mode="json")
+                    cached_payload = payload
+                    last_db_check = time.monotonic()
+                else:
+                    assert cached_payload is not None and live is not None
+                    payload = {
+                        **cached_payload,
+                        "status": (
+                            RunStatus.RUNNING.value
+                            if (live.draft_set or live.progress_label)
+                            else cached_payload["status"]
+                        ),
+                        "draft_markdown": (
+                            live.draft if live.draft_set else cached_payload["draft_markdown"]
+                        ),
+                        "progress_label": live.progress_label,
+                    }
+                    cached_payload = payload
+
+                state = (
+                    payload["status"],
+                    payload["draft_markdown"],
+                    payload.get("progress_label"),
+                )
+                if state != last_state:
+                    last_state = state
+                    last_emit = time.monotonic()
+                    body_text = json.dumps(payload, ensure_ascii=False)
+                    yield f"event: update\ndata: {body_text}\n\n".encode()
+                if payload["status"] in TERMINAL_RUN_STATUSES:
+                    event = _TERMINAL_EVENT.get(payload["status"], "failed")
+                    terminal_text = json.dumps(payload, ensure_ascii=False)
+                    yield f"event: {event}\ndata: {terminal_text}\n\n".encode()
                     return
-                payload = (await run_dto(stream_db, current)).model_dump(mode="json")
-            state = (payload["status"], payload["draft_markdown"])
-            if state != last_state:
-                last_state = state
-                last_emit = time.monotonic()
-                body_text = json.dumps(payload, ensure_ascii=False)
-                yield f"event: update\ndata: {body_text}\n\n".encode()
-            if payload["status"] in TERMINAL_RUN_STATUSES:
-                event = _TERMINAL_EVENT.get(payload["status"], "failed")
-                terminal_text = json.dumps(payload, ensure_ascii=False)
-                yield f"event: {event}\ndata: {terminal_text}\n\n".encode()
-                return
-            if time.monotonic() - last_emit >= settings.teaching_sse_heartbeat_seconds:
-                last_emit = time.monotonic()
-                yield b": ping\n\n"
-            await asyncio.sleep(settings.teaching_sse_poll_seconds)
+                if time.monotonic() - last_emit >= settings.teaching_sse_heartbeat_seconds:
+                    last_emit = time.monotonic()
+                    yield b": ping\n\n"
+                waiter.clear()
+                latest_live = run_stream_hub.get_live_state(run_key)
+                if latest_live is not None and (
+                    latest_live.terminal
+                    or (latest_live.draft_set and latest_live.draft != last_state[1])
+                    or latest_live.progress_label != last_state[2]
+                ):
+                    continue
+                try:
+                    await asyncio.wait_for(
+                        waiter.wait(), timeout=settings.teaching_sse_poll_seconds
+                    )
+                except TimeoutError:
+                    pass
 
     return StreamingResponse(
         event_stream(),

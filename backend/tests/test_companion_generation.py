@@ -331,3 +331,135 @@ async def test_chapter_context_and_twenty_question_group(content_session, test_s
             headers=headers,
         )
         assert invalid.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_live_quiz_progress_updates_and_resets_on_batch_failure(content_session, test_settings):
+    await create_synthetic_user(
+        test_settings,
+        username="companion.liveprogress",
+        password="synthetic-pass-1",
+        stage="JUNIOR",
+        grade=7,
+    )
+    app = create_app(
+        test_settings.model_copy(update={"gateway_mode": "fixture", "assessment_autorun": True})
+    )
+    original = app.state.gateway.invoke
+    saw_mid_progress: list[tuple[int, str | None]] = []
+    batch_call = 0
+
+    async def progress_then_fail_second(operation, payload, **options):
+        nonlocal batch_call
+        batch_call += 1
+        on_progress = options.get("on_progress")
+        if batch_call == 1:
+            if on_progress is not None:
+                await on_progress({"phase": "writing", "completed_questions": 2})
+                async with httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:15173"
+                ) as probe:
+                    await login(probe, "companion.liveprogress", "synthetic-pass-1")
+                    jobs = (await probe.get("/api/v1/quiz-generation-jobs")).json()["items"]
+                    summary = jobs[0]["request_summary"]
+                    saw_mid_progress.append((summary["generated_count"], summary.get("progress_phase")))
+            return await original(operation, payload, **options)
+        if on_progress is not None:
+            await on_progress({"phase": "writing", "completed_questions": 3})
+        raise RuntimeError("transient upstream failure")
+
+    app.state.gateway.invoke = progress_then_fail_second
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:15173"
+    ) as client:
+        await login(client, "companion.liveprogress", "synthetic-pass-1")
+        headers = await csrf_headers(client)
+        conversation = (await client.post("/api/v1/conversations", json={}, headers=headers)).json()
+        response = await client.post(
+            "/api/v1/quiz-generation-jobs",
+            json={
+                "conversation_id": conversation["id"],
+                "student_request": "围绕数据分类生成 10 题",
+                "knowledge_point": "数据分类",
+                "ordinary_question_count": 10,
+                "idempotency_key": "live-progress-reset-check",
+            },
+            headers=headers,
+        )
+        job = await wait_job(client, response.json()["job"]["id"])
+        assert saw_mid_progress == [(2, "WRITING")]
+        assert job["status"] == "FAILED"
+        # Batch 2 streamed up to 3 before failing, so generated_count must reset to saved batch 1 (5).
+        assert job["request_summary"]["generated_count"] == 5
+        assert job["request_summary"].get("progress_phase") is None
+
+
+@pytest.mark.asyncio
+async def test_local_mode_batch_auto_retries_duplicate_question(content_session, test_settings, monkeypatch):
+    from app.integrations.knodo.gateway import build_gateway
+    from app.modules.ai.models import AIConfiguration
+    from app.scripts.configure_local_agent import apply_local_routes, asset_revision
+
+    revision = asset_revision()
+    data = apply_local_routes({"agents": [], "routes": [], "capabilities": []}, revision)
+    content_session.add(AIConfiguration(id=1, revision=1, data=data))
+    await content_session.commit()
+
+    await create_synthetic_user(
+        test_settings,
+        username="companion.localretry",
+        password="synthetic-pass-1",
+        stage="JUNIOR",
+        grade=7,
+    )
+    monkeypatch.setenv("LOCAL_AGENT_TOKEN", "synthetic-local-token")
+    local_settings = test_settings.model_copy(
+        update={
+            "gateway_mode": "local",
+            "local_agent_base_url": "http://127.0.0.1:18082",
+            "agent_local_enabled": True,
+            "assessment_autorun": True,
+        }
+    )
+    fixture_gateway = build_gateway(test_settings.model_copy(update={"gateway_mode": "fixture"}))
+    app = create_app(local_settings)
+    calls = 0
+    first_stem = None
+    seen_hints: list[str] = []
+
+    async def dup_once_then_ok(operation, payload, **options):
+        nonlocal calls, first_stem
+        calls += 1
+        seen_hints.append(str(payload["quiz_spec"].get("misconception_summary") or ""))
+        result = await fixture_gateway.invoke(operation, payload)
+        if calls == 1:
+            first_stem = result.output["questions"][0]["stem"]
+            return result
+        if calls == 2:
+            dup = copy.deepcopy(result.output)
+            dup["questions"][0]["stem"] = first_stem
+            return result.model_copy(update={"output": dup})
+        return result
+
+    app.state.gateway.invoke = dup_once_then_ok
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:15173"
+    ) as client:
+        await login(client, "companion.localretry", "synthetic-pass-1")
+        headers = await csrf_headers(client)
+        conversation = (await client.post("/api/v1/conversations", json={}, headers=headers)).json()
+        response = await client.post(
+            "/api/v1/quiz-generation-jobs",
+            json={
+                "conversation_id": conversation["id"],
+                "student_request": "围绕数据分类生成 10 题",
+                "knowledge_point": "数据分类",
+                "ordinary_question_count": 10,
+                "idempotency_key": "local-auto-retry-dup",
+            },
+            headers=headers,
+        )
+        job = await wait_job(client, response.json()["job"]["id"])
+        assert job["status"] == "SUCCEEDED", job
+        assert calls == 3
+        assert "重复题干" in seen_hints[2]

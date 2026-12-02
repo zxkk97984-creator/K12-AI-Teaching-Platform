@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from app.integrations.knodo.operations import Operation
-from app.integrations.knodo.partial import partial_top_level_string
+from app.integrations.knodo.partial import partial_teaching_markdown, partial_top_level_string
 from app.integrations.knodo.transport import HttpTransport
 from app.integrations.knodo.wire import InMemoryRequestBudget, KnodoTarget, KnodoWireMapper
 from app.modules.teaching.validation import safe_partial_markdown
@@ -272,11 +272,42 @@ def test_partial_extractor_ignores_nested_and_escaped_keys_and_split_surrogates(
 def test_partial_filter_holds_split_forbidden_marker():
     marker = "correct_answer"
     prefix = "这是解释。"
+    assert safe_partial_markdown(prefix, max_chars=1200) == prefix
     for index in range(1, len(marker)):
         visible = safe_partial_markdown(prefix + marker[:index], max_chars=1200)
         assert visible is not None
         assert marker[:index] not in visible
     assert safe_partial_markdown(prefix + marker, max_chars=1200) is None
+
+
+def test_partial_teaching_markdown_extracts_wrapped_final_and_blocks_plans():
+    wrapped = (
+        '{"schema_version":"k12.teaching.turn.v1","kind":"final","response":{'
+        '"schema_version":"k12.teaching.response.v1","request_id":"req-1",'
+        '"other":{"message_markdown":"nested-decoy"},'
+        '"message_markdown":"你好\\ud83d'
+    )
+    assert partial_teaching_markdown(wrapped) == "你好"
+    assert partial_teaching_markdown(wrapped + '\\ude00，世界！"}}') == "你好😀，世界！"
+    assert partial_teaching_markdown("```json\n" + wrapped + '\\ude00"}}\n```') == "你好😀"
+    assert (
+        partial_teaching_markdown(
+            '{"schema_version":"k12.teaching.turn.v1","kind":"lookup_request","message_markdown":"forbidden"}'
+        )
+        is None
+    )
+    assert (
+        partial_teaching_markdown(
+            '{"schema_version":"k12.teaching.turn.v1","kind":"skill_request","skill_id":"k12-teaching-core"}'
+        )
+        is None
+    )
+    assert (
+        partial_teaching_markdown(
+            '{"schema_version":"k12.teaching.response.v1","message_markdown":"平铺兼容正文"}'
+        )
+        == "平铺兼容正文"
+    )
 
 
 @pytest.mark.asyncio

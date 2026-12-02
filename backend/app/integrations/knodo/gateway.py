@@ -231,6 +231,7 @@ class AgentGateway:
         delay_seconds: float | None = None,
         remote_conversation_id: str | None = None,
         on_content: Callable[[str | None], Awaitable[None]] | None = None,
+        on_progress: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
         invocation_id: str | None = None,
         history: list[dict[str, str]] | None = None,
         skill_id: str | None = None,
@@ -318,6 +319,7 @@ class AgentGateway:
                 cancel=cancel if isinstance(cancel, asyncio.Event) else None,
                 history=history,
                 on_content=on_content,
+                **({"on_progress": on_progress} if on_progress is not None else {}),
                 **({"skill_id": skill_id} if skill_id is not None else {}),
             )
         else:

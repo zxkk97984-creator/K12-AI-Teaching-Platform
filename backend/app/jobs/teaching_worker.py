@@ -71,6 +71,7 @@ from app.modules.teaching.service import (
     reusable_remote_conversation,
     update_run_draft,
 )
+from app.modules.teaching.stream_hub import run_stream_hub
 from app.modules.teaching.validation import (
     build_card,
     safe_partial_markdown,
@@ -102,6 +103,26 @@ def signal_cancel(run_id: str) -> None:
         event.set()
 
 
+def _allows_visible_draft(*, operation: Operation, scene: dict[str, Any] | None) -> bool:
+    """Allow live streaming for teaching turns outside practice/quiz isolation."""
+
+    if operation is not Operation.TEACH_TURN:
+        return False
+    if not isinstance(scene, dict):
+        return True
+    route = str(scene.get("route") or "").split("?", 1)[0].rstrip("/")
+    page_type = str(scene.get("page_type") or "").lower()
+    if (
+        page_type == "practice"
+        or route == "/practice"
+        or route.startswith("/practice/")
+        or scene.get("quiz_session_id")
+        or scene.get("question_id")
+    ):
+        return False
+    return True
+
+
 async def execute_run(
     settings: Settings,
     gateway: AgentGateway,
@@ -115,6 +136,7 @@ async def execute_run(
     # Know our token before claiming, so shutdown during the claim/commit can
     # still clean up this attempt without touching another worker's lease.
     token = uuid.uuid4()
+    claimed: uuid.UUID | None = None
     try:
         async with factory() as db:
             attempt_timeout = settings.attempt_timeout_seconds
@@ -138,6 +160,9 @@ async def execute_run(
         logger.error("teaching run failed: run_id=%s error_type=%s", run_id, type(exc).__name__)
         async with factory() as db:
             return await interrupt_run(db, run_id=run_id, lease_token=token, reason="WORKER_FAILED")
+    finally:
+        if claimed is not None:
+            run_stream_hub.publish_terminal(run_id)
 
 
 async def _execute_claimed_run(
@@ -306,15 +331,6 @@ async def _execute_claimed_run(
         )
         student_input = composed.text
         operation = Operation(run.operation)
-        scene_route = (
-            run.scene_snapshot.get("route") if isinstance(run.scene_snapshot, dict) else None
-        )
-        conversation_scene = (
-            isinstance(run.scene_snapshot, dict)
-            and run.scene_snapshot.get("page_type") == "conversation"
-            and isinstance(scene_route, str)
-            and scene_route.split("?", 1)[0].rstrip("/") == "/conversations"
-        )
         try:
             runtime_context = await build_runtime_context(
                 db,
@@ -610,33 +626,44 @@ async def _execute_claimed_run(
         else FixtureScenario.SUCCESS
     )
     max_reply_chars = int(context.get("limits", {}).get("max_reply_chars", 1200))
-    # Chapter-backed lessons and code feedback can contain assessment context.
-    # Their source/evidence/answer boundaries are checked only after the full
-    # response arrives, so no provisional model prose may be shown for them.
-    allow_visible_draft = (
-        conversation_type == "FREE" and operation is Operation.TEACH_TURN and conversation_scene
-    )
+    # Practice / quiz-taking scenes and code feedback enforce strict answer
+    # boundaries and never expose provisional prose; show a single-line status
+    # instead while other teaching conversations stream live.
+    allow_visible_draft = _allows_visible_draft(operation=operation, scene=run.scene_snapshot)
+    if not allow_visible_draft and operation is Operation.TEACH_TURN:
+        run_stream_hub.publish_status(run_id, "正在结合练习内容核对并整理回答…")
+
+    def on_status(label: str | None) -> None:
+        run_stream_hub.publish_status(run_id, label)
+
+    published_hub: str | None = None
     published_draft: str | None = None
     last_draft_write = 0.0
     draft_disabled = False
 
     async def on_content(text: str | None) -> None:
-        nonlocal published_draft, last_draft_write, draft_disabled
+        nonlocal published_hub, published_draft, last_draft_write, draft_disabled
         if not allow_visible_draft or draft_disabled:
             return
         safe = safe_partial_markdown(text, max_chars=max_reply_chars) if text is not None else None
         if safe is None:
             draft_disabled = text is not None
+            if published_hub is not None:
+                run_stream_hub.publish_draft(run_id, None)
+                published_hub = None
             if published_draft is None:
                 return
-        elif len(safe) < 8 or safe == published_draft:
-            return
-        elif (
-            published_draft is not None
-            and len(safe) - len(published_draft) < 24
-            and time.monotonic() - last_draft_write < 0.2
-        ):
-            return
+        else:
+            if not safe or safe == published_hub:
+                return
+            run_stream_hub.publish_draft(run_id, safe)
+            published_hub = safe
+            if (
+                published_draft is not None
+                and len(safe) - len(published_draft) < 80
+                and time.monotonic() - last_draft_write < 0.4
+            ):
+                return
         try:
             async with factory() as draft_db:
                 saved = await update_run_draft(
@@ -650,6 +677,8 @@ async def _execute_claimed_run(
                 last_draft_write = time.monotonic()
             else:
                 draft_disabled = True
+                run_stream_hub.publish_draft(run_id, None)
+                published_hub = None
         except Exception:
             # Delivery remains bounded and final validation stays authoritative
             # if a provisional progress write happens to fail.
@@ -705,6 +734,8 @@ async def _execute_claimed_run(
                     "delay_seconds": settings.teaching_fixture_delay_seconds or None,
                 },
                 invocation_id=f"{run_id}:{run.attempt}:final"[:64],
+                on_content=on_content,
+                on_status=on_status,
             )
         except RequestBudgetExceeded:
             logger.error("lookup follow-up exceeds the context budget; not calling the model")

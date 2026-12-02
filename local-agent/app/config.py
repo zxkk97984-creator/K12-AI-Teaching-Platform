@@ -70,8 +70,8 @@ class Settings(BaseSettings):
     reasoning_effort: str | None = None
     max_tokens: int = Field(default=2048, ge=64, le=32768)
 
-    concurrency: int = Field(default=2, ge=1, le=8)
-    queue_wait_seconds: float = Field(default=20.0, ge=0.0, le=120.0)
+    concurrency: int = Field(default=1, ge=1, le=8)
+    queue_wait_seconds: float = Field(default=90.0, ge=0.0, le=300.0)
     default_timeout_ms: int = Field(default=60000, ge=5000, le=300000)
     max_timeout_ms: int = Field(default=180000, ge=5000, le=600000)
     max_payload_bytes: int = Field(default=262144, ge=1024, le=4194304)

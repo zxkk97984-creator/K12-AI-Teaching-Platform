@@ -1,6 +1,6 @@
 {
   "schema_version": "k12.dsh.assets.v1",
-  "asset_revision": "2026-11-29.1",
+  "asset_revision": "2026-12-01.2",
   "runtime": {
     "profile": "k12-student",
     "provider": "opencode-go",
@@ -226,19 +226,19 @@
     "contracts/teaching-skill-request.schema.json": "86fe21c535278c8f41b453fab2a66660036051458ee2e8d10fbdb8ea13635db3",
     "contracts/teaching-turn-response.schema.json": "6c3bc44e89e8310fb3e969f0a6ae9e87ff8fcd25e461fd3e56872b6ef62e1da5",
     "platform/dsh/prompts/00-runtime-rules.md": "1e77e8d676abcc01d8b71ecd8268b68fecaf3386b6233d43709a38b75ef95946",
-    "platform/dsh/prompts/operations/code-feedback.md": "e79d5d3308c6d4d7d53057a64336b662e0c384902b49b71420377bedd6bd3e5b",
+    "platform/dsh/prompts/operations/code-feedback.md": "9b809b23e2dea297660d47a5a5d46773de5ed61875e436e19131621a56c436a0",
     "platform/dsh/prompts/operations/lesson-package.md": "a541caa7d69dd29dfe4aa4d8dc003fea8512dbcc506e069a08f096ab08299478",
     "platform/dsh/prompts/operations/memory-extract.md": "74336c0a902df497a677762c4bcab5b73ae788ac73ce5d64242b379d915db9e2",
-    "platform/dsh/prompts/operations/quiz-draft.md": "fc81c475334a19a3516c45c7ad1909c0f59c84c3752d54e854e8283572933d2d",
+    "platform/dsh/prompts/operations/quiz-draft.md": "3f3222758e67f65c43059e35379d567419411494c7b78e2878983c37b2695696",
     "platform/dsh/prompts/operations/teach-turn.md": "dca456db71ee90f85b69e8937a75ad233e471344f4187b8fccbc753c9bd3f4d2",
-    "platform/dsh/prompts/stages/designer.md": "296a93319fb95762cd67681986232a5e402f25caf0a26a163f384efa08f7e2e7",
+    "platform/dsh/prompts/stages/designer.md": "2a565af98def5c6cda09dc0d9bc817e692d9b50310c578e8a081cacb776e6a83",
     "platform/dsh/prompts/stages/junior.md": "99e2e0818ed935514970771bbecbcbf96a28984377d92bd3716486affeceecef",
     "platform/dsh/prompts/stages/memory.md": "313afef99ed571cdd9bad2dc929331edb0c0e0aa8ad6ccb228343538eb7abf0a",
     "platform/dsh/prompts/stages/primary-lower.md": "396274adb913a25adccd992ea51e0c6c049062091be7a1d7000e7e5313069009",
     "platform/dsh/prompts/stages/primary-upper.md": "527e95d20f1a6afe8906955210ff22ed321a96a52efc19389f77fcc0fbdaf7be",
     "platform/dsh/prompts/stages/senior.md": "ed75eb81a55388c82406a703710dbcb15286f07f8cdf66c55017e30748673e89",
     "platform/dsh/prompts/tutor.md": "aae107d3b2ffc5cab1b5e4b9d0536ae825a500bf610ce16fdbbb08cc110ab0f1",
-    "platform/dsh/skills/k12-assessment-author/SKILL.md": "2cd771c6114e8ff26a4cbefbceb6db94070cc5c0aba2bab5c52320843c7bcf6b",
+    "platform/dsh/skills/k12-assessment-author/SKILL.md": "3423c6acdc2127beae1502a05c931f541e98f2cea8707ef5f0010520c5325377",
     "platform/dsh/skills/k12-content-author/SKILL.md": "006d5d9d9189c50ec2fa59246f217d73d0cc18a8f2ffb2d4416117d20a6fa1c4",
     "platform/dsh/skills/k12-teaching-core/SKILL.md": "04905eb66bea8ddf356726b76c20e9cf427592f8fc6c4dcea6708cddf7fab926"
   }

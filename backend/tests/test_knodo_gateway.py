@@ -441,3 +441,205 @@ async def test_status_endpoint_reports_the_mode_honestly(client, app) -> None:
     assert [item["id"] for item in body["operations"]] == [op.value for op in REQUEST_EXAMPLES]
     assert "http" not in response.text
     assert "token" not in response.text.lower()
+
+
+@pytest.mark.asyncio
+async def test_local_quiz_draft_uses_per_request_timeout_and_streams_progress(monkeypatch):
+    from app.integrations.local_agent import client as local_client_module
+
+    monkeypatch.setattr(local_client_module, "_QUIZ_PROGRESS_INTERVAL", 0.02)
+    invocation_id = "quiz-progress-inv-1"
+    payload = request_for(Operation.QUIZ_DRAFT)
+    draft = load_example("quiz-draft")
+    target = TargetSpec(provider="LOCAL", agent_key="tutor-designer", asset_revision="synthetic")
+    observed_timeouts: list[float | None] = []
+    observed_headers: list[str | None] = []
+    progress_events: list[dict] = []
+    poll_step = 0
+    post_gate = asyncio.Event()
+
+    async def transport(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            observed_headers.append(request.headers.get("X-K12-Reply-Progress"))
+            timeout_ext = request.extensions.get("timeout") or {}
+            observed_timeouts.append(timeout_ext.get("read"))
+            await asyncio.wait_for(post_gate.wait(), timeout=3.0)
+            return httpx.Response(
+                200,
+                json={
+                    "schema_version": "k12.agent.result.v1",
+                    "invocation_id": invocation_id,
+                    "operation": Operation.QUIZ_DRAFT.value,
+                    "status": "SUCCEEDED",
+                    "meta": {
+                        "agent_key": target.agent_key,
+                        "asset_revision": target.asset_revision,
+                    },
+                    "data": draft,
+                },
+            )
+        nonlocal poll_step
+        poll_step += 1
+        if poll_step == 1:
+            return httpx.Response(
+                202,
+                json={
+                    "invocation_id": invocation_id,
+                    "operation": Operation.QUIZ_DRAFT.value,
+                    "status": "RUNNING",
+                    "progress": {
+                        "attempt_id": "a1",
+                        "revision": 1,
+                        "phase": "thinking",
+                        "completed_questions": 0,
+                    },
+                },
+            )
+        post_gate.set()
+        return httpx.Response(
+            202,
+            json={
+                "invocation_id": invocation_id,
+                "operation": Operation.QUIZ_DRAFT.value,
+                "status": "RUNNING",
+                "progress": {
+                    "attempt_id": "a1",
+                    "revision": 2,
+                    "phase": "writing",
+                    "completed_questions": 2,
+                },
+            },
+        )
+
+    client = LocalAgentClient(
+        base_url="http://127.0.0.1:18082",
+        token="synthetic",
+        timeout_seconds=2,
+        max_output_bytes=65536,
+        transport=httpx.MockTransport(transport),
+    )
+    gateway = AgentGateway(
+        mode="local",
+        registry=default_registry(),
+        timeout_seconds=2,
+        max_output_bytes=65536,
+        local_backend=client,
+    )
+
+    async def on_progress(event: dict) -> None:
+        progress_events.append(event)
+
+    try:
+        outcome = await gateway.invoke(
+            Operation.QUIZ_DRAFT,
+            payload,
+            target=target,
+            timeout_seconds=180.0,
+            invocation_id=invocation_id,
+            on_progress=on_progress,
+        )
+    finally:
+        await gateway.aclose()
+
+    assert outcome.status is GatewayStatus.OK
+    assert observed_headers == ["1"]
+    assert observed_timeouts == [190.0]
+    assert progress_events == [
+        {"phase": "thinking", "completed_questions": 0},
+        {"phase": "writing", "completed_questions": 2},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_local_teach_turn_consumes_sse_stream_for_wrapped_final_envelope():
+    invocation_id = "teach-sse-inv-1"
+    payload = request_for(Operation.TEACH_TURN)
+    final_data = {
+        "schema_version": "k12.teaching.turn.v1",
+        "kind": "final",
+        "response": {
+            "schema_version": "k12.teaching.response.v1",
+            "request_id": payload["request_id"],
+            "lesson_session_id": payload["lesson_session_id"],
+            "base_revision": payload["base_revision"],
+            "curriculum_revision": payload["curriculum_revision"],
+            "message_markdown": "人工智能就像一位会从例子里找规律的小帮手。",
+            "source_refs": [],
+            "evidence_refs": [],
+            "followup_question": None,
+            "action": None,
+            "phase_suggestion": None,
+            "warnings": [],
+        },
+    }
+    target = TargetSpec(provider="LOCAL", agent_key="tutor-junior", asset_revision="synthetic")
+    encoded = json.dumps(final_data, ensure_ascii=False)
+    pieces = [encoded[idx : idx + 18] for idx in range(0, len(encoded), 18)]
+    result_envelope = {
+        "schema_version": "k12.agent.result.v1",
+        "invocation_id": invocation_id,
+        "operation": Operation.TEACH_TURN.value,
+        "status": "SUCCEEDED",
+        "meta": {"agent_key": target.agent_key, "asset_revision": target.asset_revision},
+        "data": final_data,
+    }
+    delta_frames = [
+        "event: progress\ndata: "
+        + json.dumps({"t": "delta", "a": "a1", "r": i + 2, "d": piece}, ensure_ascii=False)
+        + "\n\n"
+        for i, piece in enumerate(pieces)
+    ]
+    end_payload = json.dumps({"t": "end", "a": "a1", "r": len(pieces) + 2, "c": True})
+    sse_lines = [
+        f"event: accepted\ndata: {json.dumps({'invocation_id': invocation_id})}\n\n",
+        f"event: progress\ndata: {json.dumps({'t': 'start', 'a': 'a1', 'r': 1})}\n\n",
+        *delta_frames,
+        f"event: progress\ndata: {end_payload}\n\n",
+        f"event: result\ndata: {json.dumps(result_envelope, ensure_ascii=False)}\n\n",
+    ]
+    observed_accept: list[str | None] = []
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        observed_accept.append(request.headers.get("accept"))
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            text="".join(sse_lines),
+        )
+
+    client = LocalAgentClient(
+        base_url="http://127.0.0.1:18082",
+        token="synthetic",
+        timeout_seconds=10,
+        max_output_bytes=65536,
+        transport=httpx.MockTransport(transport),
+    )
+    gateway = AgentGateway(
+        mode="local",
+        registry=default_registry(),
+        timeout_seconds=10,
+        max_output_bytes=65536,
+        local_backend=client,
+    )
+    streamed: list[str | None] = []
+
+    async def capture(text: str | None) -> None:
+        streamed.append(text)
+
+    try:
+        outcome = await gateway.invoke(
+            Operation.TEACH_TURN,
+            payload,
+            target=target,
+            timeout_seconds=30.0,
+            invocation_id=invocation_id,
+            on_content=capture,
+        )
+    finally:
+        await gateway.aclose()
+
+    assert outcome.status is GatewayStatus.OK
+    assert observed_accept == ["text/event-stream"]
+    assert len(streamed) >= 2
+    assert streamed[-1] == final_data["response"]["message_markdown"]
+    assert all("schema_version" not in (item or "") for item in streamed)

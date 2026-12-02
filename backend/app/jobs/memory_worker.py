@@ -12,10 +12,11 @@ from app.config import Settings
 from app.core.database import get_engine
 from app.modules.ai.extraction import ExtractionFailure, extract
 from app.modules.ai.service import resolve
+from app.modules.assessment.models import GenerationJob
 from app.modules.memory.automatic import SENSITIVE, apply_extraction, state_for, utcnow
 from app.modules.memory.automatic_models import MemoryTask, PersonalMemoryItem, PersonalMemoryState
 from app.modules.memory.contracts import ExtractionRequest, SourceMessage
-from app.modules.teaching.models import ConversationMessage
+from app.modules.teaching.models import AgentRun, ConversationMessage
 
 logger = logging.getLogger("k12.memory_worker")
 
@@ -89,6 +90,18 @@ async def run_once(settings=None, *, extractor=extract):
                 first + timedelta(seconds=settings.memory_max_wait_seconds),
             ):
                 continue
+            if not is_backfill and now < first + timedelta(
+                seconds=settings.memory_max_wait_seconds
+            ):
+                interactive_busy = await db.scalar(
+                    select(GenerationJob.id)
+                    .where(GenerationJob.status == "RUNNING")
+                    .limit(1)
+                ) or await db.scalar(
+                    select(AgentRun.id).where(AgentRun.status == "RUNNING").limit(1)
+                )
+                if interactive_busy is not None:
+                    continue
             state.lease_token, state.lease_until = (
                 token,
                 now + timedelta(seconds=settings.memory_extract_timeout_seconds + 30),

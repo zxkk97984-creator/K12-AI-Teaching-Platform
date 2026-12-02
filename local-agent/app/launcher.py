@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -123,6 +124,7 @@ class RunPlan:
     result_path: Path
     phase_path: Path
     progress_path: Path | None
+    stream_path: Path | None = None
     patches: list[str] = field(default_factory=list)
     process: subprocess.Popen | None = None
     cancelled: bool = False
@@ -159,6 +161,7 @@ class WorkerLauncher:
         history: list[HistoryMessage] | None,
         timeout_ms: int,
         report_progress: bool = False,
+        progress_mode: str | None = None,
         echo_retry: bool = False,
     ) -> RunPlan:
         session_id = safe_session_id(str(uuid.uuid4()) if echo_retry else invocation_id)
@@ -182,19 +185,33 @@ class WorkerLauncher:
         result_path = scratch / "result.json"
         phase_path = scratch / "phase.txt"
         progress_path = None
+        stream_path = None
+        effective_progress_mode = progress_mode or ("reply" if report_progress else None)
         observer = Path(__file__).with_name("worker") / "reply_progress.mjs"
-        if report_progress and observer.is_file():
+        if effective_progress_mode in ("reply", "quiz") and observer.is_file():
             progress_path = scratch / "reply-progress.json"
             patch = scratch / "reply-progress.patch.yml"
+            observer_config: dict[str, Any] = {
+                "sessionId": session_id,
+                "path": str(progress_path),
+                "mode": effective_progress_mode,
+            }
+            if effective_progress_mode == "reply":
+                stream_path = scratch / "reply-stream.ndjson"
+                observer_config["streamPath"] = str(stream_path)
+                observer_config["maxBytes"] = min(
+                    self.settings.max_output_bytes, REPLY_PROGRESS_MAX_BYTES
+                )
+            else:
+                spec = payload.get("quiz_spec") if isinstance(payload, dict) else None
+                raw_count = spec.get("count") if isinstance(spec, dict) else None
+                if isinstance(raw_count, int) and not isinstance(raw_count, bool) and raw_count > 0:
+                    observer_config["maxQuestions"] = raw_count
             patch.write_text(
                 json.dumps([{"insert": [{
                     "id": "k12-reply-progress",
                     "name": observer.resolve().as_posix(),
-                    "config": {
-                        "sessionId": session_id,
-                        "path": str(progress_path),
-                        "maxBytes": min(self.settings.max_output_bytes, REPLY_PROGRESS_MAX_BYTES),
-                    },
+                    "config": observer_config,
                 }]}], ensure_ascii=False),
                 encoding="utf-8",
             )
@@ -240,6 +257,7 @@ class WorkerLauncher:
             result_path=result_path,
             phase_path=phase_path,
             progress_path=progress_path,
+            stream_path=stream_path,
             patches=patches,
         )
 
@@ -428,6 +446,50 @@ class WorkerLauncher:
 
 
 _JSON_FENCE = re.compile(r"\A```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*\Z", re.IGNORECASE)
+
+
+async def tail_reply_stream(
+    stream_path: Path,
+    stop: asyncio.Event,
+    *,
+    poll_interval: float = 0.03,
+) -> AsyncIterator[dict[str, Any]]:
+    """Incrementally yield NDJSON reply-progress events while the worker runs."""
+
+    offset = 0
+    remainder = ""
+    while True:
+        if stream_path.is_file():
+            try:
+                with stream_path.open("rb") as source:
+                    source.seek(offset)
+                    raw = source.read(REPLY_PROGRESS_MAX_BYTES * 2)
+                    offset = source.tell()
+            except OSError:
+                raw = b""
+            if raw:
+                chunk = remainder + raw.decode("utf-8", errors="replace")
+                lines = chunk.splitlines(keepends=True)
+                remainder = ""
+                for line in lines:
+                    if not line.endswith("\n"):
+                        remainder = line
+                        continue
+                    stripped = line.strip()
+                    if not stripped:
+                        continue
+                    try:
+                        parsed = json.loads(stripped)
+                    except json.JSONDecodeError:
+                        continue
+                    if isinstance(parsed, dict):
+                        yield parsed
+        if stop.is_set():
+            break
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=poll_interval)
+        except TimeoutError:
+            pass
 
 
 def parse_json_object(text: str) -> dict[str, Any]:

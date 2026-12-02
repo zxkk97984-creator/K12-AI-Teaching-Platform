@@ -120,7 +120,7 @@ async def run_once(settings: Settings | None = None) -> dict[str, int]:
         for job_id in authoring_ids:
             await execute_job(runtime, uuid.UUID(job_id))
         for run_id in codelab_ids:
-            await execute_code_run(runtime, uuid.UUID(run_id))
+            await execute_code_run(runtime, uuid.UUID(run_id), gateway=gateway)
         for job_id in assessment_ids:
             await execute_student_generation(runtime, gateway, uuid.UUID(job_id))
     finally:

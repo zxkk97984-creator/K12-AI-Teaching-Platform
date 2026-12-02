@@ -142,6 +142,8 @@ async def complete_lookup_round(
     allowance,
     invoke_args,
     invocation_id=None,
+    on_content=None,
+    on_status=None,
 ):
     if first.status is not GatewayStatus.OK or not first.output:
         return first, []
@@ -165,8 +167,13 @@ async def complete_lookup_round(
                 raise ValueError("Skill is not allowed for the planned turn")
             skill_id = TEACHING_SKILL_ID
             queries = []
+            if on_status is not None:
+                on_status("正在为你梳理引导思路…")
         else:
             queries = LookupPlan.model_validate(first.output).queries
+            if on_status is not None:
+                tool_names = "、".join(dict.fromkeys(LABELS.get(q.tool, q.tool) for q in queries))
+                on_status(f"正在查询你的{tool_names}…")
     except (ValueError, ValidationError):
         notice = (
             "这次讲解准备未能完成，请重新提问。"
@@ -270,10 +277,16 @@ async def complete_lookup_round(
     }
 
     # Stream the final pass internally without publishing unchecked query prose.
+    # Pure teaching-skill rounds (no lookup results) may stream prose directly.
     async def silent_content(_text):
         return None
 
-    args["on_content"] = silent_content
+    if skill_id is not None and not results and on_content is not None:
+        args["on_content"] = on_content
+    else:
+        if results and on_status is not None:
+            on_status("查询完成，正在核对结果并整理回答…")
+        args["on_content"] = silent_content
     if skill_id is not None:
         args["skill_id"] = skill_id
     second = await gateway.invoke(

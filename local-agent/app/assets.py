@@ -263,7 +263,19 @@ class Assets:
             Draft202012Validator(schema).validate(output)
         except ValidationError as exc:
             location = "/".join(str(item) for item in exc.absolute_path) or "<root>"
-            raise invalid_output(f"response schema mismatch at {location}: {exc.message}") from exc
+            if exc.validator == "maxItems":
+                detail = f"too many items (max {exc.validator_value})"
+            elif exc.validator == "minItems":
+                detail = f"too few items (min {exc.validator_value})"
+            elif exc.validator == "required":
+                detail = "missing required field"
+            elif exc.validator == "type":
+                detail = f"invalid type (expected {exc.validator_value})"
+            elif exc.validator == "enum":
+                detail = "value not in allowed enum"
+            else:
+                detail = f"violated {exc.validator}" if exc.validator else "invalid value"
+            raise invalid_output(f"response schema mismatch at {location}: {detail}") from exc
 
     def response_schema_version(self, operation_name: str) -> str:
         operation = self.operations.get(operation_name)

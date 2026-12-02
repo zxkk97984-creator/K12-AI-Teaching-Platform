@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 
 from app.integrations.knodo.errors import GatewayError, GatewayErrorCategory
 from app.integrations.knodo.operations import OPERATION_SPECS, Operation, Role
-from app.integrations.knodo.partial import partial_top_level_string
+from app.integrations.knodo.partial import partial_teaching_markdown
 from app.integrations.knodo.schema_models import default_registry
 from app.integrations.knodo.transport import Transport, UpstreamRequest
 from app.integrations.knodo.types import BackendOutcome
@@ -178,13 +178,7 @@ class KnodoWireMapper:
 
             async def forward_wire_content(content: str) -> None:
                 nonlocal last_visible
-                if (
-                    request.get("lookup_context")
-                    and partial_top_level_string(content, "schema_version")
-                    != "k12.teaching.response.v1"
-                ):
-                    return  # lookup/envelope JSON is never student-visible prose
-                visible = partial_top_level_string(content, "message_markdown")
+                visible = partial_teaching_markdown(content)
                 if visible is not None and visible != last_visible:
                     last_visible = visible
                     await on_content(visible)  # type: ignore[misc]

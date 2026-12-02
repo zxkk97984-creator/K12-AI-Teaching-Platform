@@ -441,3 +441,380 @@ def test_teaching_echo_recovery_is_bounded_and_replayed(client, monkeypatch, beh
     assert len(sessions) == len(set(sessions)) == calls
     assert client.post(url, json=request, headers=auth_headers()).json() == result
     assert len(sessions) == calls
+
+
+def test_quiz_draft_progress_reports_only_phase_and_count(client, monkeypatch):
+    payload = quiz_draft_payload()
+    draft = quiz_draft_response(payload)
+    monkeypatch.setenv("K12_FAKE_RESPONSE", json.dumps(draft))
+    monkeypatch.setenv("K12_FAKE_DELAY_MS", "1200")
+    launcher = client.app.state.service.launcher
+    run = launcher.run
+    seen_patch_config: dict = {}
+
+    async def publish_quiz_snapshot(plan):
+        assert plan.progress_path is not None
+        patch_path = plan.scratch_dir / "reply-progress.patch.yml"
+        patch_doc = json.loads(patch_path.read_text(encoding="utf-8"))
+        seen_patch_config.update(patch_doc[0]["insert"][0]["config"])
+        plan.progress_path.write_text(
+            json.dumps(
+                {
+                    "attempt_id": "quiz-att-1",
+                    "revision": 4,
+                    "phase": "writing",
+                    "completed_questions": 1,
+                }
+            ),
+            encoding="utf-8",
+        )
+        return await run(plan)
+
+    monkeypatch.setattr(launcher, "run", publish_quiz_snapshot)
+    url = "/v1/invocations/inv-quiz-progress"
+    headers = {**auth_headers(), "X-K12-Reply-Progress": "1"}
+    body = invoke_body(
+        payload,
+        invocation_id="inv-quiz-progress",
+        operation="QUIZ_DRAFT",
+        agent_key="tutor-designer",
+    )
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(client.post, "/v1/invocations", json=body, headers=headers)
+        deadline = time.monotonic() + 3
+        progress = None
+        while not pending.done() and time.monotonic() < deadline:
+            status = client.get(url, headers=headers)
+            if progress := status.json().get("progress"):
+                break
+            time.sleep(0.025)
+        assert progress == {
+            "attempt_id": "quiz-att-1",
+            "revision": 4,
+            "phase": "writing",
+            "completed_questions": 1,
+        }
+        assert "progress" not in client.get(url, headers=auth_headers()).json()
+        assert pending.result(timeout=5).json()["status"] == "SUCCEEDED"
+    assert seen_patch_config["mode"] == "quiz"
+    assert seen_patch_config["maxQuestions"] == payload["quiz_spec"]["count"]
+    assert "progress" not in client.get(url, headers=headers).json()
+
+
+def test_reply_progress_quiz_mode_counts_questions_without_leaking_answers(tmp_path):
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    observer = Path(__file__).resolve().parents[1] / "app" / "worker" / "reply_progress.mjs"
+    progress_file = tmp_path / "quiz-progress.json"
+    script = f"""
+import assert from "node:assert/strict";
+import {{ readFileSync }} from "node:fs";
+import {{ pathToFileURL }} from "node:url";
+
+const mod = await import({json.dumps(observer.as_uri())});
+const tracker = mod.createQuizProgressTracker(3);
+const sample = '```json\\n' + JSON.stringify({{
+  schema_version: "k12.quiz.draft.v1",
+  warnings: [],
+  questions: [
+    {{
+      type: "SINGLE_CHOICE",
+      stem: "判断 {{a}} 与 \\"}}escaped\\" 的结果",
+      options: [{{ key: "A", text: "ok" }}, {{ key: "B", text: "no" }}],
+      correct_answer: "SECRET_ANS_1",
+      hints: ["h1", "h2", "h3"],
+      source_refs: [{{ source_id: "s", revision: "1", locator: "b0" }}]
+    }},
+    {{
+      type: "ORDERING",
+      stem: "排序",
+      items: [{{ key: "k1", text: "s1" }}, {{ key: "k2", text: "s2" }}],
+      correct_order: ["k1", "k2"],
+      hints: ["h1", "h2", "h3"],
+      source_refs: [{{ source_id: "s", revision: "1", locator: "b1" }}]
+    }},
+    {{
+      type: "TRUE_FALSE",
+      stem: "判断",
+      correct_answer: true,
+      hints: ["h1", "h2", "h3"],
+      source_refs: [{{ source_id: "s", revision: "1", locator: "b2" }}]
+    }}
+  ]
+}}) + '\\n```';
+
+let seen = [];
+for (let i = 0; i < sample.length; i += 17) {{
+  const c = tracker.feed(sample.slice(i, i + 17));
+  if (seen[seen.length - 1] !== c) seen.push(c);
+}}
+assert.deepEqual(seen, [0, 1, 2, 3]);
+
+let handler = null;
+const ctx = {{ on: (ev, fn) => {{ if (ev === "agent/assistant-stream") handler = fn; }} }};
+mod.apply(ctx, {{ sessionId: "s-1", path: {json.dumps(str(progress_file))}, mode: "quiz", maxQuestions: 3 }});
+const agent = {{ session: {{ id: "s-1" }} }};
+handler({{ agent, frame: {{ type: "start", attemptId: "a1", revision: 1 }} }});
+let snap = JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8"));
+assert.equal(snap.phase, "thinking");
+assert.equal(snap.completed_questions, 0);
+
+handler({{ agent, frame: {{ type: "chunk", attemptId: "a1", revision: 2, chunk: {{ type: "reasoning-delta", text: "secret thought" }} }} }});
+snap = JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8"));
+assert.equal(snap.phase, "thinking");
+
+handler({{ agent, frame: {{ type: "chunk", attemptId: "a1", revision: 3, chunk: {{ type: "text-delta", text: sample }} }} }});
+const raw = readFileSync({json.dumps(str(progress_file))}, "utf8");
+snap = JSON.parse(raw);
+assert.equal(snap.phase, "writing");
+assert.equal(snap.completed_questions, 3);
+assert.ok(!raw.includes("SECRET_ANS_1"));
+assert.ok(!raw.includes("secret thought"));
+
+handler({{ agent, frame: {{ type: "end", attemptId: "a1", revision: 4, outcome: {{ kind: "committed", eventType: "assistant/message" }} }} }});
+snap = JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8"));
+assert.equal(snap.phase, "validating");
+assert.equal(snap.completed_questions, 3);
+"""
+    completed = subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, check=False)
+    assert completed.returncode == 0, completed.stderr or completed.stdout
+
+
+@pytest.mark.parametrize("failure_kind", ["zero_token_upstream", "validation_slip"])
+def test_quiz_draft_recovers_once_on_transient_or_validation_failure(client, monkeypatch, failure_kind):
+    payload = quiz_draft_payload()
+    valid = quiz_draft_response(payload)
+    invalid = quiz_draft_response(payload)
+    invalid["difficulty"] = "HARD" if invalid["difficulty"] != "HARD" else "EASY"
+    service = client.app.state.service
+    attempts: list[dict] = []
+
+    async def fake_run(plan):
+        attempts.append({"session_id": plan.session_id, "progress": plan.progress_path.read_text(encoding="utf-8") if plan.progress_path and plan.progress_path.is_file() else None})
+        service.launcher.cleanup(plan)
+        if len(attempts) == 1:
+            if failure_kind == "zero_token_upstream":
+                return WorkerOutcome(
+                    kind="completed",
+                    phase="running",
+                    duration_ms=120,
+                    result={
+                        "finish_reason": "error",
+                        "response": "",
+                        "usage": {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0},
+                    },
+                )
+            return WorkerOutcome(
+                kind="completed",
+                phase="running",
+                duration_ms=120,
+                result={"finish_reason": "completed", "response": json.dumps(invalid)},
+            )
+        return WorkerOutcome(
+            kind="completed",
+            phase="running",
+            duration_ms=180,
+            result={"finish_reason": "completed", "response": json.dumps(valid)},
+        )
+
+    monkeypatch.setattr(service.launcher, "run", fake_run)
+    body = invoke_body(
+        payload,
+        invocation_id=f"inv-quiz-recover-{failure_kind}",
+        operation="QUIZ_DRAFT",
+        agent_key="tutor-designer",
+    )
+    body["timeout_ms"] = 60000
+    headers = {**auth_headers(), "X-K12-Reply-Progress": "1"}
+    response = client.post("/v1/invocations", json=body, headers=headers)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "SUCCEEDED"
+    assert result["data"] == valid
+    assert result["meta"]["usage"]["upstream_calls"] == 2
+    assert len(attempts) == 2
+    assert attempts[0]["session_id"] != attempts[1]["session_id"]
+    retry_progress = json.loads(attempts[1]["progress"])
+    assert retry_progress["phase"] == "retrying"
+
+
+@pytest.mark.asyncio
+async def test_priority_slot_pool_preempts_background_memory_work():
+    from app.service import _PrioritySlotPool, _slot_priority
+
+    pool = _PrioritySlotPool(1)
+    order: list[str] = []
+    await pool.acquire(priority=0, timeout=1.0)
+
+    async def waiter(name: str, operation: str) -> None:
+        await pool.acquire(priority=_slot_priority(operation), timeout=1.0)
+        order.append(name)
+        pool.release()
+
+    t_mem = asyncio.create_task(waiter("memory", "MEMORY_EXTRACT"))
+    await asyncio.sleep(0)
+    t_quiz = asyncio.create_task(waiter("quiz", "QUIZ_DRAFT"))
+    await asyncio.sleep(0)
+    pool.release()
+    await asyncio.gather(t_mem, t_quiz)
+    assert order == ["quiz", "memory"]
+
+
+def test_schema_validation_error_never_leaks_quiz_answers(client):
+    from app.errors import AgentError
+
+    service = client.app.state.service
+    draft = quiz_draft_response(quiz_draft_payload())
+    oversized = json.loads(json.dumps(draft))
+    secret_stem = "SECRET_STEM_SHOULD_NOT_APPEAR_IN_LOGS"
+    oversized["questions"] = [
+        {**json.loads(json.dumps(draft["questions"][0])), "question_key": f"q{i + 1}", "stem": secret_stem}
+        for i in range(6)
+    ]
+    with pytest.raises(AgentError) as exc_info:
+        service.assets.validate_response("QUIZ_DRAFT", oversized)
+    assert "too many items (max 5)" in exc_info.value.message
+    assert secret_stem not in exc_info.value.message
+    assert "correct_answer" not in exc_info.value.message
+
+
+def test_reply_progress_reply_mode_appends_ndjson_deltas_and_handles_overflow(tmp_path):
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    observer = Path(__file__).resolve().parents[1] / "app" / "worker" / "reply_progress.mjs"
+    progress_file = tmp_path / "reply-progress.json"
+    stream_file = tmp_path / "reply-stream.ndjson"
+    script = f"""
+import assert from "node:assert/strict";
+import {{ readFileSync }} from "node:fs";
+
+const mod = await import({json.dumps(observer.as_uri())});
+let handler = null;
+const ctx = {{ on: (ev, fn) => {{ if (ev === "agent/assistant-stream") handler = fn; }} }};
+mod.apply(ctx, {{
+  sessionId: "s-reply",
+  path: {json.dumps(str(progress_file))},
+  streamPath: {json.dumps(str(stream_file))},
+  maxBytes: 64,
+  mode: "reply",
+}});
+const agent = {{ session: {{ id: "s-reply" }} }};
+handler({{ agent, frame: {{ type: "start", attemptId: "a1", revision: 1 }} }});
+handler({{ agent, frame: {{ type: "chunk", attemptId: "a1", revision: 2, chunk: {{ type: "text-delta", text: '{{"kind":"final",' }} }} }});
+handler({{ agent, frame: {{ type: "chunk", attemptId: "a1", revision: 3, chunk: {{ type: "text-delta", text: '"response":{{"message_markdown":"你好"}}}}' }} }} }});
+handler({{ agent, frame: {{ type: "end", attemptId: "a1", revision: 4, outcome: {{ kind: "committed", eventType: "assistant/message" }} }} }});
+
+const events = readFileSync({json.dumps(str(stream_file))}, "utf8").trim().split("\\n").map((line) => JSON.parse(line));
+assert.deepEqual(events.map((item) => item.t), ["start", "delta", "delta", "end"]);
+assert.equal(events[1].d + events[2].d, '{{"kind":"final","response":{{"message_markdown":"你好"}}}}');
+assert.equal(events[3].c, true);
+const snap = JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8"));
+assert.equal(snap.text, '{{"kind":"final","response":{{"message_markdown":"你好"}}}}');
+
+// Overflow clears snapshot and appends an overflow marker.
+handler({{ agent, frame: {{ type: "start", attemptId: "a2", revision: 5 }} }});
+handler({{ agent, frame: {{ type: "chunk", attemptId: "a2", revision: 6, chunk: {{ type: "text-delta", text: "x".repeat(80) }} }} }});
+const events2 = readFileSync({json.dumps(str(stream_file))}, "utf8").trim().split("\\n").map((line) => JSON.parse(line));
+assert.equal(events2.at(-1).t, "overflow");
+assert.equal(JSON.parse(readFileSync({json.dumps(str(progress_file))}, "utf8")).text, null);
+"""
+    completed = subprocess.run(
+        [node, "--input-type=module", "-e", script],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr or completed.stdout
+
+
+def test_sse_invocation_streams_ndjson_progress_and_respects_lookup_final_boundary(
+    client, monkeypatch
+):
+    payload = load_payload()
+    payload["lookup_context"] = {
+        "schema_version": "k12.lookup.context.v1",
+        "phase": "FINAL",
+        "tools": [],
+        "max_queries": 0,
+        "results": [],
+    }
+    valid = final_turn(payload)
+    service = client.app.state.service
+    seen_stream_paths: list[bool] = []
+
+    async def fake_run(plan):
+        seen_stream_paths.append(plan.stream_path is not None)
+        if plan.stream_path is not None:
+            encoded = json.dumps(valid, ensure_ascii=False)
+            chunks = [encoded[i : i + 25] for i in range(0, len(encoded), 25)]
+            with plan.stream_path.open("a", encoding="utf-8") as target:
+                target.write(json.dumps({"t": "start", "a": "att-1", "r": 1}) + "\n")
+                target.flush()
+            await asyncio.sleep(0.05)
+            for idx, piece in enumerate(chunks, start=2):
+                with plan.stream_path.open("a", encoding="utf-8") as target:
+                    target.write(
+                        json.dumps({"t": "delta", "a": "att-1", "r": idx, "d": piece}) + "\n"
+                    )
+                    target.flush()
+                await asyncio.sleep(0.01)
+            with plan.stream_path.open("a", encoding="utf-8") as target:
+                target.write(
+                    json.dumps({"t": "end", "a": "att-1", "r": len(chunks) + 2, "c": True}) + "\n"
+                )
+                target.flush()
+            await asyncio.sleep(0.06)
+        service.launcher.cleanup(plan)
+        return WorkerOutcome(
+            kind="completed",
+            phase="running",
+            duration_ms=80,
+            result={"finish_reason": "completed", "response": json.dumps(valid, ensure_ascii=False)},
+        )
+
+    monkeypatch.setattr(service.launcher, "run", fake_run)
+    body = invoke_body(payload, invocation_id="inv-sse-skill-final", skill_id="k12-teaching-core")
+    headers = {**auth_headers(), "Accept": "text/event-stream", "X-K12-Reply-Progress": "1"}
+    response = client.post("/v1/invocations", json=body, headers=headers)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events: list[tuple[str, dict]] = []
+    current_event = "message"
+    for line in response.text.splitlines():
+        if line.startswith("event: "):
+            current_event = line.removeprefix("event: ").strip()
+        elif line.startswith("data: "):
+            events.append((current_event, json.loads(line.removeprefix("data: "))))
+    names = [name for name, _ in events]
+    assert names[0] == "accepted"
+    assert "progress" in names
+    assert names[-1] == "result"
+    assert events[-1][1]["status"] == "SUCCEEDED"
+    assert events[-1][1]["data"] == valid
+    assert seen_stream_paths == [True]
+
+    # Lookup FINAL with non-empty results must NOT stream provisional prose.
+    lookup_payload = load_payload()
+    lookup_payload["lookup_context"] = {
+        "schema_version": "k12.lookup.context.v1",
+        "phase": "FINAL",
+        "tools": [],
+        "max_queries": 0,
+        "results": [{"tool": "WRONG_QUESTIONS", "status": "EMPTY", "queried_at": "2026-12-01T00:00:00Z", "summary": "无"}],
+    }
+    lookup_body = invoke_body(lookup_payload, invocation_id="inv-sse-lookup-final")
+    lookup_resp = client.post("/v1/invocations", json=lookup_body, headers=headers)
+    assert lookup_resp.status_code == 200
+    assert seen_stream_paths == [True, False]
+    assert "event: progress" not in lookup_resp.text
+    assert "event: result" in lookup_resp.text

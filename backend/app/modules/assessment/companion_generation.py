@@ -61,7 +61,7 @@ async def enqueue_companion_quiz(db, *, body, profile, owner, settings):
     scene = body.scene.model_dump(mode="json") if body.scene else {}
     chapter_id = body.chapter_id or scene.get("chapter_id")
     message_id = uuid.uuid5(owner.id, "companion-quiz:" + body.idempotency_key)
-    count = body.ordinary_question_count if body.ordinary_question_count is not None else 5
+    count = body.ordinary_question_count if body.ordinary_question_count is not None else 3
     topic = body.knowledge_point
     chapter = None
     if chapter_id:
