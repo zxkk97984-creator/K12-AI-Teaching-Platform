@@ -1,0 +1,24 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b2p4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#A1C4FD"/><stop offset="100%" stop-color="#E0ECFF"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b2p4)"/>
+                  <!-- Snowy mountain peaks -->
+                  <polygon points="0,320 130,150 260,320" fill="#CBDDF2"/>
+                  <polygon points="150,320 295,125 420,320" fill="#B6D0EC"/>
+                  <polygon points="130,150 92,202 130,188 168,202" fill="#FFF"/>
+                  <polygon points="295,125 250,188 295,172 340,188" fill="#FFF"/>
+                  <!-- Big sparkling snowflake Didi -->
+                  <g class="float-anim" transform="translate(200,120)">
+                    <line x1="0" y1="-44" x2="0" y2="44" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="-38" y1="-22" x2="38" y2="22" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="-38" y1="22" x2="38" y2="-22" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="0" cy="0" r="18" fill="#E3F6FF" stroke="#72C9F2" stroke-width="3"/>
+                    <!-- Sleeping happy eyes -->
+                    <path d="M-9 -2 Q-6 3 -3 -2" fill="none" stroke="#184E77" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M3 -2 Q6 3 9 -2" fill="none" stroke="#184E77" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M-4 7 Q0 11 4 7" fill="none" stroke="#184E77" stroke-width="2" stroke-linecap="round"/>
+                  </g>
+                  <!-- Little snow dots -->
+                  <circle cx="70" cy="80" r="4" fill="#FFF"/><circle cx="110" cy="50" r="3" fill="#FFF"/>
+                  <circle cx="310" cy="70" r="4.5" fill="#FFF"/><circle cx="350" cy="115" r="3" fill="#FFF"/>
+                </svg>

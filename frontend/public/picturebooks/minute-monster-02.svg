@@ -1,0 +1,27 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#22244D"/>
+                  <rect x="0" y="220" width="400" height="100" fill="#6B442A"/>
+                  <!-- Glowing Alarm Clock -->
+                  <circle cx="110" cy="182" r="38" fill="#F5B700" stroke="#D97706" stroke-width="4"/>
+                  <circle cx="110" cy="182" r="29" fill="#FFF9E6"/>
+                  <!-- Golden time sparks flying -->
+                  <g class="float-anim">
+                    <circle cx="155" cy="162" r="6" fill="#FFE066"/>
+                    <circle cx="174" cy="148" r="5" fill="#FFD166"/>
+                    <circle cx="170" cy="178" r="4.5" fill="#FFF3B0"/>
+                    <circle cx="190" cy="165" r="7" fill="#FFE066"/>
+                  </g>
+                  <!-- Fuzzy Purple Monster Tuotuo -->
+                  <ellipse cx="222" cy="186" rx="34" ry="38" fill="#8B68E8"/>
+                  <polygon points="196,158 204,136 216,154" fill="#8B68E8"/>
+                  <polygon points="248,158 240,136 228,154" fill="#8B68E8"/>
+                  <circle cx="211" cy="176" r="5" fill="#FFF"/><circle cx="211" cy="176" r="2.5" fill="#222"/>
+                  <circle cx="233" cy="176" r="5" fill="#FFF"/><circle cx="233" cy="176" r="2.5" fill="#222"/>
+                  <ellipse cx="222" cy="195" rx="11" ry="8" fill="#3B1D60"/>
+                  <!-- Surprised Letian peeking -->
+                  <circle cx="322" cy="176" r="30" fill="#FFE0BD"/>
+                  <path d="M292 170 Q306 138 336 142 Q354 148 352 174 Q336 158 320 160Z" fill="#2A1E17"/>
+                  <circle cx="310" cy="174" r="4.5" fill="#222"/><circle cx="330" cy="174" r="4.5" fill="#222"/>
+                  <circle cx="320" cy="190" r="6" fill="#D96B52"/>
+                </svg>

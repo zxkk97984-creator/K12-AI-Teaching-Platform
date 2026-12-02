@@ -25,9 +25,15 @@ _CONTENT_PATH = (
 )
 
 
-@lru_cache(maxsize=1)
-def catalog() -> dict[str, Any]:
+@lru_cache(maxsize=2)
+def _load_catalog(mtime_ns: int, size: int) -> dict[str, Any]:
+    del mtime_ns, size
     return json.loads(_CONTENT_PATH.read_text(encoding="utf-8"))
+
+
+def catalog() -> dict[str, Any]:
+    stat = _CONTENT_PATH.stat()
+    return _load_catalog(stat.st_mtime_ns, stat.st_size)
 
 
 def visible_picturebooks(stage: str) -> list[dict[str, Any]]:

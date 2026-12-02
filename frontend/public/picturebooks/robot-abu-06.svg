@@ -1,0 +1,24 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b3p6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9BE0FF"/><stop offset="100%" stop-color="#FFF5D6"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b3p6)"/>
+                  <path d="M0 250 Q200 230 400 255 L400 320 L0 320Z" fill="#8ECA72"/>
+                  <!-- Painting held high in the sky -->
+                  <g class="float-anim">
+                    <rect x="148" y="34" width="114" height="96" rx="8" fill="#FFFDF7" stroke="#F4A261" stroke-width="5"/>
+                    <circle cx="228" cy="65" r="15" fill="#FFD166"/>
+                    <path d="M160 112 Q205 94 252 112 L252 122 L160 122Z" fill="#81C784"/>
+                    <circle cx="185" cy="84" r="6" fill="#FF8FA3"/><circle cx="205" cy="94" r="6" fill="#4FC3F7"/>
+                  </g>
+                  <!-- Xiaoman cheering -->
+                  <circle cx="228" cy="166" r="24" fill="#FFE0BD"/>
+                  <path d="M204 162 Q212 136 236 138 Q254 144 252 166 Q240 152 228 154Z" fill="#4A3525"/>
+                  <path d="M220 174 Q228 182 236 174" fill="none" stroke="#D96B52" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M204 192 L252 192 L262 258 L194 258Z" fill="#FFD166" stroke="#E0A82E" stroke-width="3"/>
+                  <!-- Abu smiling beside her -->
+                  <rect x="108" y="196" width="60" height="58" rx="18" fill="#8CD7B9" stroke="#4D9B7E" stroke-width="3.5"/>
+                  <rect x="112" y="142" width="52" height="46" rx="18" fill="#9EE3C8" stroke="#4D9B7E" stroke-width="3.5"/>
+                  <rect x="120" y="153" width="36" height="20" rx="8" fill="#1F363D"/>
+                  <path d="M128 165 Q132 159 136 165" fill="none" stroke="#72EFDD" stroke-width="2.8" stroke-linecap="round"/>
+                  <path d="M140 165 Q144 159 148 165" fill="none" stroke="#72EFDD" stroke-width="2.8" stroke-linecap="round"/>
+                </svg>

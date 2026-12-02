@@ -1,0 +1,25 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#E8F8E2"/>
+                  <path d="M0 242 Q200 225 400 248 L400 320 L0 320Z" fill="#9ED67C"/>
+                  <path d="M0 262 L400 262 L400 320 L0 320Z" fill="#E8D3B0"/>
+                  <!-- Wooden Wagon with Sloth inside -->
+                  <rect x="180" y="190" width="140" height="58" rx="10" fill="#C68B59" stroke="#8C582B" stroke-width="4"/>
+                  <circle cx="212" cy="256" r="18" fill="#5C4033"/><circle cx="212" cy="256" r="6" fill="#E8D3B0"/>
+                  <circle cx="290" cy="256" r="18" fill="#5C4033"/><circle cx="290" cy="256" r="6" fill="#E8D3B0"/>
+                  <!-- Sloth Momo holding map & parcel happily -->
+                  <circle cx="252" cy="148" r="24" fill="#C9B29E"/>
+                  <ellipse cx="252" cy="151" rx="17" ry="12" fill="#F2E6D8"/>
+                  <path d="M245 156 Q252 162 259 156" fill="none" stroke="#5C4033" stroke-width="2.2"/>
+                  <path d="M230 130 Q252 115 274 130Z" fill="#3B6EA5"/>
+                  <rect x="200" y="160" width="36" height="32" rx="4" fill="#DEB887" stroke="#A67C52" stroke-width="2"/>
+                  <rect x="274" y="158" width="28" height="28" rx="3" fill="#FFF" stroke="#68A357" stroke-width="2"/>
+                  <!-- Pull rope -->
+                  <line x1="180" y1="220" x2="122" y2="215" stroke="#8C582B" stroke-width="4"/>
+                  <!-- Squirrel Qiqi pulling energetically -->
+                  <path d="M120 210 Q145 148 112 145 Q96 168 106 205Z" fill="#D96236"/>
+                  <ellipse cx="98" cy="212" rx="22" ry="16" fill="#E67A45"/>
+                  <circle cx="80" cy="192" r="17" fill="#E67A45"/>
+                  <circle cx="75" cy="190" r="2.6" fill="#222"/>
+                  <path d="M72 199 Q78 204 84 199" fill="none" stroke="#5C4033" stroke-width="2"/>
+                </svg>

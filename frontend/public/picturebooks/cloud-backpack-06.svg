@@ -1,0 +1,24 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b1p6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8ED6FF"/><stop offset="65%" stop-color="#D9F4FF"/><stop offset="100%" stop-color="#FFF5D6"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b1p6)"/>
+                  <circle cx="335" cy="58" r="30" fill="#FFE066"/>
+                  <!-- Meadow -->
+                  <path d="M0 245 Q180 215 400 250 L400 320 L0 320Z" fill="#95D58E"/>
+                  <path d="M120 245 Q220 265 260 320 L160 320 Q150 270 120 245Z" fill="#F3DFC1"/>
+                  <!-- Floating pastel clouds rising from open backpack -->
+                  <g class="float-anim">
+                    <circle cx="120" cy="110" r="24" fill="#FFD1DC"/><circle cx="148" cy="100" r="30" fill="#FFF"/><circle cx="176" cy="112" r="22" fill="#FFE5B4"/>
+                    <circle cx="220" cy="65" r="20" fill="#FFB5C5"/><circle cx="246" cy="58" r="25" fill="#FFF3B0"/>
+                    <circle cx="80" cy="150" r="18" fill="#FFF"/><circle cx="102" cy="145" r="20" fill="#FFD6E0"/>
+                  </g>
+                  <!-- Happy running Xiaoyu -->
+                  <rect x="165" y="182" width="38" height="46" rx="12" fill="#4A89DC" transform="rotate(-15 184 205)"/>
+                  <rect x="190" y="180" width="42" height="50" rx="14" fill="#FFF"/>
+                  <circle cx="212" cy="150" r="26" fill="#FFE0BD"/>
+                  <path d="M186 146 Q198 118 224 122 Q240 128 238 148 Q224 134 210 136Z" fill="#4A3525"/>
+                  <circle cx="204" cy="150" r="2.8" fill="#333"/><circle cx="222" cy="150" r="2.8" fill="#333"/>
+                  <path d="M204 160 Q213 170 222 160" fill="none" stroke="#D96B52" stroke-width="2.8" stroke-linecap="round"/>
+                  <rect x="192" y="226" width="12" height="32" rx="5" fill="#7D8E71" transform="rotate(28 198 242)"/>
+                  <rect x="218" y="226" width="12" height="32" rx="5" fill="#7D8E71" transform="rotate(-24 224 242)"/>
+                </svg>

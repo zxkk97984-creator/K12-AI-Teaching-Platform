@@ -1,0 +1,20 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b2p1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#A8E6FF"/><stop offset="100%" stop-color="#E6F9FF"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b2p1)"/>
+                  <!-- Big warm sun -->
+                  <circle cx="320" cy="65" r="38" fill="#FFD166"/>
+                  <circle cx="320" cy="65" r="48" fill="#FFD166" opacity="0.28"/>
+                  <line x1="270" y1="90" x2="220" y2="145" stroke="#FFE082" stroke-width="5" stroke-dasharray="8 8" stroke-linecap="round"/>
+                  <!-- Ocean waves -->
+                  <path d="M0 215 Q60 190 120 215 T240 215 T360 215 T440 215 L440 320 L0 320Z" fill="#4CC9F0"/>
+                  <path d="M0 245 Q75 220 150 245 T300 245 T450 245 L450 320 L0 320Z" fill="#219EBC"/>
+                  <!-- Cute Water Droplet Didi -->
+                  <g class="float-anim">
+                    <path d="M185 125 C185 125 142 178 142 204 C142 228 161 246 185 246 C209 246 228 228 228 204 C228 178 185 125 185 125Z" fill="#72DFEE" stroke="#1E88B8" stroke-width="3.5"/>
+                    <ellipse cx="168" cy="184" rx="7" ry="13" fill="#FFF" opacity="0.65" transform="rotate(-18 168 184)"/>
+                    <circle cx="172" cy="202" r="4" fill="#184E77"/><circle cx="198" cy="202" r="4" fill="#184E77"/>
+                    <circle cx="163" cy="210" r="5" fill="#FF9EB5" opacity="0.6"/><circle cx="207" cy="210" r="5" fill="#FF9EB5" opacity="0.6"/>
+                    <path d="M177 215 Q185 224 193 215" fill="none" stroke="#184E77" stroke-width="3" stroke-linecap="round"/>
+                  </g>
+                </svg>

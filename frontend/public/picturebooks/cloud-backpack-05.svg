@@ -1,0 +1,27 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b1p5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF7D6"/><stop offset="100%" stop-color="#FFE3EC"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b1p5)"/>
+                  <!-- Sunbeams -->
+                  <polygon points="0,0 160,0 320,320 120,320" fill="#FFF3B0" opacity="0.45"/>
+                  <!-- Colorful Cotton Candy Clouds -->
+                  <g class="float-anim">
+                    <circle cx="85" cy="80" r="28" fill="#FFB5C5"/><circle cx="115" cy="72" r="32" fill="#FFD1DC"/><circle cx="142" cy="84" r="24" fill="#FFE5B4"/>
+                    <circle cx="290" cy="75" r="26" fill="#FFE082"/><circle cx="322" cy="68" r="30" fill="#FFCCBC"/><circle cx="348" cy="82" r="22" fill="#F8BBD0"/>
+                  </g>
+                  <!-- Podium -->
+                  <rect x="135" y="220" width="130" height="100" rx="8" fill="#D49A6A" stroke="#A87042" stroke-width="4"/>
+                  <!-- Xiaoyu smiling & holding open book -->
+                  <circle cx="200" cy="142" r="30" fill="#FFE0BD"/>
+                  <path d="M170 136 Q184 104 214 108 Q232 114 230 138 Q216 122 198 124Z" fill="#4A3525"/>
+                  <circle cx="189" cy="143" r="3.2" fill="#333"/><circle cx="211" cy="143" r="3.2" fill="#333"/>
+                  <path d="M190 154 Q200 164 210 154" fill="none" stroke="#D96B52" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="180" cy="150" r="5" fill="#FF9EB5" opacity="0.6"/>
+                  <circle cx="220" cy="150" r="5" fill="#FF9EB5" opacity="0.6"/>
+                  <rect x="172" y="172" width="56" height="50" rx="14" fill="#FFF"/>
+                  <!-- Open book -->
+                  <path d="M164 198 Q182 190 200 198 Q218 190 236 198 L232 224 Q216 218 200 224 Q184 218 168 224Z" fill="#FFF" stroke="#5B8DEF" stroke-width="3"/>
+                  <!-- Musical/voice waves -->
+                  <path d="M242 130 Q255 122 252 138" fill="none" stroke="#FF8FA3" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M254 120 Q270 112 266 142" fill="none" stroke="#FFD166" stroke-width="3" stroke-linecap="round"/>
+                </svg>

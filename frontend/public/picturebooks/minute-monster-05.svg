@@ -1,0 +1,21 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#2F3369"/>
+                  <rect x="0" y="215" width="400" height="105" fill="#8C5B3C"/>
+                  <!-- Warm desk lamp glow -->
+                  <polygon points="330,75 210,240 390,240" fill="#FFE066" opacity="0.22"/>
+                  <!-- Focused Letian writing -->
+                  <circle cx="155" cy="145" r="30" fill="#FFE0BD"/>
+                  <path d="M125 140 Q138 108 168 112 Q186 118 184 144 Q168 128 152 130Z" fill="#2A1E17"/>
+                  <circle cx="148" cy="148" r="3" fill="#222"/><circle cx="166" cy="148" r="3" fill="#222"/>
+                  <path d="M150 160 Q157 166 164 160" fill="none" stroke="#D96B52" stroke-width="2.5"/>
+                  <rect x="128" y="176" width="60" height="52" rx="14" fill="#5B8DEF"/>
+                  <!-- Notebook with green checkmarks -->
+                  <rect x="135" y="230" width="115" height="62" rx="6" fill="#FFF"/>
+                  <path d="M152 252 L160 260 L174 244" fill="none" stroke="#22C55E" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M152 274 L160 282 L174 266" fill="none" stroke="#22C55E" stroke-width="4" stroke-linecap="round"/>
+                  <!-- Tiny eraser-sized cute purple Tuotuo next to pencil cup -->
+                  <rect x="305" y="182" width="38" height="48" rx="6" fill="#38BDF8"/>
+                  <ellipse cx="282" cy="222" rx="14" ry="12" fill="#9D7BF0"/>
+                  <circle cx="277" cy="219" r="2.2" fill="#FFF"/><circle cx="287" cy="219" r="2.2" fill="#FFF"/>
+                </svg>

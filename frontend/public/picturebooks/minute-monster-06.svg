@@ -1,0 +1,30 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b5p6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#191B42"/><stop offset="100%" stop-color="#353975"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b5p6)"/>
+                  <!-- Starry sky -->
+                  <circle cx="55" cy="48" r="3" fill="#FFE066"/><circle cx="112" cy="34" r="2.5" fill="#FFF"/>
+                  <circle cx="330" cy="45" r="4" fill="#FFE066"/><circle cx="290" cy="85" r="2.5" fill="#FFF"/>
+                  <circle cx="355" cy="95" r="3" fill="#FFF"/>
+                  <rect x="0" y="230" width="400" height="90" fill="#7D5236"/>
+                  <!-- Glowing assembled Rocket Model -->
+                  <g class="float-anim">
+                    <path d="M210 75 Q242 125 242 195 L178 195 Q178 125 210 75Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="3"/>
+                    <polygon points="210,75 190,115 230,115" fill="#EF4444"/>
+                    <polygon points="178,165 156,202 178,195" fill="#EF4444"/>
+                    <polygon points="242,165 264,202 242,195" fill="#EF4444"/>
+                    <circle cx="210" cy="142" r="15" fill="#38BDF8" stroke="#94A3B8" stroke-width="3"/>
+                    <polygon points="196,195 210,224 224,195" fill="#F59E0B"/>
+                  </g>
+                  <!-- Happy Letian -->
+                  <circle cx="105" cy="170" r="28" fill="#FFE0BD"/>
+                  <path d="M77 166 Q90 134 118 138 Q134 144 132 168 Q118 154 104 156Z" fill="#2A1E17"/>
+                  <circle cx="96" cy="170" r="3" fill="#222"/><circle cx="114" cy="170" r="3" fill="#222"/>
+                  <path d="M97 180 Q105 189 113 180" fill="none" stroke="#D96B52" stroke-width="2.8" stroke-linecap="round"/>
+                  <rect x="78" y="198" width="54" height="44" rx="14" fill="#5B8DEF"/>
+                  <!-- Mini Purple Tuotuo wearing astronaut helmet -->
+                  <circle cx="305" cy="212" r="22" fill="rgba(255,255,255,0.22)" stroke="#E2E8F0" stroke-width="2.5"/>
+                  <ellipse cx="305" cy="216" rx="14" ry="13" fill="#9D7BF0"/>
+                  <circle cx="300" cy="214" r="2.2" fill="#FFF"/><circle cx="310" cy="214" r="2.2" fill="#FFF"/>
+                  <path d="M301 221 Q305 225 309 221" fill="none" stroke="#3B1D60" stroke-width="2"/>
+                </svg>

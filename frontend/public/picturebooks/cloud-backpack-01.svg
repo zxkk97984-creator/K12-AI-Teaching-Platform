@@ -1,0 +1,45 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b1p1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFF5E1"/><stop offset="100%" stop-color="#FFE6C7"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b1p1)"/>
+                  <rect x="260" y="30" width="105" height="120" rx="8" fill="#BCE3FF" stroke="#D4A373" stroke-width="6"/>
+                  <line x1="312" y1="30" x2="312" y2="150" stroke="#D4A373" stroke-width="4"/>
+                  <line x1="260" y1="90" x2="365" y2="90" stroke="#D4A373" stroke-width="4"/>
+                  <circle cx="340" cy="60" r="18" fill="#FFD166"/>
+                  <rect x="0" y="250" width="400" height="70" fill="#E9C496"/>
+                  <!-- Desk -->
+                  <rect x="25" y="210" width="120" height="14" rx="4" fill="#C68B59"/>
+                  <rect x="40" y="224" width="12" height="50" fill="#A66E38"/>
+                  <rect x="120" y="224" width="12" height="50" fill="#A66E38"/>
+                  <circle cx="70" cy="196" r="14" fill="#FF9F1C"/>
+                  <circle cx="70" cy="196" r="10" fill="#FFF"/>
+                  <line x1="70" y1="196" x2="70" y2="189" stroke="#333" stroke-width="2"/>
+                  <line x1="70" y1="196" x2="76" y2="196" stroke="#333" stroke-width="2"/>
+                  <!-- Boy Xiaoyu -->
+                  <ellipse cx="205" cy="245" rx="42" ry="10" fill="rgba(0,0,0,0.08)"/>
+                  <!-- Backpack with gray cloud peeking out -->
+                  <g class="float-anim">
+                    <circle cx="152" cy="138" r="20" fill="#9AA5B1"/>
+                    <circle cx="172" cy="130" r="24" fill="#85929E"/>
+                    <circle cx="192" cy="142" r="18" fill="#A6B1BC"/>
+                  </g>
+                  <rect x="148" y="155" width="48" height="62" rx="14" fill="#4A89DC" stroke="#2D5DA1" stroke-width="3"/>
+                  <rect x="156" y="185" width="32" height="22" rx="6" fill="#6AA1ED"/>
+                  <!-- Body -->
+                  <rect x="182" y="162" width="44" height="56" rx="14" fill="#FFF" stroke="#E0E0E0" stroke-width="2"/>
+                  <line x1="184" y1="175" x2="224" y2="175" stroke="#FF8C61" stroke-width="4"/>
+                  <line x1="184" y1="188" x2="224" y2="188" stroke="#6EC1E4" stroke-width="4"/>
+                  <line x1="184" y1="201" x2="224" y2="201" stroke="#FF8C61" stroke-width="4"/>
+                  <!-- Head -->
+                  <circle cx="206" cy="128" r="30" fill="#FFE0BD"/>
+                  <path d="M176 122 Q185 88 214 94 Q238 98 236 125 Q225 112 205 114 Q186 112 176 122Z" fill="#4A3525"/>
+                  <!-- Worried face -->
+                  <path d="M192 121 L200 124" stroke="#4A3525" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M220 121 L212 124" stroke="#4A3525" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="197" cy="130" r="3" fill="#333"/>
+                  <circle cx="216" cy="130" r="3" fill="#333"/>
+                  <path d="M201 143 Q207 138 213 143" fill="none" stroke="#8C5A3C" stroke-width="2.5" stroke-linecap="round"/>
+                  <!-- Legs -->
+                  <rect x="190" y="218" width="12" height="28" rx="5" fill="#7D8E71"/>
+                  <rect x="208" y="218" width="12" height="28" rx="5" fill="#7D8E71"/>
+                </svg>

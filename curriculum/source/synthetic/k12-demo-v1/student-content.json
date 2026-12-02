@@ -2,159 +2,689 @@
   "version": "synthetic-student-content-v2",
   "picturebooks": [
     {
-      "id": "crow", "stage": ["PRIMARY_LOWER", "PRIMARY_UPPER"],
-      "title": "乌鸦喝水", "subtitle": "换个办法，问题就有了新答案",
-      "image": "/picturebooks/crow-pitcher.jpg", "topic": "观察与思考",
-      "question": "乌鸦往瓶中放石子后，水面为什么升高？",
-      "credit": "插图：Milo Winter，《The Æsop for Children》（1919），公有领域",
-      "credit_url": "https://www.gutenberg.org/files/19994/19994-h/19994-h.htm",
-      "pages": [
-        {"title": "够不到的水", "text": "天气很热，一只乌鸦口渴了。它发现一只瓶子，瓶底还有一点水。可是瓶口窄，水又低，怎么伸长脖子也够不到。"},
-        {"title": "石子的小秘密", "text": "乌鸦看见地上的小石子。它试着把石子一颗一颗放进瓶子里。石子占去了瓶中的空间，水面慢慢升高了。"},
-        {"title": "再想一种办法", "text": "终于，乌鸦喝到了水。遇到问题时，先观察身边有什么，再尝试一个小办法。你能说说水面为什么会升高吗？"}
-      ]
-    },
-    {
-      "id": "tortoise", "stage": ["PRIMARY_LOWER", "PRIMARY_UPPER"],
-      "title": "龟兔赛跑", "subtitle": "一步一步，也能走到终点",
-      "image": "/picturebooks/hare-tortoise.jpg", "topic": "坚持与行动",
-      "question": "乌龟走得慢，为什么最后赢了比赛？",
-      "credit": "插图：Milo Winter，《The Æsop for Children》（1919），公有领域",
-      "credit_url": "https://www.gutenberg.org/files/19994/19994-h/19994-h.htm",
-      "pages": [
-        {"title": "一场比赛", "text": "兔子笑乌龟走得太慢。乌龟说：“我们来比一场吧。”比赛开始，兔子很快跑到前面，乌龟仍一步一步地走着。"},
-        {"title": "路上的选择", "text": "兔子觉得自己一定会赢，就在路边睡着了。乌龟没有停下，它继续往前走，慢慢经过了睡着的兔子。"},
-        {"title": "走到终点", "text": "兔子醒来时，乌龟已经快到终点。兔子赶紧追赶，还是晚了一步。乌龟赢在持续行动。你做事情时，会怎样安排每一小步？"}
-      ]
-    },
-    {
-      "id": "xiaoman", "stage": ["PRIMARY_LOWER", "PRIMARY_UPPER"],
-      "title": "小满的魔法相册", "subtitle": "给每张照片，贴上对的标签",
-      "image": "/picturebooks/xiaoman-01.svg", "topic": "分类与标签",
+      "id": "xiaoman",
+      "stage": [
+        "PRIMARY_LOWER",
+        "PRIMARY_UPPER"
+      ],
+      "title": "小满的魔法相册",
+      "subtitle": "给每张照片，贴上对的标签",
+      "image": "/picturebooks/xiaoman-01.svg",
+      "topic": "分类与标签",
       "question": "相册为什么有时会把假花当成真花？",
       "credit": "原创故事与插图：霜铃 K12",
       "is_test_fixture": false,
-      "content_notice": "原创绘本 · 未经人工教学审校",
+      "content_notice": "原创绘本 · 含配音朗读",
       "pages": [
         {
           "title": "输入“猫”",
           "text": "小满打开魔法相册，在搜索框里输入“猫”。一眨眼，一屏猫的照片跳了出来：打哈欠的猫、追尾巴的猫、趴在窗台晒太阳的猫。小满睁大眼睛，心想：它怎么知道这些都是猫呢？相册不会说话，可它跳出来的正是她想找的照片。她把这个疑问记在小本子上。她想，照片里一定藏着自己没看见的秘密。",
           "image": "/picturebooks/xiaoman-01.svg",
-          "caption": "小满举着手机，屏幕上排满了猫的照片"
+          "caption": "小满举着手机，屏幕上排满了猫的照片",
+          "audio": "/picturebooks/audio/stella/xiaoman-01.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/xiaoman-01.mp3",
+            "tide": "/picturebooks/audio/tide/xiaoman-01.mp3"
+          }
         },
         {
           "title": "混进来的花",
           "text": "小满又输入“花”。屏幕上出现了向日葵，也出现了蛋糕上的糖花，还有衣服上的印花。小满笑出了声：“这些是假花呀，你也当真花啦！”她指给爸爸看，爸爸也笑了，说这个问题值得好好想一想。糖花做得太像了，连花瓣都卷得一模一样。小满把假花和真花摆在一起，越看越觉得像。",
           "image": "/picturebooks/xiaoman-02.svg",
-          "caption": "蛋糕糖花和衣服印花也被当成了花"
+          "caption": "蛋糕糖花和衣服印花也被当成了花",
+          "audio": "/picturebooks/audio/stella/xiaoman-02.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/xiaoman-02.mp3",
+            "tide": "/picturebooks/audio/tide/xiaoman-02.mp3"
+          }
         },
         {
           "title": "标签的秘密",
           "text": "爸爸说，相册是拿很多张带标签的照片训练出来的。训练时，每张照片旁边都带着人们写下的标签，它从“猫”的照片里找共同点，也从“花”的照片里找共同点。标签写得对，它就学得对；标签写错了，它也会跟着学错。所以它把假花当真花，并不奇怪。小满听完，赶紧翻出相册里的照片，一张一张看标签。",
           "image": "/picturebooks/xiaoman-03.svg",
-          "caption": "爸爸指着照片旁的标签，解释相册怎么学"
+          "caption": "爸爸指着照片旁的标签，解释相册怎么学",
+          "audio": "/picturebooks/audio/stella/xiaoman-03.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/xiaoman-03.mp3",
+            "tide": "/picturebooks/audio/tide/xiaoman-03.mp3"
+          }
         },
         {
           "title": "一起改标签",
           "text": "小满和爸爸妈妈一起补照片、改标签，又让相册把这些改好标签的照片重新学了一遍。蛋糕上的糖花改成“糖花装饰”，衣服上的印花改成“衣服图案”，真花才标成“花”。再输入“花”时，屏幕上就都是真花了。小满点点头：标签写清楚，相册就变准了。她还把新照片按类别放进不同的相册夹，找起来更快了。这一回，相册没有再被糖花骗到。",
           "image": "/picturebooks/xiaoman-04.svg",
-          "caption": "小满和家人一起改标签，让相册重新学一遍"
+          "caption": "小满和家人一起改标签，让相册重新学一遍",
+          "audio": "/picturebooks/audio/stella/xiaoman-04.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/xiaoman-04.mp3",
+            "tide": "/picturebooks/audio/tide/xiaoman-04.mp3"
+          }
         },
         {
           "title": "小满的三条规则",
           "text": "小满在相册第一页写下三条规则：第一，先自己想一想；第二，再看 AI 怎么说；第三，不确定就去查一查、问一问。爸爸把这三条念给全家人听，大家都说好。小满说：“AI 是帮我找照片的工具，我才是相册的主人。”她还在相册旁边画了一个小框，提醒自己先动手、再求助。",
           "image": "/picturebooks/xiaoman-05.svg",
-          "caption": "小满写下和 AI 相处的三条规则"
+          "caption": "小满写下和 AI 相处的三条规则",
+          "audio": "/picturebooks/audio/stella/xiaoman-05.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/xiaoman-05.mp3",
+            "tide": "/picturebooks/audio/tide/xiaoman-05.mp3"
+          }
         }
       ]
     },
     {
-      "id": "flower-robot", "stage": ["PRIMARY_UPPER", "JUNIOR"],
-      "title": "会认花的机器人", "subtitle": "样例多一点，认识就准一点",
-      "image": "/picturebooks/flower-robot-01.svg", "topic": "数据与训练",
+      "id": "flower-robot",
+      "stage": [
+        "PRIMARY_UPPER",
+        "JUNIOR"
+      ],
+      "title": "会认花的机器人",
+      "subtitle": "样例多一点，认识就准一点",
+      "image": "/picturebooks/flower-robot-01.svg",
+      "topic": "数据与训练",
       "question": "机器人为什么把向日葵认成了月季？",
       "credit": "原创故事与插图：霜铃 K12",
       "is_test_fixture": false,
-      "content_notice": "原创绘本 · 未经人工教学审校",
+      "content_notice": "原创绘本 · 含配音朗读",
       "pages": [
         {
           "title": "花园里的新朋友",
           "text": "班级要做一个校园植物识别器。老师把一个圆头机器人带进花园，它的两只眼睛像两颗小镜头。同学们轮流给它拍照，说：“以后你看到花，就告诉我们它叫什么名字吧。”机器人眨了一下镜头，镜头闪了闪光。花园里的风一吹，花朵都点起了头，大家笑成一片。",
           "image": "/picturebooks/flower-robot-01.svg",
-          "caption": "同学们把圆头机器人带进花园"
+          "caption": "同学们把圆头机器人带进花园",
+          "audio": "/picturebooks/audio/stella/flower-robot-01.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/flower-robot-01.mp3",
+            "tide": "/picturebooks/audio/tide/flower-robot-01.mp3"
+          }
         },
         {
           "title": "只认识一种花",
           "text": "大家先只拍了一种花——月季，正面、侧面、花苞都拍了下来。然后拿向日葵去试，机器人却说：“这是月季。”同学们愣住了：向日葵那么大，怎么会认成月季？老师提醒大家想一想，它到底学到过什么。大家你看我，我看你，决定先去问问老师该怎么办。老师没有说话，只在黑板上画了两个大大的问号。",
           "image": "/picturebooks/flower-robot-02.svg",
-          "caption": "机器人把向日葵认成了月季"
+          "caption": "机器人把向日葵认成了月季",
+          "audio": "/picturebooks/audio/stella/flower-robot-02.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/flower-robot-02.mp3",
+            "tide": "/picturebooks/audio/tide/flower-robot-02.mp3"
+          }
         },
         {
           "title": "两个盒子",
           "text": "老师拿出两个盒子，一个装“学习的照片”，一个装“考试的照片”。大家补拍玫瑰、菊花、桂花，还从不同角度拍。学习的照片放进第一个盒子，考试的照片先收起来，留到后面检验它。老师说，先学会看，再学着考，才算真的认识。两个盒子装得满满的，同学们还给它们贴上了不同颜色的标签。",
           "image": "/picturebooks/flower-robot-03.svg",
-          "caption": "老师把学习的照片和考试的照片分开"
+          "caption": "老师把学习的照片和考试的照片分开",
+          "audio": "/picturebooks/audio/stella/flower-robot-03.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/flower-robot-03.mp3",
+            "tide": "/picturebooks/audio/tide/flower-robot-03.mp3"
+          }
         },
         {
           "title": "不是一百分",
           "text": "新照片学完，大家用没参与过训练的照片来考机器人。识别率提高了，但不是一百分：有的花它还是不认得。同学们把这些花记在本子上，商量下次多拍一些，让它的样例更丰富。老师让大家把认错的花画下来，旁边写清楚它和月季哪里不一样。大家发现，颜色、形状、叶子的样子，都要多看几处。",
           "image": "/picturebooks/flower-robot-04.svg",
-          "caption": "用没见过的照片测试，机器人还会认错"
+          "caption": "用没见过的照片测试，机器人还会认错",
+          "audio": "/picturebooks/audio/stella/flower-robot-04.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/flower-robot-04.mp3",
+            "tide": "/picturebooks/audio/tide/flower-robot-04.mp3"
+          }
         },
         {
           "title": "使用说明",
           "text": "最后，大家给机器人贴了一张使用说明：“只认得学过的花；不确定时先问人；不替人下结论。”老师说，机器可以帮忙，但最后的判断要由人负责。同学们一起把说明念了一遍。再路过花园时，机器人只负责拍照和提示，具体叫什么还由同学们确认。它把镜头转向同学们，屏幕上跳出“请人工确认”。",
           "image": "/picturebooks/flower-robot-05.svg",
-          "caption": "大家给机器人贴上使用说明"
+          "caption": "大家给机器人贴上使用说明",
+          "audio": "/picturebooks/audio/stella/flower-robot-05.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/flower-robot-05.mp3",
+            "tide": "/picturebooks/audio/tide/flower-robot-05.mp3"
+          }
         }
       ]
     },
     {
-      "id": "fair-algorithm", "stage": ["JUNIOR", "SENIOR"],
-      "title": "算法也会偏心吗", "subtitle": "数据里没有的人，也需要被看见",
-      "image": "/picturebooks/fair-algorithm-01.svg", "topic": "数据偏见与公平",
+      "id": "fair-algorithm",
+      "stage": [
+        "JUNIOR",
+        "SENIOR"
+      ],
+      "title": "算法也会偏心吗",
+      "subtitle": "数据里没有的人，也需要被看见",
+      "image": "/picturebooks/fair-algorithm-01.svg",
+      "topic": "数据偏见与公平",
       "question": "AI 推荐社团为什么会一边倒？",
       "credit": "原创故事与插图：霜铃 K12",
       "is_test_fixture": false,
-      "content_notice": "原创绘本 · 未经人工教学审校",
+      "content_notice": "原创绘本 · 含配音朗读",
       "pages": [
         {
           "title": "推荐结果有点怪",
           "text": "学校用一个 AI 助手推荐社团。申报表发下来，同学们发现：女生大多被推荐去手工社，男生大多被推荐去机器人社。三个同学觉得奇怪，明明大家都说“谁都可以参加”，为什么推荐结果像分成了两条路？他们把这件事告诉了班主任，老师请他们先去找证据。",
           "image": "/picturebooks/fair-algorithm-01.svg",
-          "caption": "推荐结果让同学们觉得奇怪"
+          "caption": "推荐结果让同学们觉得奇怪",
+          "audio": "/picturebooks/audio/stella/fair-algorithm-01.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/fair-algorithm-01.mp3",
+            "tide": "/picturebooks/audio/tide/fair-algorithm-01.mp3"
+          }
         },
         {
           "title": "历史的影子",
           "text": "他们去翻以前的报名记录，发现有几年参加机器人社的男生确实更多，参加手工社的女生更多。AI 照着过去的数据学，就把“过去的样子”当成了“应该的样子”。原来它不是故意偏心，而是把历史照搬了一遍。记录不会说谎，可记录也不完整。三个同学决定把这份记录好好整理出来。",
           "image": "/picturebooks/fair-algorithm-02.svg",
-          "caption": "三个同学翻开旧的报名记录"
+          "caption": "三个同学翻开旧的报名记录",
+          "audio": "/picturebooks/audio/stella/fair-algorithm-02.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/fair-algorithm-02.mp3",
+            "tide": "/picturebooks/audio/tide/fair-algorithm-02.mp3"
+          }
         },
         {
           "title": "做个数据实验",
           "text": "他们做了一个小实验：把女生参加机器人社、男生参加手工社的真实报名记录补进数据，再让 AI 推荐一次。结果变了，推荐里出现了更多组合。大家高兴了一会儿，又发现新的问题还没有结束。他们又请没报过名的同学来试，看看推荐里有没有他们的名字。",
           "image": "/picturebooks/fair-algorithm-03.svg",
-          "caption": "把真实的报名记录补进数据"
+          "caption": "把真实的报名记录补进数据",
+          "audio": "/picturebooks/audio/stella/fair-algorithm-03.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/fair-algorithm-03.mp3",
+            "tide": "/picturebooks/audio/tide/fair-algorithm-03.mp3"
+          }
         },
         {
           "title": "漏掉的人",
           "text": "算法仍然会漏掉那些从没报过名、没留下记录的同学。老师提议：加一道人工复核，让每个同学都能看到推荐理由，也能申诉和调整。老师说：“数据里没有的人，更需要被人看见。”几天后，推荐页上多了一行小字：结果可申诉，人工会复核。同学们把这条渠道记在了清单的第一行。",
           "image": "/picturebooks/fair-algorithm-04.svg",
-          "caption": "老师提议加人工复核和申诉渠道"
+          "caption": "老师提议加人工复核和申诉渠道",
+          "audio": "/picturebooks/audio/stella/fair-algorithm-04.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/fair-algorithm-04.mp3",
+            "tide": "/picturebooks/audio/tide/fair-algorithm-04.mp3"
+          }
         },
         {
           "title": "公平检查清单",
           "text": "全班一起定了一份公平检查清单：数据代表了谁？谁被漏掉了？谁来复核？谁最后负责？大家把清单贴在教室后面，每次用 AI 推荐前都先看一遍。算法可以提建议，公平要由人来守护。有人问：下次换了新算法怎么办？大家说，清单还可以再加一条。从那天起，每次推荐前，教室里都会安静一分钟。",
           "image": "/picturebooks/fair-algorithm-05.svg",
-          "caption": "全班一起定下公平检查清单"
+          "caption": "全班一起定下公平检查清单",
+          "audio": "/picturebooks/audio/stella/fair-algorithm-05.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/fair-algorithm-05.mp3",
+            "tide": "/picturebooks/audio/tide/fair-algorithm-05.mp3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cloud-backpack",
+      "stage": [
+        "PRIMARY_LOWER"
+      ],
+      "title": "装满云朵的书包",
+      "subtitle": "把心里的紧张说出来，乌云就会变成轻飘飘的棉花糖",
+      "image": "/picturebooks/cloud-backpack-cover.jpg",
+      "topic": "情绪表达与克服紧张",
+      "question": "你什么时候也背过“装满乌云的书包”？下次再感到紧张时，你最想先跟谁说说心里话？",
+      "credit": "原创成长绘本 · 霜铃 K12 整理配音",
+      "is_test_fixture": false,
+      "content_notice": "原创绘本 · 含配音朗读",
+      "pages": [
+        {
+          "title": "拉链缝里的小灰云",
+          "text": "清晨的阳光刚照进卧室，小宇就想起今天有语文朗读课。一想到要独自站到讲台前面，他的心就像揣了只蹦蹦跳跳的小兔子，“扑通扑通”停不下来。他低头收拾课本，忽然发现书包拉链的缝隙里，竟然悄悄钻出了一团灰扑扑的小云，正贴着书包边慢慢打转。",
+          "image": "/picturebooks/cloud-backpack-01.svg",
+          "caption": "清晨的卧室，书包拉链缝里悄悄冒出一团灰扑扑的小云",
+          "audio": "/picturebooks/audio/stella/cloud-backpack-01.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/cloud-backpack-01.mp3",
+            "tide": "/picturebooks/audio/tide/cloud-backpack-01.mp3"
+          }
+        },
+        {
+          "title": "越来越沉的书包",
+          "text": "走在去学校的路上，小宇的脑海里不断冒出小问号。“万一读错字怎么办？”话音刚落，书包里的灰云变大了一圈，肩带也跟着沉了下来。“万一声音发抖，大家笑我怎么办？”书包又重了一大截。等走到校门口时，鼓鼓囊囊的书包里早已塞满湿漉漉的乌云，压得小宇连步子都迈不快。",
+          "image": "/picturebooks/cloud-backpack-02.svg",
+          "caption": "上学路上，鼓鼓囊囊的灰云把小宇压得走得很慢",
+          "audio": "/picturebooks/audio/stella/cloud-backpack-02.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/cloud-backpack-02.mp3",
+            "tide": "/picturebooks/audio/tide/cloud-backpack-02.mp3"
+          }
+        },
+        {
+          "title": "书包在打雷吗",
+          "text": "进了教室，小宇刚坐到靠窗的位子上，书包里就传出一阵轻轻的“咕噜”声。同桌朵朵好奇地凑过来，指着课桌旁飘出的灰雾小声问：“小宇，你的书包怎么像在打雷呀？”小宇吓了一跳，脸一下子涨红了，赶紧伸出双手捂住书包：“嘘！别说出去，那是我的紧张云，我怕一会儿上台会忘词。”",
+          "image": "/picturebooks/cloud-backpack-03.svg",
+          "caption": "教室窗边，同桌朵朵好奇地指着小宇书包里飘出的灰雾",
+          "audio": "/picturebooks/audio/stella/cloud-backpack-03.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/cloud-backpack-03.mp3",
+            "tide": "/picturebooks/audio/tide/cloud-backpack-03.mp3"
+          }
+        },
+        {
+          "title": "朵朵的书包秘密",
+          "text": "朵朵听完并没有笑，反而调皮地眨眨眼，轻轻拉开了自己的粉色书包。小宇探头一看，竟然从里面也飘出了两朵圆滚滚的小灰云！朵朵笑着说：“你看，我也有呀！每次轮到我发言前，它们就会挤在里面。不过我发现了一个秘密——只要勇敢把紧张说出来，沉重的乌云就会一点点变轻！”",
+          "image": "/picturebooks/cloud-backpack-04.svg",
+          "caption": "朵朵拉开自己的粉色书包，里面竟然也飘出两朵小小的灰云",
+          "audio": "/picturebooks/audio/stella/cloud-backpack-04.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/cloud-backpack-04.mp3",
+            "tide": "/picturebooks/audio/tide/cloud-backpack-04.mp3"
+          }
+        },
+        {
+          "title": "乌云变成棉花糖",
+          "text": "上课铃响了，很快轮到小宇走上讲台。他深吸一口气，想起朵朵的秘密，先抬头看着大家真诚地说：“我有一点点紧张，但我一定会认真读！”奇妙的事情发生了，书包里最重的那朵乌云“噗”地散开。阳光透过窗户洒进来，小宇的声音越读越清亮，教室里飘满了粉色和金色的棉花糖云。",
+          "image": "/picturebooks/cloud-backpack-05.svg",
+          "caption": "讲台上小宇清亮朗读，阳光照进来，灰云变成了粉色和金色的棉花糖云",
+          "audio": "/picturebooks/audio/stella/cloud-backpack-05.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/cloud-backpack-05.mp3",
+            "tide": "/picturebooks/audio/tide/cloud-backpack-05.mp3"
+          }
+        },
+        {
+          "title": "轻飘飘的放学路",
+          "text": "放学了，小宇背起书包，觉得肩膀像长出了一对隐形的小翅膀。他蹦蹦跳跳地跑在回家的路上，刚才那些彩色的棉花糖云正顺着微风，一朵接一朵飘向晴朗的蓝天。小宇终于明白，紧张并不是坏东西——当你愿意说出心里的害怕，沉甸甸的乌云就会变成托着你勇敢向前的棉花糖！",
+          "image": "/picturebooks/cloud-backpack-06.svg",
+          "caption": "放学路上，小宇脚步轻快地往前跑，粉色和金色云朵飘向晴朗的蓝天",
+          "audio": "/picturebooks/audio/stella/cloud-backpack-06.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/cloud-backpack-06.mp3",
+            "tide": "/picturebooks/audio/tide/cloud-backpack-06.mp3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "water-drop",
+      "stage": [
+        "PRIMARY_LOWER",
+        "PRIMARY_UPPER"
+      ],
+      "title": "小水滴的环球大冒险",
+      "subtitle": "坐上阳光电梯去旅行，揭开大自然神奇的水循环秘密",
+      "image": "/picturebooks/water-drop-cover.jpg",
+      "topic": "自然科普与水循环",
+      "question": "小水滴“滴滴”在旅行中一共变成了哪几种样子？你在生活中还见过水的哪些变化？",
+      "credit": "原创成长绘本 · 霜铃 K12 整理配音",
+      "is_test_fixture": false,
+      "content_notice": "原创绘本 · 含配音朗读",
+      "pages": [
+        {
+          "title": "大海里的邀请",
+          "text": "在宽广蔚蓝的大海里，住着一颗圆滚滚、亮晶晶的小水滴，大家叫他“滴滴”。每天随着海浪一摇一摆，滴滴最爱仰起头看蓝蓝的天空。这天上午，海面波光粼粼，太阳公公伸出暖洋洋的金色手指，轻轻挠了挠他的肚皮，笑着问：“滴滴，想不想去高高的天上，看看外面的大世界呀？”",
+          "image": "/picturebooks/water-drop-01.svg",
+          "caption": "蔚蓝大海波光粼粼，小水滴“滴滴”趴在浪花尖上仰望太阳",
+          "audio": "/picturebooks/audio/stella/water-drop-01.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/water-drop-01.mp3",
+            "tide": "/picturebooks/audio/tide/water-drop-01.mp3"
+          }
+        },
+        {
+          "title": "坐上阳光电梯",
+          "text": "“想呀，我最喜欢冒险了！”滴滴兴奋地欢呼起来。在太阳公公的温暖照射下，他觉得身子越变越暖和、越变越轻盈。忽然“嗖”的一声，滴滴告别了厚重的水珠模样，变成了一缕肉眼看不见的水蒸气。他乘着金色的阳光电梯，迎着海风一路打着旋儿，轻飘飘地飞上了高高的蓝天！",
+          "image": "/picturebooks/water-drop-02.svg",
+          "caption": "滴滴变成轻盈水蒸气，沿着金色阳光柱往天空飘去",
+          "audio": "/picturebooks/audio/stella/water-drop-02.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/water-drop-02.mp3",
+            "tide": "/picturebooks/audio/tide/water-drop-02.mp3"
+          }
+        },
+        {
+          "title": "毛茸茸的云朵船",
+          "text": "越往高空飞，风儿就越凉爽。“阿嚏，天上好冷呀！”滴滴缩了缩肩膀，连忙和身边同样飞上来的水滴小伙伴手拉手、紧紧抱成一团。大家凝结在一起，变成了一朵雪白蓬松、像大棉被一样的白云。风婆婆在后面轻轻一推，这艘毛茸茸的云朵飞船就载着他们，俯瞰雪山与田野，开启了环球旅行！",
+          "image": "/picturebooks/water-drop-03.svg",
+          "caption": "高空中滴滴和小伙伴们抱成一朵毛茸茸的大白云，俯瞰雪山和田野",
+          "audio": "/picturebooks/audio/stella/water-drop-03.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/water-drop-03.mp3",
+            "tide": "/picturebooks/audio/tide/water-drop-03.mp3"
+          }
+        },
+        {
+          "title": "落满山顶的小雪花",
+          "text": "云朵飞船飘过巍峨的高山时，越来越多的水滴挤了进来，云朵变得沉甸甸的，快要装不下啦！高空的冷空气轻轻一吹，滴滴立刻换上了一件晶莹剔透的六角形白裙子，摇身一变成了一片精致的小雪花。他在空中优雅地转着圈儿，慢悠悠飘落在银白色的山峰上，盖好雪被子，美美睡了一整个冬天。",
+          "image": "/picturebooks/water-drop-04.svg",
+          "caption": "滴滴变成一片晶莹的六角形雪花，旋转着落在银白色山峰上",
+          "audio": "/picturebooks/audio/stella/water-drop-04.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/water-drop-04.mp3",
+            "tide": "/picturebooks/audio/tide/water-drop-04.mp3"
+          }
+        },
+        {
+          "title": "唱着歌的小溪流",
+          "text": "温暖的春风轻轻吹过山谷，唤醒了沉睡的滴滴。冰凉的雪花融化成清澈的泉水，“叮咚、叮咚”唱着欢快的歌，沿着弯弯曲曲的山坡一路欢奔而下。流过绿油油的梯田时，滴滴特意放慢脚步，给口渴的小麦苗和毛茸茸的蒲公英送去甘甜的早餐，看着它们挺直了绿色的腰板。",
+          "image": "/picturebooks/water-drop-05.svg",
+          "caption": "春天积雪融化成欢快的小溪，流过绿色梯田，灌溉麦苗与蒲公英",
+          "audio": "/picturebooks/audio/stella/water-drop-05.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/water-drop-05.mp3",
+            "tide": "/picturebooks/audio/tide/water-drop-05.mp3"
+          }
+        },
+        {
+          "title": "回到大海的怀抱",
+          "text": "告别田野后，小溪穿过幽深的峡谷，路过热闹的城市，和成千上万条支流汇成奔腾的大河。当金色的夕阳洒满海面，滴滴欢呼着纵身一跃，重新回到了大海妈妈温暖的怀抱。“妈妈，世界真的好大呀！我变成了蒸气、白云、雪花和小溪。等明天太阳出来，我还要再去环游世界！”",
+          "image": "/picturebooks/water-drop-06.svg",
+          "caption": "蜿蜒河流汇入闪耀夕阳的大海，滴滴跃回海浪挥手道别",
+          "audio": "/picturebooks/audio/stella/water-drop-06.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/water-drop-06.mp3",
+            "tide": "/picturebooks/audio/tide/water-drop-06.mp3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robot-abu",
+      "stage": [
+        "PRIMARY_LOWER",
+        "PRIMARY_UPPER",
+        "JUNIOR"
+      ],
+      "title": "不会画画的机器人阿布",
+      "subtitle": "能秒画完美圆圈的机器人，怎样学会画出心里的“开心”",
+      "image": "/picturebooks/robot-abu-cover.jpg",
+      "topic": "人工智能与人类创造力",
+      "question": "如果不用文字，只用颜色和形状来画“开心”，你会画些什么？你觉得 AI 和人类创作最大的不同是什么？",
+      "credit": "原创成长绘本 · 霜铃 K12 整理配音",
+      "is_test_fixture": false,
+      "content_notice": "原创绘本 · 含配音朗读",
+      "pages": [
+        {
+          "title": "0.1 秒的完美圆",
+          "text": "薄荷绿色的机器人阿布，是镇上公认的超级绘画高手。只要 0.1 秒，他的机械臂就能在画纸上画出一个分毫不差的标准圆；不管多么复杂的世界名画，他扫描一遍就能一模一样地复制出来。每次画完，阿布胸前的小灯都会得意地亮起绿光，仿佛在说：“没有我画不出来的东西！”",
+          "image": "/picturebooks/robot-abu-01.svg",
+          "caption": "整洁的房间里，机器人阿布用机械臂飞快地画出一个分毫不差的圆",
+          "audio": "/picturebooks/audio/stella/robot-abu-01.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/robot-abu-01.mp3",
+            "tide": "/picturebooks/audio/tide/robot-abu-01.mp3"
+          }
+        },
+        {
+          "title": "芯片卡住的难题",
+          "text": "这天下过小雨，穿着亮黄色雨衣的小满蹦蹦跳跳跑进房间，递给阿布一张白纸，笑着问：“阿布，你能画一幅‘开心’送给我吗？”阿布的芯片立刻飞速运转，一秒钟查遍了数据库里的十万张图片，结果却发出“嘀嘀”的警报，电子屏幕上跳出一个大大的红问号——“开心”到底长什么样呢？",
+          "image": "/picturebooks/robot-abu-02.svg",
+          "caption": "穿黄雨衣的小满递给阿布白纸，阿布的电子屏幕上跳出红色问号",
+          "audio": "/picturebooks/audio/stella/robot-abu-02.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/robot-abu-02.mp3",
+            "tide": "/picturebooks/audio/tide/robot-abu-02.mp3"
+          }
+        },
+        {
+          "title": "关掉搜索去草地",
+          "text": "小满看着急得转圈的阿布，轻轻按了一下按钮，关掉了他的“搜索模式”，然后拉着他的机械手跑出家门。雨后初晴的草地绿得发亮，他们迎着微风追逐漫天飞舞的蒲公英，听晶莹的雨滴从树叶上“滴答”滑落，还一起深吸了一口街角面包房刚出炉的暖暖奶油香。",
+          "image": "/picturebooks/robot-abu-03.svg",
+          "caption": "雨后初晴的草地上，小满拉着阿布追逐漫天飞舞的蒲公英",
+          "audio": "/picturebooks/audio/stella/robot-abu-03.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/robot-abu-03.mp3",
+            "tide": "/picturebooks/audio/tide/robot-abu-03.mp3"
+          }
+        },
+        {
+          "title": "暖烘烘的电池",
+          "text": "风轻轻一吹，一朵雪白的蒲公英正好落在了阿布的掌心。阿布小心翼翼地捧着它，歪着脑袋说：“小满，我的传感器测到此刻风速是每秒两米，气温是 24 度。可奇怪的是，数据明明很普通，我的电池却觉得暖烘烘的。”电子屏上跳出一颗小爱心，小满笑着拍手：“那就是开心呀！”",
+          "image": "/picturebooks/robot-abu-04.svg",
+          "caption": "阿布轻轻接住一朵蒲公英，屏幕上跳出一颗温暖的小爱心",
+          "audio": "/picturebooks/audio/stella/robot-abu-04.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/robot-abu-04.mp3",
+            "tide": "/picturebooks/audio/tide/robot-abu-04.mp3"
+          }
+        },
+        {
+          "title": "不用尺子的创作",
+          "text": "回到草地边的画架前，阿布收起了平时最拿手的圆规和尺子，也没有再照着任何名画去抄。他第一次有些笨拙地拿起画笔，蘸上明黄色、草绿色和暖橙色，凭着刚刚留在心里的感觉，认认真真画出一个歪歪扭扭却无比灿烂的大太阳，还有正在草地上追着蒲公英奔跑的自己和小满。",
+          "image": "/picturebooks/robot-abu-05.svg",
+          "caption": "草地画架前，阿布画出一幅歪歪扭扭却无比灿烂的太阳与蒲公英",
+          "audio": "/picturebooks/audio/stella/robot-abu-05.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/robot-abu-05.mp3",
+            "tide": "/picturebooks/audio/tide/robot-abu-05.mp3"
+          }
+        },
+        {
+          "title": "最珍贵的“不完美”",
+          "text": "这幅画一点也不标准，太阳圆得不够整齐，线条甚至带着一点可爱的颤抖。可小满却眼睛发亮，兴奋地把画高高举向蓝天，说这是阿布画得最棒的一幅作品！阿布的屏幕弯成了笑眼。原来，最珍贵的创作从来不是精准无误的复制，而是把心里真实感受到的温暖，画进独一无二的色彩里。",
+          "image": "/picturebooks/robot-abu-06.svg",
+          "caption": "小满把这幅“不完美”的画高高举向天空，阿布亮起弯弯的笑眼",
+          "audio": "/picturebooks/audio/stella/robot-abu-06.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/robot-abu-06.mp3",
+            "tide": "/picturebooks/audio/tide/robot-abu-06.mp3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sloth-courier",
+      "stage": [
+        "PRIMARY_LOWER",
+        "PRIMARY_UPPER"
+      ],
+      "title": "森林里的“慢吞吞”快递员",
+      "subtitle": "慢有慢的细心，快有快的活力，优势互补就能创造奇迹",
+      "image": "/picturebooks/sloth-courier-cover.jpg",
+      "topic": "自我接纳与团队合作",
+      "question": "你身上有没有像墨墨一样的“细心本领”，或者像奇奇一样的“活力本领”？你在生活里和谁合作得最默契？",
+      "credit": "原创成长绘本 · 霜铃 K12 整理配音",
+      "is_test_fixture": false,
+      "content_notice": "原创绘本 · 含配音朗读",
+      "pages": [
+        {
+          "title": "变成奶昔的冰淇淋",
+          "text": "树懒墨墨戴着一顶小小的绿色邮递员帽，最大的梦想就是成为森林里的金牌快递员。他对待每一个包裹都格外小心，恨不得一步三回头。可是他走路实在太慢了，连路边的小蜗牛都悄悄爬到了他前头——早上寄出的草莓冰淇淋，等墨墨满头大汗送到小熊家时，早已融化成了草莓奶昔。",
+          "image": "/picturebooks/sloth-courier-01.svg",
+          "caption": "森林邮局门口，树懒墨墨慢悠悠抱着包裹，小蜗牛已经爬到前面",
+          "audio": "/picturebooks/audio/stella/sloth-courier-01.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/sloth-courier-01.mp3",
+            "tide": "/picturebooks/audio/tide/sloth-courier-01.mp3"
+          }
+        },
+        {
+          "title": "风一样的红松鼠",
+          "text": "森林邮局里还有另一位快递员，叫红松鼠奇奇。奇奇和墨墨正好相反，他就像一道红色的闪电，在树枝间“嗖嗖”飞奔，跑得比风还快！可他总是风风火火、毛毛躁躁：一转弯就把信件撒得满地都是，不是把小熊订的蜂蜜罐磕出一条裂缝，就是迷迷糊糊把狐狸奶奶的信送到了刺猬爷爷家。",
+          "image": "/picturebooks/sloth-courier-02.svg",
+          "caption": "红松鼠奇奇像闪电一样冲过树枝，信件散了一地",
+          "audio": "/picturebooks/audio/stella/sloth-courier-02.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/sloth-courier-02.mp3",
+            "tide": "/picturebooks/audio/tide/sloth-courier-02.mp3"
+          }
+        },
+        {
+          "title": "傍晚树墩上的叹气",
+          "text": "这一天傍晚，两个小家伙一起被猫头鹰邮局局长批评了。夕阳把森林染成暖橙色，墨墨和奇奇垂头丧气地并排坐在大树墩上，齐齐叹了口气。“唉，我实在太慢了，怎么努力都送不快。”墨墨低着头说。奇奇也懊恼地挠挠毛茸茸的脑袋：“我倒是跑得快，可太粗心了，总是好心闯祸。”",
+          "image": "/picturebooks/sloth-courier-03.svg",
+          "caption": "傍晚树墩上，墨墨和奇奇并排坐着叹气",
+          "audio": "/picturebooks/audio/stella/sloth-courier-03.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/sloth-courier-03.mp3",
+            "tide": "/picturebooks/audio/tide/sloth-courier-03.mp3"
+          }
+        },
+        {
+          "title": "藏着宝藏的小本子",
+          "text": "就在两人发愁的时候，墨墨从口袋里掏出一本随身带着的小本子。奇奇凑近一看，立刻惊呆了——上面工工整整画着全森林的路线图，每家每户的门牌号、哪条近路最顺畅，甚至哪段石子路容易颠簸都标得清清楚楚！奇奇眼睛“叮”地一亮，拍手跳起来：“墨墨，不如我们组队吧！”",
+          "image": "/picturebooks/sloth-courier-04.svg",
+          "caption": "墨墨拿出画得整整齐齐的森林路线图，奇奇眼睛一亮，想到组队主意",
+          "audio": "/picturebooks/audio/stella/sloth-courier-04.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/sloth-courier-04.mp3",
+            "tide": "/picturebooks/audio/tide/sloth-courier-04.mp3"
+          }
+        },
+        {
+          "title": "金牌快递小队出发",
+          "text": "第二天一大早，森林里出现了一支配合默契的神奇快递小队！精力充沛的奇奇拉着小木车负责“闪电加速”，沉着细心的墨墨稳稳坐在车厢里，一边看路线图精准导航，一边小心护住易碎包裹。这一回，小熊收到的草莓冰淇淋冰冰凉，蜂蜜罐完好无损，连一封信也没有再送错！",
+          "image": "/picturebooks/sloth-courier-05.svg",
+          "caption": "奇奇拉着小木车飞奔，墨墨稳稳坐在车里看地图、护包裹",
+          "audio": "/picturebooks/audio/stella/sloth-courier-05.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/sloth-courier-05.mp3",
+            "tide": "/picturebooks/audio/tide/sloth-courier-05.mp3"
+          }
+        },
+        {
+          "title": "闪闪发光的好搭档",
+          "text": "周末的森林广场热闹极了，猫头鹰局长郑重地把“金牌快递搭档”勋章挂在墨墨和奇奇胸前，小动物们围在一起大声欢呼。墨墨和奇奇相视一笑，心里暖暖的。原来，“快”有快的活力，“慢”有慢的细心，每个人都有独一无二的闪光点，当不同的优势手拉手，就能创造最棒的奇迹！",
+          "image": "/picturebooks/sloth-courier-06.svg",
+          "caption": "森林广场上，小动物们为挂上“金牌快递搭档”勋章的墨墨和奇奇欢呼",
+          "audio": "/picturebooks/audio/stella/sloth-courier-06.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/sloth-courier-06.mp3",
+            "tide": "/picturebooks/audio/tide/sloth-courier-06.mp3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "minute-monster",
+      "stage": [
+        "PRIMARY_UPPER",
+        "JUNIOR"
+      ],
+      "title": "偷走分钟的小怪物",
+      "subtitle": "把“再等五分钟”换成“马上开始”，夺回属于自己的自由时光",
+      "image": "/picturebooks/minute-monster-cover.jpg",
+      "topic": "告别拖延与时间管理",
+      "question": "你的书桌上有没有藏着一只叫“拖拖”的小怪物？如果今天要帮它“瘦身”，你打算先迈出哪一小步？",
+      "credit": "原创成长绘本 · 霜铃 K12 整理配音",
+      "is_test_fixture": false,
+      "content_notice": "原创绘本 · 含配音朗读",
+      "pages": [
+        {
+          "title": "再等五分钟",
+          "text": "四年级的乐天有一句改不掉的口头禅——“再等五分钟！”傍晚放学回到书桌前，写作业前要先翻几页漫画，“再等五分钟”；整理书包前要转一会儿铅笔，“再等五分钟”。可奇怪的是，作业本还停在空白的第一页，每天晚上还没来得及拼心爱的火箭模型，就莫名其妙到了睡觉时间。",
+          "image": "/picturebooks/minute-monster-01.svg",
+          "caption": "傍晚书桌前，乐天转着铅笔看漫画，作业本还翻在空白的第一页",
+          "audio": "/picturebooks/audio/stella/minute-monster-01.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/minute-monster-01.mp3",
+            "tide": "/picturebooks/audio/tide/minute-monster-01.mp3"
+          }
+        },
+        {
+          "title": "咔嚓咔嚓的偷吃声",
+          "text": "这天晚上，乐天刚又嘟囔了一句“再等五分钟”，突然听见闹钟旁边传来一阵清脆的“咔嚓、咔嚓”声。他好奇地凑近台灯仔细一看，顿时瞪大了眼睛——一只圆滚滚的紫色小怪物正紧紧抱着闹钟指针，把时钟里飞出来的每一“分钟”当成金灿灿的爆米花，一口一个嚼得津津有味！",
+          "image": "/picturebooks/minute-monster-02.svg",
+          "caption": "乐天惊讶地看到紫色小怪物正抱着闹钟指针，大口嚼着金色光点",
+          "audio": "/picturebooks/audio/stella/minute-monster-02.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/minute-monster-02.mp3",
+            "tide": "/picturebooks/audio/tide/minute-monster-02.mp3"
+          }
+        },
+        {
+          "title": "越吃越大的“拖拖”",
+          "text": "“你、你是谁呀？快把我的时间还回来！”乐天吓了一跳。紫色小怪物美滋滋地打了个金色的饱嗝，拍拍肚皮说：“我叫拖拖！你每说一次‘再等五分钟’，就等于请我吃一顿豪华大餐！”说着说着，拖拖像吹气球一样涨得像个大抱枕，一下子把乐天的火箭模型挡得严严实实。",
+          "image": "/picturebooks/minute-monster-03.svg",
+          "caption": "小怪物“拖拖”越吃越大，像抱枕一样挡住了乐天的火箭模型",
+          "audio": "/picturebooks/audio/stella/minute-monster-03.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/minute-monster-03.mp3",
+            "tide": "/picturebooks/audio/tide/minute-monster-03.mp3"
+          }
+        },
+        {
+          "title": "时间魔法罐计划",
+          "text": "乐天可不想再把自己拼火箭的宝贵时间喂给拖拖了！他拿出一张白纸，认真画起了“时间魔法罐”计划：把大任务拆成一小格一小格，先定一个 20 分钟的小闹钟，把漫画书远远放进抽屉，立刻动笔攻克最难的那道数学题，这一次坚决不喊“再等五分钟”！",
+          "image": "/picturebooks/minute-monster-04.svg",
+          "caption": "乐天画出“时间魔法罐”计划，定好 20 分钟小闹钟",
+          "audio": "/picturebooks/audio/stella/minute-monster-04.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/minute-monster-04.mp3",
+            "tide": "/picturebooks/audio/tide/minute-monster-04.mp3"
+          }
+        },
+        {
+          "title": "变成橡皮擦的拖拖",
+          "text": "乐天坐直身子，专心致志地在草稿纸上演算起来。时钟“嘀嗒嘀嗒”走着，神奇的事情发生了！因为迟迟等不到新的借口当零食，饿着肚子的拖拖像泄了气的气球，一圈接一圈缩水。等乐天写完最后一道题合上本子，拖拖已经缩成了只有橡皮擦那么大的小萌宠，乖乖趴在笔筒边打起了哈欠。",
+          "image": "/picturebooks/minute-monster-05.svg",
+          "caption": "乐天专注写完作业，拖拖因为吃不到借口，缩成了橡皮擦大小的萌宠",
+          "audio": "/picturebooks/audio/stella/minute-monster-05.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/minute-monster-05.mp3",
+            "tide": "/picturebooks/audio/tide/minute-monster-05.mp3"
+          }
+        },
+        {
+          "title": "星空下的发光火箭",
+          "text": "窗外繁星闪烁，离睡觉还有整整一个小时！乐天坐在窗台前，痛痛快快地组装起心爱的发光火箭，变迷你的拖拖甚至戴上了一顶小宇航员头盔，在一旁替他挥手加油。乐天终于发现，时间并没有偷偷消失，它只是躲在“马上开始”的后面——先把要紧事做完，自由时光才会闪闪发光！",
+          "image": "/picturebooks/minute-monster-06.svg",
+          "caption": "星空窗台前，乐天开心地组装发光火箭，迷你拖拖戴着小宇航员头盔加油",
+          "audio": "/picturebooks/audio/stella/minute-monster-06.mp3",
+          "audio_voices": {
+            "stella": "/picturebooks/audio/stella/minute-monster-06.mp3",
+            "tide": "/picturebooks/audio/tide/minute-monster-06.mp3"
+          }
         }
       ]
     }
   ],
   "guided_animations": [
-    {"id":"shape","stage":"PRIMARY_LOWER","title":"三条边的发现","subject":"数学","topic":"认识平面图形","steps":["先观察一个封闭图形。","沿着第一条直边走一走。","接着数第二条直边。","第三条边回到了起点：3 条边，3 个角，这就是三角形。"]},
-    {"id":"fraction","stage":"PRIMARY_UPPER","title":"把一个整体分一分","subject":"数学","topic":"比较分数大小","steps":["这是同样大小的一个整体。","平均分成 4 份，每份是整体的四分之一。","取其中 2 份，得到四分之二，也就是二分之一。","取其中 3 份，得到四分之三。整体相同，份数越多，总量越大。"]},
-    {"id":"chain","stage":"JUNIOR","title":"能量沿着食物链传递","subject":"生物","topic":"食物链与生态关系","steps":["草利用阳光，通过光合作用制造有机物。","蝗虫取食草，获得物质和能量。","青蛙捕食蝗虫，物质和能量继续传递。","蛇捕食青蛙。箭头由被食者指向捕食者。"]},
-    {"id":"function","stage":"SENIOR","title":"看懂一次函数的趋势","subject":"数学","topic":"函数的单调性","steps":["观察函数 y = 2x + 1。","当 x = 0 时，y = 1。","当 x 增加到 1 时，y 增加到 3。","当 x 增加到 2 时，y 增加到 5。斜率为正，函数严格递增。"]}
+    {
+      "id": "shape",
+      "stage": "PRIMARY_LOWER",
+      "title": "三条边的发现",
+      "subject": "数学",
+      "topic": "认识平面图形",
+      "steps": [
+        "先观察一个封闭图形。",
+        "沿着第一条直边走一走。",
+        "接着数第二条直边。",
+        "第三条边回到了起点：3 条边，3 个角，这就是三角形。"
+      ]
+    },
+    {
+      "id": "fraction",
+      "stage": "PRIMARY_UPPER",
+      "title": "把一个整体分一分",
+      "subject": "数学",
+      "topic": "比较分数大小",
+      "steps": [
+        "这是同样大小的一个整体。",
+        "平均分成 4 份，每份是整体的四分之一。",
+        "取其中 2 份，得到四分之二，也就是二分之一。",
+        "取其中 3 份，得到四分之三。整体相同，份数越多，总量越大。"
+      ]
+    },
+    {
+      "id": "chain",
+      "stage": "JUNIOR",
+      "title": "能量沿着食物链传递",
+      "subject": "生物",
+      "topic": "食物链与生态关系",
+      "steps": [
+        "草利用阳光，通过光合作用制造有机物。",
+        "蝗虫取食草，获得物质和能量。",
+        "青蛙捕食蝗虫，物质和能量继续传递。",
+        "蛇捕食青蛙。箭头由被食者指向捕食者。"
+      ]
+    },
+    {
+      "id": "function",
+      "stage": "SENIOR",
+      "title": "看懂一次函数的趋势",
+      "subject": "数学",
+      "topic": "函数的单调性",
+      "steps": [
+        "观察函数 y = 2x + 1。",
+        "当 x = 0 时，y = 1。",
+        "当 x 增加到 1 时，y 增加到 3。",
+        "当 x 增加到 2 时，y 增加到 5。斜率为正，函数严格递增。"
+      ]
+    }
   ]
 }

@@ -1,0 +1,20 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b2p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#64C4F5"/><stop offset="100%" stop-color="#DDF6FF"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b2p2)"/>
+                  <circle cx="200" cy="36" r="40" fill="#FFD166"/>
+                  <!-- Golden sunlight elevator beams -->
+                  <polygon points="150,70 250,70 310,270 90,270" fill="#FFF3B0" opacity="0.38"/>
+                  <path d="M0 265 Q100 245 200 265 T400 265 L400 320 L0 320Z" fill="#219EBC"/>
+                  <!-- Rising translucent steam bubbles & wavy arrows -->
+                  <g class="float-anim">
+                    <path d="M145 240 Q135 210 150 180 T145 120" fill="none" stroke="#FFF" stroke-width="4" stroke-dasharray="6 6" opacity="0.85"/>
+                    <path d="M255 240 Q265 210 250 180 T255 120" fill="none" stroke="#FFF" stroke-width="4" stroke-dasharray="6 6" opacity="0.85"/>
+                    <circle cx="200" cy="145" r="28" fill="#FFF" opacity="0.72" stroke="#72DFEE" stroke-width="2.5"/>
+                    <circle cx="192" cy="143" r="3" fill="#184E77"/><circle cx="208" cy="143" r="3" fill="#184E77"/>
+                    <path d="M194 153 Q200 159 206 153" fill="none" stroke="#184E77" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="155" cy="192" r="14" fill="#FFF" opacity="0.6"/>
+                    <circle cx="242" cy="175" r="16" fill="#FFF" opacity="0.6"/>
+                    <circle cx="212" cy="212" r="12" fill="#FFF" opacity="0.5"/>
+                  </g>
+                </svg>

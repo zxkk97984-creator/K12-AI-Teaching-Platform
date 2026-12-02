@@ -229,7 +229,7 @@ async def test_shared_chapter_context_and_reading_position_remain_owner_scoped(
 
 
 @pytest.mark.parametrize(
-    "kind,content_id", [("PICTUREBOOK", "crow"), ("GUIDED_ANIMATION", "shape")]
+    "kind,content_id", [("PICTUREBOOK", "cloud-backpack"), ("GUIDED_ANIMATION", "shape")]
 )
 def test_shared_native_scene_uses_fixed_content_and_rejects_stale_ids(kind, content_id):
     from app.modules.learning.study_content import bind_scene, catalog

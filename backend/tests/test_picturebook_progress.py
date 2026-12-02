@@ -21,40 +21,40 @@ async def test_picturebook_progress_survives_reload_and_is_owner_scoped(test_set
             stage="PRIMARY_LOWER",
             grade=2,
         )
-    crow = "/api/v1/learning/picturebooks/crow/progress"
-    tortoise = "/api/v1/learning/picturebooks/tortoise/progress"
+    xiaoman = "/api/v1/learning/picturebooks/xiaoman/progress"
+    cloud = "/api/v1/learning/picturebooks/cloud-backpack/progress"
 
     async with create_app_client(settings) as client:
-        assert (await client.get(crow)).status_code == 401
+        assert (await client.get(xiaoman)).status_code == 401
         assert (await login(client, "picturebook.owner", PASSWORD)).status_code == 200
-        empty = await client.get(crow)
+        empty = await client.get(xiaoman)
         assert empty.status_code == 200
-        assert empty.json() == {"story_id": "crow", "page_index": 0, "updated_at": None}
-        assert (await client.get(tortoise)).json()["page_index"] == 0
+        assert empty.json() == {"story_id": "xiaoman", "page_index": 0, "updated_at": None}
+        assert (await client.get(cloud)).json()["page_index"] == 0
 
         headers = await csrf_headers(client)
-        saved = await client.put(crow, json={"page_index": 2}, headers=headers)
+        saved = await client.put(xiaoman, json={"page_index": 2}, headers=headers)
         assert saved.status_code == 200, saved.text
-        assert saved.json()["story_id"] == "crow"
+        assert saved.json()["story_id"] == "xiaoman"
         assert saved.json()["page_index"] == 2
         assert saved.json()["updated_at"] is not None
-        assert (await client.get(crow)).json()["page_index"] == 2
-        assert (await client.get(tortoise)).json()["page_index"] == 0
+        assert (await client.get(xiaoman)).json()["page_index"] == 2
+        assert (await client.get(cloud)).json()["page_index"] == 0
 
     async with create_app_client(settings) as client:
         assert (await login(client, "picturebook.owner", PASSWORD)).status_code == 200
-        assert (await client.get(crow)).json()["page_index"] == 2
+        assert (await client.get(xiaoman)).json()["page_index"] == 2
 
         assert (await login(client, "picturebook.other", PASSWORD)).status_code == 200
-        assert (await client.get(crow)).json()["page_index"] == 0
+        assert (await client.get(xiaoman)).json()["page_index"] == 0
         other_saved = await client.put(
-            crow, json={"page_index": 1}, headers=await csrf_headers(client)
+            xiaoman, json={"page_index": 1}, headers=await csrf_headers(client)
         )
         assert other_saved.status_code == 200
-        assert (await client.get(crow)).json()["page_index"] == 1
+        assert (await client.get(xiaoman)).json()["page_index"] == 1
 
         assert (await login(client, "picturebook.owner", PASSWORD)).status_code == 200
-        assert (await client.get(crow)).json()["page_index"] == 2
+        assert (await client.get(xiaoman)).json()["page_index"] == 2
 
 
 @pytest.mark.asyncio
@@ -67,7 +67,7 @@ async def test_picturebook_progress_rejects_unknown_story_invalid_page_and_csrf(
         stage="PRIMARY_LOWER",
         grade=2,
     )
-    crow = "/api/v1/learning/picturebooks/crow/progress"
+    xiaoman = "/api/v1/learning/picturebooks/xiaoman/progress"
     async with create_app_client(settings) as client:
         assert (await login(client, "picturebook.validation", PASSWORD)).status_code == 200
         headers = await csrf_headers(client)
@@ -81,19 +81,19 @@ async def test_picturebook_progress_rejects_unknown_story_invalid_page_and_csrf(
                 headers=headers,
             )
         ).status_code == 404
-        assert (await client.put(crow, json={"page_index": 1})).status_code == 403
-        for invalid in (-1, 3, True, 1.0, "1"):
-            response = await client.put(crow, json={"page_index": invalid}, headers=headers)
+        assert (await client.put(xiaoman, json={"page_index": 1})).status_code == 403
+        for invalid in (-1, 5, True, 1.0, "1"):
+            response = await client.put(xiaoman, json={"page_index": invalid}, headers=headers)
             assert response.status_code == 422, response.text
         assert (
-            await client.put(crow, json={"page_index": 1, "score": 100}, headers=headers)
+            await client.put(xiaoman, json={"page_index": 1, "score": 100}, headers=headers)
         ).status_code == 422
-        assert (await client.get(crow)).json()["updated_at"] is None
+        assert (await client.get(xiaoman)).json()["updated_at"] is None
 
 
 @pytest.mark.asyncio
 async def test_original_picturebook_pages_save_and_are_bounded_by_the_book(test_settings):
-    """New packaged books use the same owner-scoped progress rows as the examples."""
+    """All packaged books use owner-scoped progress rows bounded by their page counts."""
     settings = teaching_settings(test_settings)
     await create_synthetic_user(
         settings,
@@ -103,7 +103,7 @@ async def test_original_picturebook_pages_save_and_are_bounded_by_the_book(test_
         grade=2,
     )
     xiaoman = "/api/v1/learning/picturebooks/xiaoman/progress"
-    crow = "/api/v1/learning/picturebooks/crow/progress"
+    cloud = "/api/v1/learning/picturebooks/cloud-backpack/progress"
     unknown = "/api/v1/learning/picturebooks/no-such-book/progress"
     async with create_app_client(settings) as client:
         assert (await login(client, "picturebook.xiaoman", PASSWORD)).status_code == 200
@@ -123,8 +123,9 @@ async def test_original_picturebook_pages_save_and_are_bounded_by_the_book(test_
         assert out_of_book.status_code == 422, out_of_book.text
         assert (await client.get(xiaoman)).json()["page_index"] == 4
 
-        # The two legacy books still only have three pages.
-        assert (await client.put(crow, json={"page_index": 3}, headers=headers)).status_code == 422
+        # 《装满云朵的书包》has six pages: index 5 is valid, index 6 is out of bounds.
+        assert (await client.put(cloud, json={"page_index": 5}, headers=headers)).status_code == 200
+        assert (await client.put(cloud, json={"page_index": 6}, headers=headers)).status_code == 422
 
         # Unknown story ids are rejected for reading and writing.
         assert (await client.get(unknown)).status_code == 404

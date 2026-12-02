@@ -1,0 +1,20 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#F4FAF7"/>
+                  <!-- Easel with geometric perfect circle -->
+                  <line x1="255" y1="60" x2="215" y2="285" stroke="#B68250" stroke-width="8" stroke-linecap="round"/>
+                  <line x1="255" y1="60" x2="295" y2="285" stroke="#B68250" stroke-width="8" stroke-linecap="round"/>
+                  <rect x="200" y="75" width="110" height="130" rx="6" fill="#FFF" stroke="#CBD5E1" stroke-width="4"/>
+                  <circle cx="255" cy="140" r="36" fill="none" stroke="#3AA685" stroke-width="4"/>
+                  <line x1="210" y1="140" x2="300" y2="140" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 4"/>
+                  <line x1="255" y1="95" x2="255" y2="185" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 4"/>
+                  <!-- Mint Robot Abu -->
+                  <rect x="82" y="176" width="76" height="72" rx="22" fill="#8CD7B9" stroke="#4D9B7E" stroke-width="3.5"/>
+                  <rect x="86" y="108" width="68" height="60" rx="24" fill="#9EE3C8" stroke="#4D9B7E" stroke-width="3.5"/>
+                  <rect x="98" y="122" width="44" height="28" rx="10" fill="#1F363D"/>
+                  <circle cx="111" cy="136" r="5" fill="#72EFDD"/><circle cx="129" cy="136" r="5" fill="#72EFDD"/>
+                  <!-- Mechanical arm reaching canvas -->
+                  <path d="M158 192 Q186 175 212 148" fill="none" stroke="#4D9B7E" stroke-width="10" stroke-linecap="round"/>
+                  <rect x="98" y="248" width="14" height="28" rx="6" fill="#5CB393"/>
+                  <rect x="128" y="248" width="14" height="28" rx="6" fill="#5CB393"/>
+                </svg>

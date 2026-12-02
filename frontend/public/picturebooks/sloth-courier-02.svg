@@ -1,0 +1,22 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#F4FAE8"/>
+                  <path d="M0 245 Q200 225 400 245 L400 320 L0 320Z" fill="#9ECA72"/>
+                  <!-- Speed lines -->
+                  <line x1="30" y1="145" x2="120" y2="145" stroke="#F4A261" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+                  <line x1="50" y1="170" x2="115" y2="170" stroke="#E9C46A" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+                  <!-- Flying envelopes -->
+                  <g class="float-anim">
+                    <rect x="85" y="75" width="38" height="26" rx="3" fill="#FFF" stroke="#CBD5E1" stroke-width="2" transform="rotate(-18 104 88)"/>
+                    <rect x="160" y="55" width="38" height="26" rx="3" fill="#FFF" stroke="#CBD5E1" stroke-width="2" transform="rotate(22 179 68)"/>
+                    <rect x="295" y="90" width="38" height="26" rx="3" fill="#FFF" stroke="#CBD5E1" stroke-width="2" transform="rotate(-12 314 103)"/>
+                  </g>
+                  <!-- Red Squirrel Qiqi zooming -->
+                  <path d="M165 205 Q125 130 180 120 Q205 140 190 195Z" fill="#D96236"/>
+                  <ellipse cx="222" cy="195" rx="28" ry="20" fill="#E67A45"/>
+                  <circle cx="248" cy="172" r="20" fill="#E67A45"/>
+                  <polygon points="240,154 246,138 256,154" fill="#D96236"/>
+                  <circle cx="255" cy="170" r="3" fill="#222"/>
+                  <!-- Wobbling Honey Jar -->
+                  <rect x="275" y="182" width="30" height="36" rx="8" fill="#FFB703" stroke="#D97706" stroke-width="2.5" transform="rotate(18 290 200)"/>
+                </svg>

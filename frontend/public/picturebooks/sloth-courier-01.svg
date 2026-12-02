@@ -1,0 +1,23 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#EFF7E4"/>
+                  <!-- Forest Post Office -->
+                  <rect x="26" y="85" width="120" height="150" rx="10" fill="#E8C297" stroke="#A66E38" stroke-width="4"/>
+                  <polygon points="16,92 86,42 156,92" fill="#68A357"/>
+                  <rect x="64" y="165" width="44" height="70" rx="22" fill="#A66E38"/>
+                  <path d="M0 235 Q200 220 400 240 L400 320 L0 320Z" fill="#B5D68C"/>
+                  <!-- Sloth Momo holding melting parcel -->
+                  <ellipse cx="220" cy="205" rx="34" ry="42" fill="#B69B84" stroke="#7A5C46" stroke-width="3"/>
+                  <circle cx="220" cy="148" r="28" fill="#C9B29E" stroke="#7A5C46" stroke-width="3"/>
+                  <ellipse cx="220" cy="152" rx="20" ry="15" fill="#F2E6D8"/>
+                  <ellipse cx="209" cy="150" rx="6" ry="4.5" fill="#6B4F3B"/><ellipse cx="231" cy="150" rx="6" ry="4.5" fill="#6B4F3B"/>
+                  <circle cx="209" cy="150" r="2" fill="#FFF"/><circle cx="231" cy="150" r="2" fill="#FFF"/>
+                  <path d="M214 159 Q220 164 226 159" fill="none" stroke="#5C4033" stroke-width="2.2" stroke-linecap="round"/>
+                  <!-- Postman cap -->
+                  <path d="M196 128 Q220 112 244 128Z" fill="#3B6EA5"/>
+                  <!-- Parcel box -->
+                  <rect x="198" y="185" width="46" height="38" rx="5" fill="#DEB887" stroke="#A67C52" stroke-width="2.5"/>
+                  <!-- Tiny snail ahead of him -->
+                  <ellipse cx="322" cy="252" rx="18" ry="8" fill="#E8C59E"/>
+                  <circle cx="316" cy="242" r="11" fill="#E07A5F" stroke="#B55239" stroke-width="2"/>
+                </svg>

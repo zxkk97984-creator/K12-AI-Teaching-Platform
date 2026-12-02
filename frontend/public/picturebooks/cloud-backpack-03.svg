@@ -1,0 +1,28 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#FFF9EC"/>
+                  <!-- Classroom blackboard in back -->
+                  <rect x="30" y="25" width="340" height="100" rx="8" fill="#3E6B5C" stroke="#B68250" stroke-width="7"/>
+                  <text x="200" y="82" text-anchor="middle" fill="#E8F5E9" font-size="22" font-family="sans-serif" opacity="0.85">语文朗读课</text>
+                  <!-- Desk -->
+                  <rect x="45" y="220" width="310" height="90" rx="10" fill="#E3B37E" stroke="#C48F57" stroke-width="4"/>
+                  <!-- Xiaoyu (left) hugging backpack -->
+                  <circle cx="130" cy="165" r="27" fill="#FFE0BD"/>
+                  <path d="M103 160 Q114 132 142 136 Q158 142 156 164 Q142 150 128 152Z" fill="#4A3525"/>
+                  <circle cx="122" cy="166" r="3" fill="#333"/><circle cx="139" cy="166" r="3" fill="#333"/>
+                  <circle cx="130" cy="178" r="4" fill="#E07A5F"/>
+                  <rect x="98" y="192" width="64" height="58" rx="16" fill="#4A89DC"/>
+                  <!-- Small gray puff + tiny lightning -->
+                  <g class="float-anim">
+                    <circle cx="176" cy="182" r="14" fill="#95A5A6"/>
+                    <circle cx="190" cy="176" r="16" fill="#7F8C8D"/>
+                    <polygon points="184,188 179,198 186,198 182,208 193,195 186,195" fill="#F4D03F"/>
+                  </g>
+                  <!-- Duoduo (right) leaning curiously -->
+                  <circle cx="275" cy="165" r="27" fill="#FFE0BD"/>
+                  <circle cx="246" cy="154" r="12" fill="#5C3D2E"/><circle cx="304" cy="154" r="12" fill="#5C3D2E"/>
+                  <path d="M248 162 Q260 132 290 136 Q304 144 302 165 Q286 150 274 152Z" fill="#5C3D2E"/>
+                  <circle cx="266" cy="166" r="3" fill="#333"/><circle cx="283" cy="166" r="3" fill="#333"/>
+                  <path d="M268 178 Q275 184 282 178" fill="none" stroke="#D96B52" stroke-width="2.5" stroke-linecap="round"/>
+                  <rect x="246" y="192" width="58" height="55" rx="16" fill="#FF9EB5"/>
+                </svg>

@@ -1,0 +1,19 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#FFF9EA"/>
+                  <!-- Open detailed forest map -->
+                  <rect x="90" y="75" width="220" height="150" rx="10" fill="#FFFDF5" stroke="#B68250" stroke-width="5"/>
+                  <path d="M115 195 Q165 130 210 160 T285 105" fill="none" stroke="#68A357" stroke-width="5" stroke-dasharray="8 6"/>
+                  <circle cx="115" cy="195" r="8" fill="#E07A5F"/>
+                  <circle cx="210" cy="160" r="8" fill="#4A89DC"/>
+                  <circle cx="285" cy="105" r="9" fill="#FFB703"/>
+                  <!-- Glowing Idea Lightbulb -->
+                  <g class="float-anim">
+                    <circle cx="200" cy="40" r="20" fill="#FFE066"/>
+                    <circle cx="200" cy="40" r="28" fill="#FFE066" opacity="0.35"/>
+                    <rect x="193" y="58" width="14" height="8" rx="3" fill="#94A3B8"/>
+                  </g>
+                  <!-- Cute Wagon preview at bottom -->
+                  <rect x="145" y="246" width="110" height="36" rx="8" fill="#C68B59" stroke="#8C582B" stroke-width="3"/>
+                  <circle cx="168" cy="288" r="14" fill="#5C4033"/><circle cx="232" cy="288" r="14" fill="#5C4033"/>
+                </svg>

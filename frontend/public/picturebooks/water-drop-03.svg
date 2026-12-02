@@ -1,0 +1,24 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b2p3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#76C7F0"/><stop offset="100%" stop-color="#E0F7FA"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b2p3)"/>
+                  <!-- Distant mountains & green fields -->
+                  <polygon points="10,270 110,165 210,270" fill="#89B0C9"/>
+                  <polygon points="110,165 82,196 110,188 138,196" fill="#FFF"/>
+                  <polygon points="190,270 290,180 390,270" fill="#739AB5"/>
+                  <path d="M0 260 Q200 235 400 265 L400 320 L0 320Z" fill="#81C784"/>
+                  <!-- Wind swirls -->
+                  <path d="M35 95 Q80 85 95 105 Q102 118 88 118" fill="none" stroke="#FFF" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+                  <path d="M28 122 Q70 115 80 128" fill="none" stroke="#FFF" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+                  <!-- Fluffy Cloud with Didi riding -->
+                  <g class="float-anim">
+                    <circle cx="155" cy="122" r="34" fill="#FFF"/>
+                    <circle cx="205" cy="108" r="44" fill="#FFF"/>
+                    <circle cx="260" cy="122" r="34" fill="#FFF"/>
+                    <rect x="155" y="120" width="105" height="36" fill="#FFF"/>
+                    <!-- Cute face on cloud -->
+                    <circle cx="192" cy="115" r="3.5" fill="#184E77"/><circle cx="218" cy="115" r="3.5" fill="#184E77"/>
+                    <path d="M198 126 Q205 133 212 126" fill="none" stroke="#184E77" stroke-width="2.8" stroke-linecap="round"/>
+                    <circle cx="182" cy="123" r="5" fill="#FF9EB5" opacity="0.5"/><circle cx="228" cy="123" r="5" fill="#FF9EB5" opacity="0.5"/>
+                  </g>
+                </svg>

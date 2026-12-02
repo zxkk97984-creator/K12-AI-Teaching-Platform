@@ -1,0 +1,21 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#252754"/>
+                  <rect x="0" y="230" width="400" height="90" fill="#6B442A"/>
+                  <!-- Rocket model peeking behind huge monster -->
+                  <path d="M315 110 Q335 145 335 195 L295 195 Q295 145 315 110Z" fill="#E2E8F0"/>
+                  <polygon points="315,110 302,135 328,135" fill="#EF4444"/>
+                  <circle cx="315" cy="155" r="9" fill="#38BDF8"/>
+                  <!-- Giant Inflated Purple Monster -->
+                  <ellipse cx="205" cy="168" rx="88" ry="80" fill="#8B68E8" stroke="#6D48D4" stroke-width="5"/>
+                  <polygon points="145,104 156,74 176,96" fill="#8B68E8"/>
+                  <polygon points="265,104 254,74 234,96" fill="#8B68E8"/>
+                  <circle cx="178" cy="146" r="10" fill="#FFF"/><circle cx="178" cy="146" r="5" fill="#222"/>
+                  <circle cx="232" cy="146" r="10" fill="#FFF"/><circle cx="232" cy="146" r="5" fill="#222"/>
+                  <path d="M182 178 Q205 198 228 178" fill="none" stroke="#3B1D60" stroke-width="5" stroke-linecap="round"/>
+                  <!-- Golden burp bubbles -->
+                  <g class="float-anim">
+                    <circle cx="110" cy="86" r="10" fill="#FFE066" opacity="0.8"/>
+                    <circle cx="88" cy="64" r="7" fill="#FFD166" opacity="0.7"/>
+                  </g>
+                </svg>

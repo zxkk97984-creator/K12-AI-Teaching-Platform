@@ -1,0 +1,18 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <defs><linearGradient id="b2p6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FF9A8B"/><stop offset="55%" stop-color="#FFD6A5"/><stop offset="100%" stop-color="#FFF3B0"/></linearGradient></defs>
+                  <rect width="400" height="320" fill="url(#b2p6)"/>
+                  <!-- Sunset sun on horizon -->
+                  <circle cx="200" cy="195" r="48" fill="#FFE066"/>
+                  <!-- Sparkling ocean -->
+                  <rect x="0" y="195" width="400" height="125" fill="#219EBC"/>
+                  <ellipse cx="200" cy="225" rx="70" ry="8" fill="#FFD166" opacity="0.5"/>
+                  <ellipse cx="200" cy="252" rx="45" ry="6" fill="#FFD166" opacity="0.4"/>
+                  <path d="M0 215 Q60 198 120 215 T240 215 T360 215 T440 215" fill="none" stroke="#8ECAE6" stroke-width="5"/>
+                  <!-- Didi jumping joyfully above waves -->
+                  <g class="float-anim">
+                    <path d="M200 100 C200 100 168 144 168 164 C168 182 182 196 200 196 C218 196 232 182 232 164 C232 144 200 100 200 100Z" fill="#72DFEE" stroke="#FFF" stroke-width="3"/>
+                    <circle cx="190" cy="162" r="3.5" fill="#184E77"/><circle cx="210" cy="162" r="3.5" fill="#184E77"/>
+                    <path d="M192 173 Q200 182 208 173" fill="none" stroke="#184E77" stroke-width="3" stroke-linecap="round"/>
+                  </g>
+                </svg>

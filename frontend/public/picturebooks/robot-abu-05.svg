@@ -1,0 +1,22 @@
+<svg viewBox="0 0 400 320" xmlns="http://www.w3.org/2000/svg" width="800" height="640">
+  <style>.float-anim{animation:floatSoft 3.6s ease-in-out infinite}@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.float-anim{animation:none}}</style>
+                  <rect width="400" height="320" fill="#EBF9FF"/>
+                  <path d="M0 240 Q200 215 400 245 L400 320 L0 320Z" fill="#9ED67C"/>
+                  <!-- Wooden Easel with whimsical colorful painting -->
+                  <line x1="235" y1="45" x2="185" y2="290" stroke="#A66E38" stroke-width="9" stroke-linecap="round"/>
+                  <line x1="235" y1="45" x2="285" y2="290" stroke="#A66E38" stroke-width="9" stroke-linecap="round"/>
+                  <rect x="165" y="65" width="140" height="155" rx="8" fill="#FFFDF7" stroke="#C68B59" stroke-width="6"/>
+                  <!-- Whimsical childlike painting inside canvas -->
+                  <circle cx="262" cy="108" r="22" fill="#FFD166"/>
+                  <path d="M180 185 Q235 162 292 188 L292 208 L180 208Z" fill="#81C784"/>
+                  <path d="M185 112 Q205 95 220 112" fill="none" stroke="#FF8FA3" stroke-width="6" stroke-linecap="round"/>
+                  <circle cx="212" cy="155" r="7" fill="#FF758F"/><circle cx="242" cy="162" r="7" fill="#4FC3F7"/><circle cx="272" cy="154" r="7" fill="#FFB703"/>
+                  <!-- Abu holding wooden paintbrush -->
+                  <rect x="65" y="182" width="66" height="64" rx="20" fill="#8CD7B9" stroke="#4D9B7E" stroke-width="3.5"/>
+                  <rect x="69" y="122" width="58" height="52" rx="20" fill="#9EE3C8" stroke="#4D9B7E" stroke-width="3.5"/>
+                  <rect x="79" y="135" width="38" height="22" rx="9" fill="#1F363D"/>
+                  <path d="M88 148 Q93 142 98 148" fill="none" stroke="#72EFDD" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M102 148 Q107 142 112 148" fill="none" stroke="#72EFDD" stroke-width="3" stroke-linecap="round"/>
+                  <line x1="132" y1="196" x2="178" y2="162" stroke="#8D5B4C" stroke-width="6" stroke-linecap="round"/>
+                  <circle cx="180" cy="160" r="6" fill="#FFD166"/>
+                </svg>
