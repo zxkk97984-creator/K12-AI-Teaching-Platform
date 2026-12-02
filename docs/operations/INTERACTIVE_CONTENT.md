@@ -1,6 +1,6 @@
 # 互动 HTML 内容制作与接入
 
-管理端入口：`/admin/resources/interactive`。学生可见内容按账号学段与服务端状态筛选；本地比赛模式还支持管理员显式开启的本地演示内容。“动画讲解” `/animations` 展示 `LESSON` 和同学段可用视频；`/activities` 为“动画与实验”，初高中默认 `EXPERIMENT`，可切换到讲解。`/practice` 为“趣味练习”：小学仅展示 `GAME`，初高中展示 `GAME` 与 `EXPERIMENT` 组成的互动挑战，不提供课程出题入口。内容作者制作离线 HTML，管理员负责上传、配置问题、预览、人工审校和发布。第一版不执行包内构建命令，也不从 CDN 加载脚本。
+管理端入口：`/admin/resources/interactive`。学生可见内容按账号学段与服务端状态筛选；本地比赛模式还支持管理员显式开启的本地演示内容。“动画讲解” `/animations` 展示 `LESSON` 和同学段可用视频；`/activities` 为“动画与实验”，四学段都可切换讲解与实验，小学另有游戏标签。`/practice` 为“趣味练习”：小学仅展示 `GAME`，初高中展示 `GAME` 与 `EXPERIMENT` 组成的互动挑战，不提供课程出题入口。内容作者制作离线 HTML，管理员负责上传、配置问题、预览、人工审校和发布。第一版不执行包内构建命令，也不从 CDN 加载脚本。
 
 ## 最小内容包
 
@@ -137,6 +137,28 @@ uv run --project backend --locked python -m app.scripts.import_learning_activiti
 [素材说明](../../curriculum/interactive/ai-playgrounds-v1/README.md) 仅补充这一批；
 可用 `--content-key` 指定单个内容。每份 HTML 可直接离线打开；平台模式使用同一
 SDK 恢复关卡和输入、记录比较、重试保存与明确完成，不新建账号或另一套练习协议。
+
+## AI 素养互动工坊
+
+`curriculum/interactive/ai-literacy-studio-v1/` 提供 60 份原创离线内容：四学段各 5 份动画讲解、
+5 个趣味游戏、5 个互动实验。所有内容绑定《人工智能通识课》的章节，章节页会显示“看一看，动一动”；
+`/activities` 四学段均可切换讲解与实验，`/practice` 继续展示小游戏与互动挑战。
+
+讲解包注册 `playback_steps`，由宿主自动播放并记录“已看完”；游戏需要完成三关，实验至少记录两次
+不同设置的观察，完成都需学生明确点击。课件只使用本地合成数据和预设教学模型，不连接外部服务，
+不冒充正式题目成绩。内容保持 `UNREVIEWED / DRAFT` 与 `local_demo_visible=true`，仅作本地比赛演示。
+
+构建与检查：
+
+```bash
+python curriculum/interactive/ai-literacy-studio-v1/source/build.py
+python curriculum/interactive/ai-literacy-studio-v1/source/build.py --check
+python curriculum/interactive/ai-literacy-studio-v1/tests/validate_catalogue.py
+```
+
+`./k12 setup` 会自动导入本批；已有环境只补充这一批时，按
+[工坊说明](../../curriculum/interactive/ai-literacy-studio-v1/README.md) 运行
+`import_learning_activities --content-root ...`。重复导入复用相同内容包，不覆盖管理员改写的台词。
 
 ## 学习工作区与旧课件兼容
 

@@ -21,10 +21,12 @@ Set-Location -LiteralPath $K12Root
 
 $withRunner = $false
 $detach = $false
+$preview = $false
 foreach ($option in @($Options)) {
     switch ($option) {
         "--with-runner" { $withRunner = $true }
         "--detach" { $detach = $true }
+        "--preview" { $preview = $true }
         { $_ -in @("-h", "--help") } {
             Write-Host "用法：k12.ps1 dev [--with-runner]"
             exit 0
@@ -166,19 +168,28 @@ function Start-K12Frontend {
     # npm is a .cmd shim, so it is launched through the command interpreter.
     $comspec = $env:ComSpec
     if (-not $comspec) { $comspec = "cmd.exe" }
+    $frontendScript = "dev"
+    if ($preview) {
+        $distIndex = Join-Path $K12Root "frontend\dist\index.html"
+        if (-not (Test-Path -LiteralPath $distIndex -PathType Leaf)) {
+            Write-K12Step "缺少前端构建产物，正在构建前端（npm run build）"
+            Invoke-K12Npm -Arguments @("run", "build", "--prefix", "frontend") | Out-Null
+        }
+        $frontendScript = "preview"
+    }
     if ($detach) {
         $process = Start-K12Process -FilePath $comspec `
-            -Arguments @("/d", "/c", "npm run dev --prefix frontend") `
+            -Arguments @("/d", "/c", "npm run $frontendScript --prefix frontend") `
             -WorkingDirectory $K12Root `
             -StdoutPath (Join-Path $logDirectory "web.out.log") `
             -StderrPath (Join-Path $logDirectory "web.err.log")
     } else {
         $process = Start-K12Process -FilePath $comspec `
-            -Arguments @("/d", "/c", "npm run dev --prefix frontend") `
+            -Arguments @("/d", "/c", "npm run $frontendScript --prefix frontend") `
             -WorkingDirectory $K12Root
     }
     $script:Services += [pscustomobject]@{ Name = "web"; Pid = $process.Id; Process = $process }
-    Write-K12Info ("已启动 web（PID {0}）" -f $process.Id)
+    Write-K12Info ("已启动 web（{0}，PID {1}）" -f $frontendScript, $process.Id)
 }
 
 function Stop-K12Services {
@@ -193,6 +204,7 @@ function Write-K12HostState {
         StartedAt = (Get-Date).ToString("o")
         WithRunner = $withRunner
         Detached = $detach
+        Preview = $preview
         Services = @($script:Services | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Pid = $_.Pid } })
     }
     [System.IO.File]::WriteAllText($statePath, ($payload | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))

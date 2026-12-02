@@ -243,6 +243,8 @@ run_setup() {
       uv run --locked python -m app.scripts.import_learning_activities
       uv run --locked python -m app.scripts.import_learning_activities \
         --content-root ../curriculum/interactive/ai-playgrounds-v1
+      uv run --locked python -m app.scripts.import_learning_activities \
+        --content-root ../curriculum/interactive/ai-literacy-studio-v1
     fi
   )
   printf '依赖、隔离数据库、迁移和课程已就绪；运行 ./k12 start --build 或 ./k12 dev。\n'

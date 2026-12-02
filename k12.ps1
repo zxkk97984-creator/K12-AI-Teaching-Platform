@@ -271,6 +271,12 @@ function Invoke-K12Setup {
                 "-m", "app.scripts.import_learning_activities", "--content-root", $playgrounds
             ) -WorkingDirectory (Join-Path $K12Root "backend") | Out-Null
         }
+        $studio = Join-Path $K12Root "curriculum\interactive\ai-literacy-studio-v1"
+        if (Test-Path -LiteralPath $studio) {
+            Invoke-K12UvPython -Arguments @(
+                "-m", "app.scripts.import_learning_activities", "--content-root", $studio
+            ) -WorkingDirectory (Join-Path $K12Root "backend") | Out-Null
+        }
     }
     if ($created -and $created.Created) {
         Write-K12Info ""
@@ -477,7 +483,9 @@ function Invoke-K12Start {
     }
     Invoke-K12Compose -Arguments @("up", "-d", "postgres-dev", "postgres-test") | Out-Null
     Wait-K12Database -Service "postgres-dev" | Out-Null
-    $code = Invoke-K12Dev -Options $Options -Detach
+    $devOptions = @("--preview")
+    if ($withRunner) { $devOptions += "--with-runner" }
+    $code = Invoke-K12Dev -Options $devOptions -Detach
     if ($code -ne 0) { throw "本机运行进程启动失败（退出码 $code）。" }
     if (-not (Wait-K12App)) { exit 1 }
     if ($env:LOCAL_AGENT_BASE_URL -and (Test-K12Http -Url "http://127.0.0.1:18082/health/ready") -eq $false) {
