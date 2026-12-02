@@ -95,9 +95,9 @@ test("library labels real formats, filters interactive lessons and returns to it
   await expect(page.locator('.library-format-tag').filter({hasText: "MP4"})).toHaveCount(1);
   await page.getByRole("button", { name: "动画讲解", exact: true }).click();
   await expect(page.getByRole("heading", { name: "录制视频", exact: true })).toHaveCount(1);
-  const card = page.locator(".library-book-card").filter({ has: page.getByRole("heading", { name: "（html）SDK 技术校验", exact: true }) });
-  await expect(card.getByRole("button", { name: "收藏（html）SDK 技术校验" })).toBeVisible();
-  await card.getByRole("link", { name: "打开动画讲解：（html）SDK 技术校验", exact: true }).click();
+  const card = page.locator(".library-book-card").filter({ has: page.getByRole("heading", { name: "SDK 技术校验", exact: true }) });
+  await expect(card.getByRole("button", { name: "收藏SDK 技术校验" })).toBeVisible();
+  await card.getByRole("link", { name: "打开动画讲解：SDK 技术校验", exact: true }).click();
   await expect(page).toHaveURL(/returnTo=%2Fresources/);
   await expect(page.locator(".interactive-player-header")).toBeVisible();
   await expect(page.locator('.app-sidebar-nav a[href="/resources"]')).toHaveAttribute("aria-current", "page");

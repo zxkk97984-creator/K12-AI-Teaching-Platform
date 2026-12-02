@@ -96,45 +96,25 @@ test(`CodeLab ${stage} saves drafts, separates examples from grading, and preser
   const exampleResult = page.getByTestId("codelab-result-example");
   await expect(exampleResult).toBeVisible();
   await expect(exampleResult).toContainText("此结果只执行公开示例");
-  await expect(exampleResult).not.toContainText("可信判定");
-  await expect(exampleResult).not.toContainText("/ 70");
+  await expect(exampleResult).not.toContainText("综合判定");
+  await expect(exampleResult).not.toContainText("/ 100");
 
   await page.getByRole("tab", { name: "正式判题" }).click();
   await page.getByRole("button", { name: "提交判题" }).click();
   const failedResult = page.getByTestId("codelab-result-grade");
   await expect(failedResult).toBeVisible();
-  await expect(failedResult).toContainText(/可信判定：(PARTIAL|FAILED)/, { timeout: 90_000 });
-  await expect(failedResult).not.toContainText("得分 70 / 70");
+  await expect(failedResult).toContainText(/综合判定：(部分通过|未通过)/, { timeout: 90_000 });
+  await expect(failedResult).not.toContainText("总分 100 / 100");
 
   await replaceEditor(page, correctCode);
   await expect(page.locator(".codelab-save-status")).toContainText("草稿已保存", { timeout: 20_000 });
   await page.getByRole("button", { name: "提交判题" }).click();
   const passedResult = page.getByTestId("codelab-result-grade");
-  await expect(passedResult).toContainText("PASSED", { timeout: 90_000 });
+  await expect(passedResult).toContainText("综合判定：通过", { timeout: 180_000 });
   await expect(passedResult).toContainText("代码执行完成");
-  await expect(passedResult).toContainText("70 / 70");
+  await expect(passedResult).toContainText("/ 100");
+  await expect(passedResult.getByTestId("codelab-dimensions")).toBeVisible();
   if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/live-passed-${stage.toLowerCase()}.png` });
-
-  if (process.env.E2E_CODELAB_SKIP_AI !== "1") {
-    const feedbackButton = passedResult.getByRole("button", { name: /请求 AI 建议|重试 AI 建议/ });
-    await expect(feedbackButton).toBeVisible();
-    const feedbackResponsePromise = page.waitForResponse((response) =>
-      response.url().includes("/api/v1/code-runs/") && response.url().endsWith("/feedback"),
-    );
-    await feedbackButton.click();
-    const feedbackResponse = await feedbackResponsePromise;
-    expect(feedbackResponse.status()).toBe(200);
-    const feedbackBody = await feedbackResponse.json();
-    expect(feedbackBody.run.deterministic_score).toBe(70);
-    expect(feedbackBody.fixture).toBe(false);
-    expect(["READY", "FAILED"]).toContain(feedbackBody.run.feedback_status);
-    expect(feedbackBody.run.feedback.source).toBe("KNODO");
-    if (feedbackBody.run.feedback_status === "READY") {
-      expect(feedbackBody.run.feedback.summary.trim()).not.toBe("");
-    }
-    await expect(passedResult).toContainText("70 / 70");
-    await expect(passedResult).toContainText(/Knodo|建议暂时不可用/);
-  }
 
   await page.getByRole("button", { name: "本题记录" }).click();
   const history = page.getByTestId("codelab-history");

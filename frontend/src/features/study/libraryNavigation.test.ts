@@ -22,5 +22,7 @@ describe("library navigation", () => {
     expect(scopedUrl("/api/v1/resources/item?variant=SOURCE", "library")).toBe("/api/v1/resources/item?variant=SOURCE&scope=library");
     expect(libraryDetailHref("/chapters/another", "")).toBe("/chapters/another");
     expect(practiceReturn("/resources?category=ANIMATION&stage=JUNIOR&q=AI")).toBe("/resources?category=ANIMATION&stage=JUNIOR&q=AI");
+    expect(libraryReturn("?returnTo=%2Fexperiences-3d%2Fknowledge-galaxy")).toBe("/experiences-3d/knowledge-galaxy");
+    expect(libraryReturn("?returnTo=%2Fexperiences-3d%2Fbad%2Fpath")).toBe("/resources");
   });
 });

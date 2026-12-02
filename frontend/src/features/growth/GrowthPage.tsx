@@ -26,10 +26,13 @@ export function GrowthPage() {
       <div className="memory-tabs" role="tablist" aria-label="记忆内容">
         {([ ["automatic", "自动记忆"], ["documents", "我写的内容"] ] as const).map(([value, label]) => <button key={value} id={"memory-tab-" + value} role="tab" aria-selected={tab === value} aria-controls={"memory-content-" + value} tabIndex={tab === value ? 0 : -1} onKeyDown={onTabKey} onClick={() => select(value)}>{label}</button>)}
       </div>
-      <button type="button" className="secondary" onClick={() => setSettingsOpen(true)}>记忆设置</button>
+      <button type="button" className="secondary memory-settings-trigger" onClick={() => setSettingsOpen(true)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></svg>
+        记忆设置
+      </button>
     </div>
     <section id="memory-content-automatic" role="tabpanel" aria-labelledby="memory-tab-automatic" hidden={tab !== "automatic"}>
-    <AutomaticMemory settingsOpen={settingsOpen} onSettingsClose={() => setSettingsOpen(false)} />
+      <AutomaticMemory settingsOpen={settingsOpen} onSettingsClose={() => setSettingsOpen(false)} />
     </section>
     <section id="memory-content-documents" role="tabpanel" aria-labelledby="memory-tab-documents" hidden={tab !== "documents"}>
       <p className="growth-muted memory-document-intro">你写下的内容单独保存，自动整理不会覆盖这里的文字。</p>

@@ -78,7 +78,7 @@ export function CodeQuestionCard({ question, quizId, value, onChange, onSubmitte
       <button type="button" className="secondary" onClick={() => void startRun("EXAMPLE")} disabled={disabled || busy}>运行公开样例</button>
       <button type="button" onClick={() => void startRun("GRADE")} disabled={disabled || busy}>提交正式判题</button>
     </div>
-    {run ? <div role="status"><strong>运行状态：{run.status}</strong><p>可信结果：{run.correctness_status} · 确定性分数：{run.deterministic_score ?? "未判题"}</p></div> : null}
+    {run ? <div role="status"><strong>运行状态：{run.status}</strong><p>综合判定：{run.correctness_status} · 得分：{run.deterministic_score == null ? "未判题" : `${run.deterministic_score} / ${run.score_scale ?? 100}`}</p></div> : null}
     {error ? <p role="alert" className="practice-error">{error}</p> : null}
   </article>;
 }

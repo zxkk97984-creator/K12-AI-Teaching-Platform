@@ -10,6 +10,7 @@ import { listCodeTasks } from "../codelab/api";
 import type { CodeTask } from "../codelab/types";
 import { RecommendationCard } from "../learning-next/RecommendationCard";
 import { HomeArtwork, HomeIcon } from "./HomeArtwork";
+import { peekCached, setCached } from "../../shared/cache/readCache";
 import "./home.css";
 import "./home-composition.css";
 
@@ -42,20 +43,32 @@ export function WorkbenchShell({ me }: { me: MeResponse }) {
   const visualTheme = useStudentVisualTheme();
   const themedHome = Boolean(visualTheme);
   const primaryHome = (stage === "PRIMARY_LOWER" || stage === "PRIMARY_UPPER") && (visualTheme === "primary-lower" || visualTheme === "primary-upper");
-  const [data, setData] = useState<Dashboard | null>(null);
+  const cacheKey = `workbench:${me.user.id}:${stage}`;
+  const [data, setData] = useState<Dashboard | null>(() => peekCached<Dashboard>(cacheKey)?.data ?? null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    setData(null);
+    const cached = attempt === 0 ? peekCached<Dashboard>(cacheKey) : null;
+    if (cached) {
+      setData(cached.data);
+    } else {
+      setData(null);
+    }
     setError("");
     void Promise.all([listCatalog({ limit: 12 }), listQuizSummaries(5), getContinue(), getHistory(), getStudentContent(), listInteractive(), stage.startsWith("PRIMARY") ? Promise.resolve({ items: [] as CodeTask[] }) : listCodeTasks()])
       .then(([catalog, quiz, reading, history, studentContent, interactive, code]) => {
-        if (active && studentContent.stage === stage && interactive.stage === stage) setData({ catalog: catalog.items, quiz: quiz.items, reading: reading.item, history: history.items, picturebooks: studentContent.picturebooks, interactive: interactive.items, code: code.items });
+        if (active && studentContent.stage === stage && interactive.stage === stage) {
+          const next: Dashboard = { catalog: catalog.items, quiz: quiz.items, reading: reading.item, history: history.items, picturebooks: studentContent.picturebooks, interactive: interactive.items, code: code.items };
+          setCached(cacheKey, next, { staleTimeMs: 20_000, maxAgeMs: 5 * 60_000 });
+          setCached(`student-content:${me.user.id}:${stage}:learner`, studentContent, { staleTimeMs: 60_000, maxAgeMs: 5 * 60_000 });
+          setCached(`interactive-catalog:${me.user.id}:${stage}:ALL`, interactive, { staleTimeMs: 20_000, maxAgeMs: 5 * 60_000 });
+          setData(next);
+        }
       })
-      .catch((caught) => { if (active) setError(caught instanceof Error ? caught.message : "学习首页暂时无法读取"); });
+      .catch((caught) => { if (active && !cached) setError(caught instanceof Error ? caught.message : "学习首页暂时无法读取"); });
     return () => { active = false; };
-  }, [stage, me.user.id, attempt]);
+  }, [stage, me.user.id, attempt, cacheKey]);
   const pending = data?.quiz.find((item) => item.status === "ACTIVE");
   const activity = data?.interactive.find((item) => item.activity_status === "ACTIVE");
   const continueTitle = activity?.title ?? pending?.title ?? data?.reading?.chapter_title ?? "从这里开始";
@@ -76,7 +89,7 @@ export function WorkbenchShell({ me }: { me: MeResponse }) {
       </div><div className="od-home-actions"><a className="od-home-primary" href={continueHref}>{pending ? "继续练习" : hasContinue ? "继续学习" : "开始探索"} <span aria-hidden="true">→</span></a><a href="/conversations">问问老师</a></div></div></section>
       <StageLearningPath stage={stage} quiz={data.quiz} interactive={data.interactive} code={data.code} primaryHome={primaryHome} themedHome={themedHome} />
       <section className="od-home-section"><div className="od-home-section-head"><h2>{themedHome && <span className={`home-section-icon home-section-icon--book${primaryHome ? " primary-home-section-icon" : ""}`}><HomeIcon kind="book" /></span>}{stage.startsWith("PRIMARY") ? "读一读，发现新世界" : "围绕知识点继续探索"}</h2><a href="/resources">全部内容 →</a></div>
-        {data.picturebooks.length ? <div className="od-home-books">{data.picturebooks.map((book) => <article className="od-home-book" key={book.id}><a href={`/picturebooks/${book.id}`}><img src={book.image} alt={`${book.title}经典插图`} /></a><div><span>绘本故事 · 示例</span><h3>{book.title}</h3><p>{book.subtitle}</p><a href={`/picturebooks/${book.id}`}>开始阅读 →</a></div></article>)}</div> : <div className="od-home-resources">{content.map((item) => <article key={`${item.kind}:${item.id}`}><span>{item.kind === "COURSE" ? "课程" : item.kind === "ANIMATION" ? "动画" : "资料"}{item.is_test_fixture ? " · 合成示例" : ""}</span><h3>{item.title}</h3><p>{item.description}</p><a href={item.route}>打开内容 →</a></article>)}</div>}
+        {data.picturebooks.length ? <div className="od-home-books">{data.picturebooks.map((book) => <article className="od-home-book" key={book.id}><a href={`/picturebooks/${book.id}`}><img src={book.image} alt={`${book.title}经典插图`} loading="lazy" decoding="async" /></a><div><span>绘本故事 · 示例</span><h3>{book.title}</h3><p>{book.subtitle}</p><a href={`/picturebooks/${book.id}`}>开始阅读 →</a></div></article>)}</div> : <div className="od-home-resources">{content.map((item) => <article key={`${item.kind}:${item.id}`}><span>{item.kind === "COURSE" ? "课程" : item.kind === "ANIMATION" ? "动画" : "资料"}{item.is_test_fixture ? " · 合成示例" : ""}</span><h3>{item.title}</h3><p>{item.description}</p><a href={item.route}>打开内容 →</a></article>)}</div>}
       </section>
       <section className="od-home-section"><div className="od-home-section-head"><h2>{themedHome && <span className={`home-section-icon home-section-icon--history${primaryHome ? " primary-home-section-icon" : ""}`}><HomeIcon kind="history" /></span>}我的学习足迹</h2><a href="/history">全部记录 →</a></div>
         {recent.length ? <ul className="od-home-activity">{recent.map((item) => <li key={item.id}><span aria-hidden="true">{item.status === "COMPLETED" ? "✓" : "◷"}</span><div><strong>{item.title}</strong><small>{item.status === "COMPLETED" ? "已完成" : "进行中"} · 已作答 {item.progress.answered} / {item.progress.total} 题</small></div><a href={`/practice/sessions/${item.id}?returnTo=%2Fworkbench`}>{item.status === "COMPLETED" ? "查看结果" : "继续练习"}</a></li>)}</ul> : data.history.length ? <ul className="od-home-activity">{data.history.slice(0, 3).map((item) => <li key={`${item.target_kind}:${item.target_id}`}><span aria-hidden="true">◷</span><div><strong>{item.title}</strong><small>最近阅读</small></div><a href={item.route ?? "/resources"}>继续学习</a></li>)}</ul> : <div className="od-home-empty">从一次小尝试开始，练习和阅读记录会保存在这里。<a href="/practice">去看看练习 →</a></div>}

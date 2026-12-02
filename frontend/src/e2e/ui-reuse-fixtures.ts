@@ -92,10 +92,32 @@ const codeHistoryDetail = {
     status: "SUCCEEDED",
     execution_status: "SUCCEEDED",
     correctness_status: "PASSED",
-    deterministic_score: 70,
+    deterministic_score: 92,
+    score_scale: 100,
     code_hash: "fixture-history-hash",
     code: "def double(x):\n    return x * 2\n",
-    result: { grading: { status: "PASSED", deterministic_score: 70, groups: [] }, observations: [] },
+    result: {
+      grading: {
+        schema_version: "k12.grading-result.v2",
+        grading_mode: "HYBRID_60_40",
+        status: "PASSED",
+        deterministic_score: 92,
+        execution_score: 60,
+        execution_max_score: 60,
+        ai_score: 32,
+        ai_max_score: 40,
+        total_score: 92,
+        score_scale: 100,
+        ai_status: "READY",
+        dimensions: [
+          { id: "CORRECTNESS", name: "功能正确性（沙箱实测）", source: "RUNNER", score: 60, max_score: 60, detail: "通过 8 / 8 个测试用例" },
+          { id: "LOGIC", name: "逻辑与边界健壮性", source: "AI", score: 16, max_score: 20, detail: "核心逻辑准确，边界处理可再强化。" },
+          { id: "QUALITY", name: "代码规范与可读性", source: "AI", score: 16, max_score: 20, detail: "表达简洁清晰。" },
+        ],
+        groups: [],
+      },
+      observations: [],
+    },
     feedback_status: "UNAVAILABLE",
     feedback: null,
     feedback_eligible: false,
@@ -674,7 +696,7 @@ export async function fixture(
             },
             catalog: { category: "PYTHON_BASICS", difficulty: "EASY", tags: ["函数"], sort_order: 0 },
             is_favorite: state.codeFavorite,
-            progress: { status: state.codeDraftRevision ? "IN_PROGRESS" : "NOT_STARTED", has_draft: Boolean(state.codeDraftRevision), best_score: null, latest_run_id: null, latest_activity_at: null },
+            progress: { status: state.codeDraftRevision ? "IN_PROGRESS" : "NOT_STARTED", has_draft: Boolean(state.codeDraftRevision), best_score: null, best_score_scale: 100, latest_run_id: null, latest_activity_at: null },
             course_link: null,
       };
       const categories: NonNullable<CodeTask["catalog"]["category"]>[] = ["PYTHON_BASICS", "DATA_PROCESSING", "ALGORITHMS"];
@@ -700,7 +722,8 @@ export async function fixture(
           progress: {
             status: progressStatuses[facetIndex],
             has_draft: false,
-            best_score: progressStatuses[facetIndex] === "PASSED" ? 70 : null,
+            best_score: progressStatuses[facetIndex] === "PASSED" ? 92 : null,
+            best_score_scale: 100,
             latest_run_id: null,
             latest_activity_at: null,
           },
@@ -788,8 +811,37 @@ export async function fixture(
       const graded = item.purpose === "GRADE" && item.status === "SUCCEEDED";
       item.feedback_eligible = graded;
       item.correctness_status = graded ? passed ? "PASSED" : "FAILED" : "NOT_VERIFIED";
-      item.deterministic_score = graded ? passed ? 70 : 0 : null;
-      item.result = graded ? { grading: { status: item.correctness_status, deterministic_score: item.deterministic_score, groups: [] }, observations: [] } : { observations: [] };
+      item.score_scale = 100;
+      const executionScore = graded ? (passed ? 60 : 0) : null;
+      const aiScore = graded ? (passed ? 32 : 8) : null;
+      const totalScore = executionScore != null && aiScore != null ? executionScore + aiScore : null;
+      item.deterministic_score = totalScore;
+      if (graded) {
+        item.feedback_status = "READY";
+        item.feedback = { status: "READY", source: "FIXTURE", summary: "合成 AI 建议：尝试解释函数的输入与返回值。", references: [] };
+      }
+      item.result = graded ? {
+        grading: {
+          schema_version: "k12.grading-result.v2",
+          grading_mode: "HYBRID_60_40",
+          status: item.correctness_status,
+          deterministic_score: totalScore,
+          execution_score: executionScore,
+          execution_max_score: 60,
+          ai_score: aiScore,
+          ai_max_score: 40,
+          total_score: totalScore,
+          score_scale: 100,
+          ai_status: "READY",
+          dimensions: [
+            { id: "CORRECTNESS", name: "功能正确性（沙箱实测）", source: "RUNNER", score: executionScore, max_score: 60, detail: passed ? "通过 8 / 8 个测试用例" : "通过 0 / 8 个测试用例" },
+            { id: "LOGIC", name: "逻辑与边界健壮性", source: "AI", score: passed ? 16 : 4, max_score: 20, detail: "合成过程评价。" },
+            { id: "QUALITY", name: "代码规范与可读性", source: "AI", score: passed ? 16 : 4, max_score: 20, detail: "合成过程评价。" },
+          ],
+          groups: [],
+        },
+        observations: [],
+      } : { observations: [] };
       if (item.status === "SYSTEM_ERROR") Object.assign(item.result, { error: "合成场景：runner 服务异常，未形成判分" });
       return json({ ...codeHistoryDetail, run: item });
     }

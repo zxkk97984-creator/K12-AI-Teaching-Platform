@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { createLazyPage } from "../../../app/routing/lazyPage";
+import { preloadPage } from "../../../app/routing/pages";
 import { useConversation } from "../../conversation/ConversationProvider";
 import { CompanionHeadAvatar } from "../CompanionAvatar";
 import { useCompanionPosition } from "../hooks/useCompanionPosition";
@@ -22,7 +23,7 @@ import { navigate } from "../../identity/session";
 // when its panel is actually opened, sharing the existing provider/controller.
 const ConversationContent = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationContent })), "对话").Page;
 const ConversationCompactOptions = createLazyPage(() => import("../../conversation/ConversationContent").then(m => ({ default: m.ConversationCompactOptions })), "对话设置").Page;
-const COMPANION_AVOID_SELECTORS = ".app-topbar, .app-topbar-title, .app-topbar-account, .app-sidebar, .k12-mobile-nav, .k12-mobile-settings, [data-pet-avoid], .page-toolbar, .history-toolbar, .practice-question-navigation, .practice-steps, .quiz-actions, .practice-result-explanation, .practice-result-questions summary, .practice-detail-header, .practice-detail .practice-rail, .practice-detail .quiz-card, .practice-detail .quiz-player, .practice-detail .practice-error, .practice-detail .practice-result-heading, .practice-detail .practice-result-actions, .od-home-activity a, .od-library-tools, .interactive-filters, .interactive-card a, .library-book-card a, .settings-panel, .memory-tabs, .conv-composer, .conv-quick-prompts, .codelab-workspace-toolbar, .codelab-workspace-actions, .codelab-result-toggle, .codelab-mobile-panes, .codelab-filters, .codelab-tabs, .codelab-task-row button";
+const COMPANION_AVOID_SELECTORS = ".app-topbar, .app-topbar-title, .app-topbar-account, .app-sidebar, .k12-mobile-nav, .k12-mobile-settings, [data-pet-avoid], .page-toolbar, .history-toolbar, .practice-question-navigation, .practice-steps, .quiz-actions, .practice-result-explanation, .practice-result-questions summary, .practice-detail-header, .practice-detail .practice-rail, .practice-detail .quiz-card, .practice-detail .quiz-player, .practice-detail .practice-error, .practice-detail .practice-result-heading, .practice-detail .practice-result-actions, .od-home-activity a, .od-library-tools, .interactive-filters, .interactive-card a, .library-book-card a, .settings-panel, .memory-tabs, .conv-composer, .conv-quick-prompts, .codelab-workspace-toolbar, .codelab-workspace-actions, .codelab-console-bar, .codelab-result-toggle, .codelab-mobile-panes, .codelab-filters, .codelab-tabs, .codelab-task-row button";
 
 export function Companion({ userId, guest = false, historyDockOpen = false }: { userId: string; guest?: boolean; historyDockOpen?: boolean }) {
   const visualTheme = useStudentVisualTheme();
@@ -39,7 +40,10 @@ export function Companion({ userId, guest = false, historyDockOpen = false }: { 
     return () => window.removeEventListener("resize", resize);
   }, []);
   const practiceSession = /^\/practice\/sessions(?:\/|$)/.test(location.pathname);
+  const codeSurface = location.pathname === "/code";
+  const codeWorkspace = codeSurface && new URLSearchParams(location.search).has("task");
   const prefersCompact = displayMode === "compact"
+    || codeWorkspace
     || (location.pathname === "/conversations" && (narrowViewport || historyDockOpen))
     || (narrowViewport && practiceSession);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -49,7 +53,6 @@ export function Companion({ userId, guest = false, historyDockOpen = false }: { 
   const dock = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const previousPath = useRef(location.pathname);
-  const codeSurface = location.pathname === "/code";
   const interactiveSurface = location.pathname.startsWith("/interactive/");
   const publicSurface = location.pathname === "/" || location.pathname === "/about";
   const headerSurface = !interactiveSurface && !codeSurface && !publicSurface;
@@ -61,7 +64,7 @@ export function Companion({ userId, guest = false, historyDockOpen = false }: { 
     target: parkingTarget,
     size: parkingTarget ? (codeSurface ? appearance.code.slot : appearance.header.slot) : undefined,
     measureElement: dock,
-    compactFallback: !prefersCompact && (codeSurface || /^\/(?:practice|history)(?:\/|$)/.test(location.pathname)),
+    compactFallback: !prefersCompact && (codeSurface || /^\/(?:practice|history|experiences-3d)(?:\/|$)/.test(location.pathname)),
     avoidSelectors: COMPANION_AVOID_SELECTORS,
     avoidKey: `${location.pathname}${location.search}`,
   });
@@ -71,13 +74,37 @@ export function Companion({ userId, guest = false, historyDockOpen = false }: { 
   const { rect } = panelPosition;
   const panelPointerEvents = { onPointerMove: panelPosition.pointerMove, onPointerUp: panelPosition.pointerEnd, onPointerCancel: panelPosition.pointerEnd, onLostPointerCapture: panelPosition.pointerEnd };
   const { controller, run, sending, draft, error } = useConversation();
-  useEffect(() => { if (!guest) void controller.initialize(); }, [controller, guest]);
   const chapterId = location.pathname.startsWith("/chapters/")
     ? location.pathname.split("/")[2]
     : undefined;
   const sessionId = ["/lessons", "/conversations"].includes(location.pathname)
     ? new URLSearchParams(location.search).get("session")
     : null;
+  const needsConversationNow = open
+    || Boolean(sessionId)
+    || location.pathname.startsWith("/conversations")
+    || location.pathname.startsWith("/lessons");
+  useEffect(() => {
+    if (guest) return;
+    if (needsConversationNow) {
+      void controller.initialize();
+      return;
+    }
+    // Defer companion bootstrap off non-chat routes so the active page's own
+    // requests do not contend for HTTP/1.1 connection slots.
+    let idleId: number | undefined;
+    const timer = window.setTimeout(() => {
+      if (window.requestIdleCallback) {
+        idleId = window.requestIdleCallback(() => { void controller.initialize(); }, { timeout: 2000 });
+      } else {
+        void controller.initialize();
+      }
+    }, 1500);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+    };
+  }, [controller, guest, needsConversationNow]);
   useEffect(() => {
     if (sessionId && !guest) void controller.select(sessionId);
   }, [sessionId, controller, guest]);
@@ -272,7 +299,7 @@ export function Companion({ userId, guest = false, historyDockOpen = false }: { 
               <button type="button" className="secondary companion-pin" aria-label={pinned ? "取消置顶" : "置顶对话"} title={pinned ? "取消置顶" : "置顶对话：保持在页面前面"} aria-pressed={pinned} onClick={() => setPinned((value) => !value)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 3h6M9 3v6l-3 4v2h12v-2l-3-4V3M12 15v6" /></svg></button>
               <button type="button" className="secondary" aria-label="新建对话" title="新建对话" disabled={Boolean(sending) || state === "thinking"} onClick={() => { setOptionsOpen(false); void controller.start(); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
               <button type="button" className="secondary" aria-label="更多选项" title={optionsOpen ? "收起更多选项" : "更多选项"} aria-expanded={optionsOpen} aria-controls="companion-extra-options" onClick={() => setOptionsOpen((value) => !value)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></svg></button>
-              <a href={controller.getSnapshot().detail ? `/conversations?session=${controller.getSnapshot().detail!.id}` : "/conversations"} aria-label="打开完整对话" title="打开完整对话" onClick={() => { setOpen(false); setOptionsOpen(false); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3l-11 11M10 3H3v18h18v-7" /></svg></a>
+              <Link to={controller.getSnapshot().detail ? `/conversations?session=${controller.getSnapshot().detail!.id}` : "/conversations"} aria-label="打开完整对话" title="打开完整对话" onPointerEnter={() => preloadPage("/conversations")} onFocus={() => preloadPage("/conversations")} onClick={() => { setOpen(false); setOptionsOpen(false); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3l-11 11M10 3H3v18h18v-7" /></svg></Link>
               <button type="button" className="secondary" aria-label="收起对话" title="收起对话" onClick={close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg></button>
             </div>
           </header>

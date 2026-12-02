@@ -1,9 +1,13 @@
 import { libraryDetailHref, libraryReturn, libraryScope, LIBRARY_STAGES } from "../../features/study/libraryNavigation";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { ContentLayout } from "../../features/content/ContentLayout";
 import { getCourse } from "../../features/content/api";
 import type { CourseSummaryDTO } from "../../features/content/types";
+import { useAccount } from "../../features/identity/AccountContext";
 import { ApiError } from "../../features/identity/api";
+import { navigate } from "../../features/identity/session";
+import { peekCached, setCached } from "../../shared/cache/readCache";
 import { BackLink } from "../../shared/ui/BackLink";
 import { ErrorState, LoadingState, StatePanel } from "../../shared/ui/state";
 import { InteractiveLearningLinks } from "../../features/interactive/InteractiveLearningLinks";
@@ -16,27 +20,38 @@ type State =
   | { kind: "ready"; course: CourseSummaryDTO }
   | { kind: "error"; status: number | null; message: string; requestId: string | null };
 
-function courseIdFromPath(): string {
-  return window.location.pathname.split("/").filter(Boolean)[1] ?? "";
+function courseIdFromPath(pathname: string): string {
+  return pathname.split("/").filter(Boolean)[1] ?? "";
 }
 
 export function CourseDetailPage() {
-  const courseId = courseIdFromPath();
-  const scope = libraryScope();
-  const stage = new URLSearchParams(window.location.search).get("stage") ?? undefined;
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const account = useAccount();
+  const location = useLocation();
+  const courseId = courseIdFromPath(location.pathname);
+  const scope = libraryScope(location.search);
+  const stage = new URLSearchParams(location.search).get("stage") ?? undefined;
+  const cacheKey = `courses:detail:${account?.user.id ?? "anon"}:${courseId}:${scope ?? "learner"}:${stage ?? ""}`;
+  const initialCached = peekCached<CourseSummaryDTO>(cacheKey)?.data ?? null;
+  const [state, setState] = useState<State>(() =>
+    initialCached ? { kind: "ready", course: initialCached } : { kind: "loading" },
+  );
   const [attempt, setAttempt] = useState(0);
   const [prefaceOpen, setPrefaceOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setState({ kind: "loading" });
+    const cached = attempt === 0 ? peekCached<CourseSummaryDTO>(cacheKey) : null;
+    if (cached) setState({ kind: "ready", course: cached.data });
+    else setState({ kind: "loading" });
     getCourse(courseId, scope, stage)
       .then((course) => {
-        if (active) setState({ kind: "ready", course });
+        if (active) {
+          setCached(cacheKey, course, { staleTimeMs: 30_000, maxAgeMs: 5 * 60_000 });
+          setState({ kind: "ready", course });
+        }
       })
       .catch((reason: unknown) => {
-        if (!active) return;
+        if (!active || cached) return;
         if (reason instanceof ApiError) {
           setState({
             kind: "error",
@@ -56,7 +71,7 @@ export function CourseDetailPage() {
     return () => {
       active = false;
     };
-  }, [courseId, attempt, scope, stage]);
+  }, [courseId, attempt, scope, stage, cacheKey]);
 
   return (
     <ContentLayout
@@ -81,7 +96,7 @@ export function CourseDetailPage() {
         <>
           {scope && state.course.chapters.some((chapter) => (chapter.variants?.length ?? 0) > 1) ? <label className="course-variant">教材版本<select aria-label="教材版本" value={stage ?? state.course.chapters[0]?.stage ?? ""} onChange={(event) => {
             const url = new URL(libraryDetailHref(`/courses/${courseId}`), window.location.origin);
-            url.searchParams.set("stage", event.target.value); window.location.assign(`${url.pathname}${url.search}`);
+            url.searchParams.set("stage", event.target.value); navigate(`${url.pathname}${url.search}`);
           }}>{LIBRARY_STAGES.filter(([value]) => state.course.chapters.some((chapter) => chapter.available_stages?.includes(value))).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label> : null}
           <div className="course-overview" data-testid="course-meta">
             <div><strong>{state.course.chapters.length}</strong><span>当前可读章节</span></div>

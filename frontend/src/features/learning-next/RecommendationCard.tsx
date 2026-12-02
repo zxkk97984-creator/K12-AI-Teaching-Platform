@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useAccount } from "../identity/AccountContext";
+import { peekCached, setCached } from "../../shared/cache/readCache";
 import { getNextStep, refreshNextStep } from "./api";
 import { actionHref, actionLabel, KIND_LABEL, type NextStepDTO } from "./types";
 import "./recommendation-card.css";
@@ -6,26 +8,45 @@ import { ReadableTitle } from "../../shared/ui/ReadableTitle";
 
 /** Each account/stage mounts its own card; recommendations never block the home. */
 export function RecommendationCard({ decoration }: { decoration?: ReactNode } = {}) {
-  const [body, setBody] = useState<NextStepDTO | null>(null);
+  const account = useAccount();
+  const cacheKey = `next-step:${account?.user.id ?? "anon"}:${account?.profile?.stage ?? ""}:${account?.profile?.revision ?? 0}`;
+  const initialCached = peekCached<NextStepDTO>(cacheKey)?.data ?? null;
+  const [body, setBody] = useState<NextStepDTO | null>(initialCached);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(!initialCached);
   const mounted = useRef(false);
 
   useEffect(() => {
     let active = true;
     mounted.current = true;
-    void getNextStep().then((value) => { if (active) setBody(value); })
-      .catch(() => { if (active) setError("学习建议暂时无法读取，你仍可以继续下面的活动。"); })
+    const cached = peekCached<NextStepDTO>(cacheKey);
+    if (cached) {
+      setBody(cached.data);
+      setBusy(false);
+    } else {
+      setBusy(true);
+    }
+    void getNextStep().then((value) => {
+      if (active) {
+        setCached(cacheKey, value, { staleTimeMs: 20_000, maxAgeMs: 5 * 60_000 });
+        setBody(value);
+        setError("");
+      }
+    })
+      .catch(() => { if (active && !cached) setError("学习建议暂时无法读取，你仍可以继续下面的活动。"); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; mounted.current = false; };
-  }, []);
+  }, [cacheKey]);
 
   const refresh = async () => {
     setBusy(true);
     setError("");
     try {
       const value = await refreshNextStep();
-      if (mounted.current) setBody(value);
+      if (mounted.current) {
+        setCached(cacheKey, value, { staleTimeMs: 20_000, maxAgeMs: 5 * 60_000 });
+        setBody(value);
+      }
     } catch {
       if (mounted.current) setError("建议更新失败，已保存的答案不受影响，请稍后重试。");
     } finally {

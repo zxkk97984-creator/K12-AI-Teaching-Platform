@@ -25,8 +25,9 @@ export function CompanionHeadAvatar({
   return <span className="conv-pet-head" role="img" aria-label={`${pet.displayName}头像`} style={{
     width: size,
     height: size,
-    backgroundImage: `url(${pet.spritesheetUrl})`,
-    backgroundSize: `${cellWidth * 8}px ${cellHeight * pet.gridRows}px`,
+    backgroundImage: `url(${pet.thumbnailUrl})`,
+    backgroundRepeat: "no-repeat",
+    backgroundSize: `${cellWidth}px ${cellHeight}px`,
     backgroundPosition: `-${Math.round(pet.headCrop.left * scale)}px -${Math.round(pet.headCrop.top * scale)}px`,
   }} />;
 }

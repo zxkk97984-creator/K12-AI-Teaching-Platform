@@ -164,3 +164,70 @@ test("JUNIOR companion size changes from settings and stays with the student", a
   await page.reload();
   await expect(size).toHaveValue("auto");
 });
+
+test("companion panel follows the dock after it has been placed manually", async ({ page }) => {
+  await fixture(page, { stage: "JUNIOR" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workbench");
+  const dock = page.getByTestId("companion-dock");
+  const toggle = dock.locator(".companion-toggle");
+  await toggle.click();
+  const panel = page.locator("#companion-panel");
+  await expect(panel).toBeVisible();
+  const layers = await page.evaluate(() => ({
+    dock: Number(getComputedStyle(document.querySelector<HTMLElement>(".companion-dock")!).zIndex),
+    panel: Number(getComputedStyle(document.querySelector<HTMLElement>("#companion-panel")!).zIndex),
+  }));
+  expect(layers.panel).toBeGreaterThan(layers.dock);
+
+  // Give the panel a manual position first; moving the pet must re-place the
+  // panel beside it, never underneath it.
+  const header = (await panel.locator("header").boundingBox())!;
+  await page.mouse.move(header.x + 90, header.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(header.x + 110, header.y + 30, { steps: 4 });
+  await page.mouse.up();
+
+  const beforeDock = (await toggle.boundingBox())!;
+  const beforePanel = (await panel.boundingBox())!;
+  await page.mouse.move(beforeDock.x + 40, beforeDock.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(beforeDock.x - 80, beforeDock.y + 100, { steps: 8 });
+  await page.mouse.up();
+
+  const afterDock = (await toggle.boundingBox())!;
+  const afterPanel = (await panel.boundingBox())!;
+  const overlaps = afterPanel.x < afterDock.x + afterDock.width
+    && afterPanel.x + afterPanel.width > afterDock.x
+    && afterPanel.y < afterDock.y + afterDock.height
+    && afterPanel.y + afterPanel.height > afterDock.y;
+  expect(overlaps).toBe(false);
+  expect(Math.abs(afterPanel.x - beforePanel.x) + Math.abs(afterPanel.y - beforePanel.y)).toBeGreaterThan(20);
+});
+
+test("companion dock stays above the student sidebar when moved onto it", async ({ page }) => {
+  await fixture(page, { stage: "JUNIOR" });
+  await page.addInitScript(() => {
+    localStorage.setItem("k12:companion:ui-student-a:position:v1", JSON.stringify({
+      x: 80,
+      y: 90,
+      manual: true,
+      viewport: { width: 1440, height: 900 },
+    }));
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workbench");
+  await expect(page.getByTestId("companion-dock")).toBeVisible();
+  const hit = await page.evaluate(() => {
+    const dockRect = document.querySelector<HTMLElement>(".companion-dock")!.getBoundingClientRect();
+    const sidebarRect = document.querySelector<HTMLElement>(".app-sidebar")!.getBoundingClientRect();
+    const x = Math.min(dockRect.right, sidebarRect.right) - 2;
+    const y = dockRect.top + 20;
+    const element = document.elementFromPoint(x, y);
+    return {
+      insideDock: Boolean(element?.closest(".companion-dock")),
+      insideSidebar: Boolean(element?.closest(".app-sidebar")),
+    };
+  });
+  expect(hit).toEqual({ insideDock: true, insideSidebar: false });
+});

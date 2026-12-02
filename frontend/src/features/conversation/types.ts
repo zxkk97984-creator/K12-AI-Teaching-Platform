@@ -101,6 +101,8 @@ export type RunDTO = {
   result_message_id?: string | null;
   /** Provisional visible answer while a run is active; the validated card wins on completion. */
   draft_markdown?: string | null;
+  /** Transient single-line status shown before text streams or during protected validation stages. */
+  progress_label?: string | null;
   created_at: string;
   started_at: string | null;
   completed_at: string | null;

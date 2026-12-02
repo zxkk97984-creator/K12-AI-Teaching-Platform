@@ -7,13 +7,14 @@ import { listInteractive, type InteractivePurpose } from "./api";
 import { INTERACTIVE_FORM, interactiveEntry, htmlTitle } from "./presentation";
 import { contentUrl, listResources } from "../resources/api";
 import type { ResourceSummary } from "../resources/types";
+import { peekCached, setCached } from "../../shared/cache/readCache";
 import "./interactive.css";
 
 const PURPOSE_LABEL: Record<InteractivePurpose, string> = { LESSON: "动画讲解", GAME: "趣味小游戏", EXPERIMENT: "互动实验" };
 const STATUS_LABEL = { NOT_STARTED: "未开始", ACTIVE: "进行中", COMPLETED: "已完成", ABANDONED: "已停止" };
 
 function videoSubject(item: ResourceSummary) {
-  return item.description.includes("人工智能通识课") ? "计算机与人工智能" : "综合";
+  return item.description.includes("人工智能通识") ? "计算机与人工智能" : "综合";
 }
 
 export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: InteractivePurpose } = {}) {
@@ -26,22 +27,34 @@ export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: 
   const [purpose, setPurpose] = useState<InteractivePurpose>(initialPurpose);
   const [query, setQuery] = useState("");
   const [applied, setApplied] = useState("");
-  const [items, setItems] = useState<Awaited<ReturnType<typeof listInteractive>>["items"]>([]);
-  const [videos, setVideos] = useState<ResourceSummary[]>([]);
-  const [loadedFor, setLoadedFor] = useState("");
-  const [loading, setLoading] = useState(true);
+  const scope = `${userId}:${stage}:${purpose}:${applied}`;
+  const cacheKey = `interactive:${scope}`;
+  type CachedCatalog = { items: Awaited<ReturnType<typeof listInteractive>>["items"]; videos: ResourceSummary[] };
+  const initialCached = peekCached<CachedCatalog>(cacheKey)?.data ?? null;
+  const [items, setItems] = useState<Awaited<ReturnType<typeof listInteractive>>["items"]>(() => initialCached?.items ?? []);
+  const [videos, setVideos] = useState<ResourceSummary[]>(() => initialCached?.videos ?? []);
+  const [loadedFor, setLoadedFor] = useState(() => initialCached ? scope : "");
+  const [loading, setLoading] = useState(() => !initialCached);
   const [error, setError] = useState("");
   const [subject, setSubject] = useState("ALL");
   const [knowledge, setKnowledge] = useState("ALL");
   const [progress, setProgress] = useState("ALL");
   const [retry, setRetry] = useState(0);
-  const scope = `${userId}:${stage}:${purpose}:${applied}`;
 
   useEffect(() => { setPurpose(initialPurpose); }, [initialPurpose]);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setLoading(true); setError(""); setItems([]); setVideos([]); setLoadedFor("");
+    const cached = retry === 0 ? peekCached<CachedCatalog>(cacheKey) : null;
+    if (cached) {
+      setItems(cached.data.items);
+      setVideos(cached.data.videos);
+      setLoadedFor(scope);
+      setLoading(false);
+    } else {
+      setLoading(true); setItems([]); setVideos([]); setLoadedFor("");
+    }
+    setError("");
     if (!stage || !userId) { setLoading(false); return; }
     void Promise.allSettled([
       listInteractive(purpose, applied, controller.signal),
@@ -49,17 +62,26 @@ export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: 
     ]).then(([html, video]) => {
       if (!active || controller.signal.aborted) return;
       const messages: string[] = [];
+      let nextItems = cached?.data.items ?? [];
+      let nextVideos = cached?.data.videos ?? [];
       if (html.status === "fulfilled") {
-        if (html.value.stage === stage) setItems(html.value.items);
+        if (html.value.stage === stage) {
+          nextItems = html.value.items;
+          setItems(nextItems);
+        }
       } else messages.push(html.reason instanceof Error ? html.reason.message : "互动内容暂时无法读取");
       if (video.status === "fulfilled") {
-        setVideos(video.value.items.filter(item => item.kind === "VIDEO" && item.stage === stage &&
-          item.variants.some(variant => variant.variant === "SOURCE" && variant.available && variant.mime.startsWith("video/"))));
+        nextVideos = video.value.items.filter(item => item.kind === "VIDEO" && item.stage === stage &&
+          item.variants.some(variant => variant.variant === "SOURCE" && variant.available && variant.mime.startsWith("video/")));
+        setVideos(nextVideos);
       } else messages.push(video.reason instanceof Error ? video.reason.message : "视频暂时无法读取");
+      if (messages.length === 0) {
+        setCached(cacheKey, { items: nextItems, videos: nextVideos }, { staleTimeMs: 25_000, maxAgeMs: 5 * 60_000 });
+      }
       setError(messages.join("；")); setLoadedFor(scope); setLoading(false);
     });
     return () => { active = false; controller.abort(); };
-  }, [stage, userId, purpose, applied, retry, scope]);
+  }, [stage, userId, purpose, applied, retry, scope, cacheKey]);
 
   const currentItems = loadedFor === scope ? items : [];
   const currentVideos = loadedFor === scope ? videos : [];
@@ -71,7 +93,7 @@ export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: 
     (subject === "ALL" || videoSubject(item) === subject) &&
     (!applied || `${item.title} ${item.description}`.toLocaleLowerCase().includes(applied.toLocaleLowerCase())));
   const primary = stage?.startsWith("PRIMARY");
-  const pageTitle = !purposeOverride && !primary ? "动画与实验" : PURPOSE_LABEL[purpose];
+  const pageTitle = !purposeOverride ? "动画与实验" : PURPOSE_LABEL[purpose];
 
   return <main className="interactive-catalog" data-testid="interactive-catalog">
     <PageHeading title={pageTitle} />
@@ -80,7 +102,7 @@ export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: 
         <SearchField label="搜索内容" placeholder="标题或知识点" value={query} onChange={setQuery} submit />
       </form>
       {!purposeOverride && <div className="interactive-tabs" role="group" aria-label="互动内容用途">
-        {(primary ? ["LESSON", "GAME"] : ["EXPERIMENT", "LESSON"]).map((kind) => <button type="button" key={kind} aria-pressed={purpose === kind} onClick={() => { setPurpose(kind as InteractivePurpose); setSubject("ALL"); setKnowledge("ALL"); setProgress("ALL"); }}>{PURPOSE_LABEL[kind as InteractivePurpose]}</button>)}
+        {(primary ? ["LESSON", "GAME", "EXPERIMENT"] : ["EXPERIMENT", "LESSON"]).map((kind) => <button type="button" key={kind} aria-pressed={purpose === kind} onClick={() => { setPurpose(kind as InteractivePurpose); setSubject("ALL"); setKnowledge("ALL"); setProgress("ALL"); }}>{PURPOSE_LABEL[kind as InteractivePurpose]}</button>)}
       </div>}
       <label><select aria-label="学科" value={subject} onChange={(event) => { setSubject(event.target.value); setKnowledge("ALL"); }}>{subjects.map((item) => <option value={item} key={item}>{item === "ALL" ? "全部学科" : item}</option>)}</select></label>
       <label><select aria-label="知识点" value={knowledge} onChange={(event) => setKnowledge(event.target.value)}>{points.map((item) => <option value={item} key={item}>{item === "ALL" ? "全部知识点" : item}</option>)}</select></label>
@@ -94,7 +116,7 @@ export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: 
       const title = item.purpose === "LESSON" ? htmlTitle(item.title) : item.title;
       return <article key={item.id} className="interactive-card" data-format="html">
         <a className="interactive-cover" href={entry.href} aria-label={`打开${INTERACTIVE_FORM[item.purpose]}：${title}`}>
-          {item.cover ? <img src={`/api/v1/interactive/resources/${item.id}/cover`} alt="" /> : <span aria-hidden="true">◇</span>}
+          {item.cover ? <img src={`/api/v1/interactive/resources/${item.id}/cover`} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">◇</span>}
           <span className="interactive-cover-play" aria-hidden="true">▶</span>
         </a>
         <div className="interactive-card-content">
@@ -108,7 +130,7 @@ export function InteractiveCatalogPage({ purposeOverride }: { purposeOverride?: 
       const href = `/resources/${encodeURIComponent(item.id)}?from=${purposeOverride ? "animations" : "activities"}`;
       return <article key={`video-${item.id}`} className="interactive-card" data-format="video">
         <a className="interactive-cover" href={href} aria-label={`观看视频：${item.title}`}>
-          <video src={contentUrl(item.id)} preload="metadata" muted playsInline aria-hidden="true" />
+          <video src={`${contentUrl(item.id)}#t=1`} preload="metadata" muted playsInline aria-hidden="true" />
           <span className="interactive-cover-play" aria-hidden="true">▶</span>
         </a>
         <div className="interactive-card-content">

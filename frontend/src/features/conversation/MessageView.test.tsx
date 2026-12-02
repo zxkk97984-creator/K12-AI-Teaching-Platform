@@ -45,5 +45,8 @@ describe("assistant Markdown", () => {
     expect(screen.getByText("**正在生成")).toBeTruthy();
     rerender(<StreamingMessageView text="**正在生成**" />);
     expect(container.querySelector(".conv-card-text strong")?.textContent).toBe("正在生成");
+    expect(container.querySelector(".conv-streaming-cursor")).toBeTruthy();
+    rerender(<StreamingMessageView text={null} status="RUNNING" progressLabel="正在查询你的本人错题…" />);
+    expect(screen.getByTestId("streaming-status").textContent).toContain("正在查询你的本人错题");
   });
 });

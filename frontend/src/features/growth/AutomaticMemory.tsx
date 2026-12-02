@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { MemoryDialog } from "./MemoryDialog";
 import { useEditingRegistration } from "../../app/editing/EditingGuard";
+import { useAccount } from "../identity/AccountContext";
+import { invalidateCache, peekCached, setCached } from "../../shared/cache/readCache";
 import {
   CATEGORY_LABELS,
   memoryRequest,
@@ -66,18 +68,90 @@ function MemoryEntry({
   >(null);
   const [error, setError] = useState("");
   const expired = item.valid_until !== null && new Date(item.valid_until).getTime() <= Date.now();
+  const statusTone = item.status === "REMOVED" ? "removed" : expired ? "expired" : item.status.toLowerCase();
   useEditingRegistration("automatic-memory:" + item.id, editing && text !== item.statement);
   return (
-    <article className="memory-entry">
-      <div className="memory-entry-meta">
-        <span>{CATEGORY_LABELS[item.category] ?? item.category}</span>
-        <span>{lifecycleLabel(item, expired)}</span>
-        <span data-testid="memory-credibility">
-          {CREDIBILITY[item.credibility] ?? item.credibility}
-        </span>
+    <article className="memory-entry" data-status={statusTone}>
+      <div className="memory-entry-header">
+        <div className="memory-entry-meta">
+          <span className="memory-pill memory-pill--category">{CATEGORY_LABELS[item.category] ?? item.category}</span>
+          <span className="memory-pill memory-pill--status" data-tone={statusTone}>{lifecycleLabel(item, expired)}</span>
+          <span className="memory-pill memory-pill--credibility" data-testid="memory-credibility">
+            {CREDIBILITY[item.credibility] ?? item.credibility}
+          </span>
+        </div>
+        {!editing ? (
+          <div className="memory-actions memory-entry-actions">
+            {item.status !== "REMOVED" ? (
+              <>
+                <button
+                  type="button"
+                  className="secondary memory-action-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setText(item.statement);
+                    setEditRevision(item.revision);
+                    setEditing(true);
+                  }}
+                >
+                  更正
+                </button>
+                <button
+                  type="button"
+                  className="secondary memory-action-btn memory-action-btn--danger"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "遗忘后，这条内容不再作为个人记忆使用，原始聊天仍会保留。确认遗忘？",
+                      )
+                    )
+                      void onAction(item, "FORGET").catch(() => undefined);
+                  }}
+                >
+                  遗忘
+                </button>
+                {item.status === "CANDIDATE" && (
+                  <button
+                    className="memory-action-btn"
+                    disabled={busy}
+                    onClick={() =>
+                      void onAction(item, "CONFIRM").catch(() => undefined)
+                    }
+                  >
+                    确认使用
+                  </button>
+                )}
+                {item.manual && (
+                  <button
+                    className="secondary memory-action-btn"
+                    disabled={busy}
+                    onClick={() =>
+                      void onAction(item, "ALLOW_AUTO").catch(() => undefined)
+                    }
+                  >
+                    允许自动更新
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                className="secondary memory-action-btn"
+                disabled={busy}
+                onClick={() =>
+                  void onAction(item, "RESTORE").catch(() => undefined)
+                }
+              >
+                重新记住
+              </button>
+            )}
+          </div>
+        ) : null}
       </div>
       {editing ? (
         <form
+          className="memory-edit-form"
           onSubmit={(e) => {
             e.preventDefault();
             void onAction({ ...item, revision: editRevision }, "EDIT", text)
@@ -107,129 +181,69 @@ function MemoryEntry({
           </div>
         </form>
       ) : (
-        <p>{item.statement}</p>
+        <p className="memory-statement">{item.statement}</p>
       )}
-      {item.status === "CANDIDATE" && !expired && <p className="growth-muted">待确认的内容不会用于辅导；更正或遗忘后的新表述也需要你确认。</p>}
+      {item.status === "CANDIDATE" && !expired && <p className="growth-muted memory-entry-hint">待确认的内容不会用于辅导；更正或遗忘后的新表述也需要你确认。</p>}
       {item.credibility === "INFERRED" && (
-        <p className="growth-muted">系统根据对话推测，可能不准确，请以你的更正为准。</p>
+        <p className="growth-muted memory-entry-hint">系统根据对话推测，可能不准确，请以你的更正为准。</p>
       )}
       {item.provenance !== "VERIFIED" && (
-        <p className="growth-muted">{PROVENANCE_NOTE[item.provenance] ?? "来源信息不完整，仅供参考。"}</p>
+        <p className="growth-muted memory-entry-hint">{PROVENANCE_NOTE[item.provenance] ?? "来源信息不完整，仅供参考。"}</p>
       )}
-      <small className="memory-updated">更新于 {new Date(item.updated_at).toLocaleDateString()}</small>
-      {item.valid_until && (
-        <small>有效至 {new Date(item.valid_until).toLocaleDateString()}</small>
-      )}
-      <div className="memory-actions">
-        {item.status !== "REMOVED" ? (
-          <>
+      <div className="memory-entry-footer">
+        <div className="memory-entry-dates">
+          <small className="memory-updated">更新于 {new Date(item.updated_at).toLocaleDateString()}</small>
+          {item.valid_until && (
+            <small className="memory-updated">· 有效至 {new Date(item.valid_until).toLocaleDateString()}</small>
+          )}
+        </div>
+        <details className="memory-sources-details">
+          <summary>来源与版本 · {item.sources.length} 条依据</summary>
+          <div className="memory-sources-body">
+            {item.sources.length > 0 ? <ul>
+              {item.sources.map((source) => (
+                <li key={source.message_id}>
+                  {source.deleted ? (
+                    "原聊天已删除"
+                  ) : (
+                    <a href={"/conversations?session=" + source.session_id}>
+                      查看来源对话
+                    </a>
+                  )}{" "}
+                  · {new Date(source.observed_at).toLocaleString()}
+                </li>
+              ))}
+            </ul> : <p className="growth-muted">暂无关联聊天依据。</p>}
             <button
               type="button"
-              className="secondary"
-              disabled={busy}
+              className="secondary memory-action-btn"
               onClick={() => {
-                setText(item.statement);
-                setEditRevision(item.revision);
-                setEditing(true);
+                void memoryRequest<{
+                  items: { revision: number; action: string; statement: string }[];
+                }>(BASE + "/items/" + item.id + "/events")
+                  .then((v) => setVersions(v.items))
+                  .catch((e: Error) => setError(e.message));
               }}
             >
-              更正
+              查看版本记录
             </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "遗忘后，这条内容不再作为个人记忆使用，原始聊天仍会保留。确认遗忘？",
-                  )
-                )
-                  void onAction(item, "FORGET").catch(() => undefined);
-              }}
-            >
-              遗忘
-            </button>
-            {item.status === "CANDIDATE" && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void onAction(item, "CONFIRM").catch(() => undefined)
-                }
-              >
-                确认使用
-              </button>
-            )}
-            {item.manual && (
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() =>
-                  void onAction(item, "ALLOW_AUTO").catch(() => undefined)
-                }
-              >
-                允许自动更新
-              </button>
-            )}
-          </>
-        ) : (
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() =>
-              void onAction(item, "RESTORE").catch(() => undefined)
-            }
-          >
-            重新记住
-          </button>
-        )}
+            {error && <p role="alert">{error}</p>}
+            {versions?.map((v) => (
+              <p className="memory-version-row" key={v.revision}>
+                v{v.revision} · {v.statement}
+              </p>
+            ))}
+          </div>
+        </details>
       </div>
-      <details>
-        <summary>来源与版本 · {item.sources.length} 条依据</summary>
-        <ul>
-          {item.sources.map((source) => (
-            <li key={source.message_id}>
-              {source.deleted ? (
-                "原聊天已删除"
-              ) : (
-                <a href={"/conversations?session=" + source.session_id}>
-                  查看来源对话
-                </a>
-              )}{" "}
-              · {new Date(source.observed_at).toLocaleString()}
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            void memoryRequest<{
-              items: { revision: number; action: string; statement: string }[];
-            }>(BASE + "/items/" + item.id + "/events")
-              .then((v) => setVersions(v.items))
-              .catch((e: Error) => setError(e.message));
-          }}
-        >
-          查看版本记录
-        </button>
-        {error && <p role="alert">{error}</p>}
-        {versions?.map((v) => (
-          <p key={v.revision}>
-            v{v.revision} · {v.statement}
-          </p>
-        ))}
-      </details>
     </article>
   );
 }
 
 export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => undefined }: { settingsOpen?: boolean; onSettingsClose?: () => void }) {
+  const account = useAccount();
   const [panel, setPanel] = useState<"history" | "records" | null>(null);
-  const [loading, setLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
-  const [data, setData] = useState<MemoryOverview | null>(null);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -261,41 +275,74 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
       ...(category ? { category } : {}),
       offset: String(offset),
     });
+  const cacheKey = `growth:auto:${account?.user.id ?? "anon"}:${endpoint}`;
+  const initialCached = peekCached<MemoryOverview>(cacheKey)?.data ?? null;
+  const [loading, setLoading] = useState(() => !initialCached);
+  const [data, setData] = useState<MemoryOverview | null>(() => initialCached);
   const refresh = useCallback(async () => {
-    setData(await memoryRequest<MemoryOverview>(endpoint));
+    const fresh = await memoryRequest<MemoryOverview>(endpoint);
+    setCached(cacheKey, fresh, { staleTimeMs: 20_000, maxAgeMs: 5 * 60_000 });
+    setData(fresh);
     setLoadError("");
     setLoading(false);
-  }, [endpoint]);
+  }, [endpoint, cacheKey]);
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const cached = peekCached<MemoryOverview>(cacheKey);
+    if (cached) {
+      setData(cached.data);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     const load = async () => {
       try {
         const result = await memoryRequest<MemoryOverview>(endpoint);
         if (active) {
+          setCached(cacheKey, result, { staleTimeMs: 20_000, maxAgeMs: 5 * 60_000 });
           setData(result);
           setLoadError("");
         }
       } catch (e) {
-        if (active) setLoadError(e instanceof Error ? e.message : "记忆暂时不可用");
+        if (active && !cached) setLoadError(e instanceof Error ? e.message : "记忆暂时不可用");
       } finally {
         if (active) setLoading(false);
       }
     };
     void load();
+    return () => {
+      active = false;
+    };
+  }, [endpoint, cacheKey]);
+  const hasPendingTasks = Boolean(
+    data?.tasks.some((task) => task.status === "QUEUED" || task.status === "RUNNING"),
+  );
+  useEffect(() => {
+    if (!hasPendingTasks) return;
+    let active = true;
     const timer = window.setInterval(() => {
-      if (!document.hidden) void load();
+      if (!document.hidden && active) {
+        void memoryRequest<MemoryOverview>(endpoint)
+          .then((result) => {
+            if (!active) return;
+            setCached(cacheKey, result, { staleTimeMs: 20_000, maxAgeMs: 5 * 60_000 });
+            setData(result);
+            setLoadError("");
+          })
+          .catch(() => { /* transient polling errors leave current data intact */ });
+      }
     }, 5000);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [endpoint]);
+  }, [hasPendingTasks, endpoint, cacheKey]);
   const mutate = async (path: string, method: string, body: unknown) => {
     setBusy(true);
     setError("");
     try {
       await memoryRequest(path, method, body);
+      invalidateCache("growth:");
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "操作失败");
@@ -349,8 +396,11 @@ export function AutomaticMemory({ settingsOpen = false, onSettingsClose = () => 
   return (
     <section className="automatic-memory" aria-label="自动个人记忆">
       <div className="memory-status-bar">
-        <div className="memory-status-text"><span>自动整理：{data.settings.auto_enabled ? "已开启" : "已关闭"}</span><span>用于 AI 辅导：{data.settings.use_enabled ? "已开启" : "已关闭"}</span>
-        {pending > 0 && <span role="status">{pending} 段对话等待或正在整理</span>}</div>
+        <div className="memory-status-text">
+          <span data-enabled={data.settings.auto_enabled}>自动整理：{data.settings.auto_enabled ? "已开启" : "已关闭"}</span>
+          <span data-enabled={data.settings.use_enabled}>用于 AI 辅导：{data.settings.use_enabled ? "已开启" : "已关闭"}</span>
+          {pending > 0 && <span role="status">{pending} 段对话等待或正在整理</span>}
+        </div>
         <div className="memory-actions">
           <button type="button" className="secondary" onClick={() => { setPanel("history"); void loadHistory(); }}>整理历史聊天</button>
           <button type="button" className="secondary" onClick={() => setPanel("records")}>整理记录</button>

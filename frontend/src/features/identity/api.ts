@@ -1,3 +1,9 @@
+import {
+  clearReadCache,
+  readCached,
+  setCached,
+  syncOwnerScope,
+} from "../../shared/cache/readCache";
 import type {
   AuthResponse,
   LoginRequest,
@@ -98,6 +104,7 @@ async function request<T>(
 }
 
 export async function login(input: LoginRequest): Promise<AuthResponse> {
+  clearReadCache();
   return request<AuthResponse>(
     "/api/v1/auth/login",
     { method: "POST", body: JSON.stringify(input) },
@@ -111,10 +118,11 @@ export async function logout(): Promise<void> {
     { method: "POST" },
     { mutation: true },
   );
+  clearReadCache();
   window.dispatchEvent(new Event("identity:signed-out"));
 }
 
-export async function getMe(options: { optional?: boolean } = {}): Promise<MeResponse> {
+async function fetchMeFromServer(options: { optional?: boolean } = {}): Promise<MeResponse> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 10_000);
   try {
@@ -129,6 +137,7 @@ export async function getMe(options: { optional?: boolean } = {}): Promise<MeRes
         null,
       );
     }
+    syncOwnerScope(me);
     return me;
   } catch (reason) {
     if (controller.signal.aborted) {
@@ -145,14 +154,33 @@ export async function getMe(options: { optional?: boolean } = {}): Promise<MeRes
   }
 }
 
+export async function getMe(
+  options: { optional?: boolean; force?: boolean } = {},
+): Promise<MeResponse> {
+  if (options.optional) {
+    return fetchMeFromServer(options);
+  }
+  return readCached("identity:me", () => fetchMeFromServer(options), {
+    staleTimeMs: 60_000,
+    maxAgeMs: 5 * 60_000,
+    force: options.force,
+  });
+}
+
+function updateCachedMe(updated: MeResponse): MeResponse {
+  syncOwnerScope(updated);
+  setCached("identity:me", updated, { staleTimeMs: 60_000, maxAgeMs: 5 * 60_000 });
+  window.dispatchEvent(new CustomEvent("identity:updated", { detail: updated }));
+  return updated;
+}
+
 export async function patchProfile(patch: ProfilePatch): Promise<MeResponse> {
   const updated = await request<MeResponse>(
     "/api/v1/me/profile",
     { method: "PATCH", body: JSON.stringify(patch) },
     { mutation: true },
   );
-  window.dispatchEvent(new CustomEvent("identity:updated", { detail: updated }));
-  return updated;
+  return updateCachedMe(updated);
 }
 
 export async function patchPreferences(
@@ -163,8 +191,7 @@ export async function patchPreferences(
     { method: "PATCH", body: JSON.stringify(patch) },
     { mutation: true },
   );
-  window.dispatchEvent(new CustomEvent("identity:updated", { detail: updated }));
-  return updated;
+  return updateCachedMe(updated);
 }
 
 export async function uploadAvatar(file: File): Promise<MeResponse> {
@@ -173,8 +200,7 @@ export async function uploadAvatar(file: File): Promise<MeResponse> {
     { method: "PUT", body: file, headers: { "Content-Type": file.type } },
     { mutation: true },
   );
-  window.dispatchEvent(new CustomEvent("identity:updated", { detail: updated }));
-  return updated;
+  return updateCachedMe(updated);
 }
 
 export async function deleteAvatar(): Promise<MeResponse> {
@@ -183,6 +209,5 @@ export async function deleteAvatar(): Promise<MeResponse> {
     { method: "DELETE" },
     { mutation: true },
   );
-  window.dispatchEvent(new CustomEvent("identity:updated", { detail: updated }));
-  return updated;
+  return updateCachedMe(updated);
 }

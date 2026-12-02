@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../../features/identity/api";
 import { useLearningPageContext } from "../../features/companion/useLearningPageContext";
@@ -16,9 +16,21 @@ import {
 import { CodeLabBank } from "../../features/codelab/CodeLabBank";
 import { CodeLabBackButton } from "../../features/codelab/CodeLabBackButton";
 import { CodeLabHistory, CodeLabHistoryDetail } from "../../features/codelab/CodeLabHistory";
-import { CodeLabWorkspace } from "../../features/codelab/CodeLabWorkspace";
-import type { CodeDraft, CodeRunDetail, CodeRunSummary, CodeTask } from "../../features/codelab/types";
+import type { CodeDraft, CodeRunDetail, CodeRunPage, CodeRunSummary, CodeTask, CodeTaskPage } from "../../features/codelab/types";
+import { invalidateCache, peekCached, readCached, setCached } from "../../shared/cache/readCache";
 import "../../features/codelab/codelab.css";
+
+let workspaceImportPromise: Promise<{ default: typeof import("../../features/codelab/CodeLabWorkspace").CodeLabWorkspace }> | null = null;
+function loadCodeLabWorkspace() {
+  workspaceImportPromise ??= import("../../features/codelab/CodeLabWorkspace").then((module) => ({
+    default: module.CodeLabWorkspace,
+  }));
+  return workspaceImportPromise;
+}
+function preloadCodeLabWorkspace() {
+  void loadCodeLabWorkspace().catch(() => { workspaceImportPromise = null; });
+}
+const CodeLabWorkspace = lazy(loadCodeLabWorkspace);
 
 const PAGE_SIZE = 10;
 type Tab = "bank" | "favorites" | "history";
@@ -94,6 +106,7 @@ export function CodeLabPage() {
   const [workspaceError, setWorkspaceError] = useState("");
   const [runnerAvailable, setRunnerAvailable] = useState(false);
   const [runnerReason, setRunnerReason] = useState("正在检查真实 runner…");
+  const [runnerAttempt, setRunnerAttempt] = useState(0);
   useLearningPageContext(workspaceTask ? { page_type:"codelab",activity_type:"code",
     task_id:workspaceTask.task_id,task_revision:workspaceTask.revision,
     visible_section:workspaceTask.title,selected_text:(workspaceDraft?.code ?? workspaceTask.description).slice(0,4000),
@@ -151,28 +164,46 @@ export function CodeLabPage() {
 
   useEffect(() => {
     let active = true;
-    const controller = new AbortController();
-    setRunnerReason("正在检查真实 runner…");
-    void getRunnerStatus().then((status) => {
+    const cacheKey = `codelab:runner:${userId}:${stage ?? ""}`;
+    const cached = runnerAttempt === 0 ? peekCached<{ available: boolean; reason: string }>(cacheKey) : null;
+    if (cached) {
+      setRunnerAvailable(cached.data.available);
+      setRunnerReason(cached.data.reason);
+    } else {
+      setRunnerReason("正在检查真实 runner…");
+    }
+    void readCached(cacheKey, () => getRunnerStatus(), {
+      staleTimeMs: 30_000,
+      maxAgeMs: 2 * 60_000,
+      force: runnerAttempt > 0,
+    }).then((status) => {
       if (!active) return;
       setRunnerAvailable(status.available);
       setRunnerReason(status.reason);
     }).catch((caught) => {
-      if (!active) return;
+      if (!active || cached) return;
       setRunnerAvailable(false);
       setRunnerReason(errorMessage(caught, "无法读取真实 runner 状态"));
     });
     return () => {
       active = false;
-      controller.abort();
     };
-  }, [stage, userId]);
+  }, [runnerAttempt, stage, userId]);
 
   useEffect(() => {
     if (workspaceMode || tab === "history" || !stage) return undefined;
     const controller = new AbortController();
     let active = true;
-    setBankLoading(true);
+    const bankCacheKey = `codelab:bank:${userId}:${stage}:${tab}:${bankPage}:${bankQuery}:${category}:${difficulty}:${progress}`;
+    const cached = bankAttempt === 0 ? peekCached<CodeTaskPage>(bankCacheKey) : null;
+    if (cached) {
+      setTasks(cached.data.items);
+      setTaskTotal(cached.data.total);
+      setFacets(cached.data.facets);
+      setBankLoading(false);
+    } else {
+      setBankLoading(true);
+    }
     setBankError("");
     setFavoriteError("");
     void listCodeTasks({
@@ -186,6 +217,7 @@ export function CodeLabPage() {
       signal: controller.signal,
     }).then((response) => {
       if (!active) return;
+      setCached(bankCacheKey, response, { staleTimeMs: 25_000, maxAgeMs: 5 * 60_000 });
       setTasks(response.items);
       setTaskTotal(response.total);
       setFacets(response.facets);
@@ -197,7 +229,7 @@ export function CodeLabPage() {
         });
       }
     }).catch((caught) => {
-      if (active && !controller.signal.aborted) setBankError(errorMessage(caught, "题库暂时无法读取"));
+      if (active && !controller.signal.aborted && !cached) setBankError(errorMessage(caught, "题库暂时无法读取"));
     }).finally(() => { if (active) setBankLoading(false); });
     return () => { active = false; controller.abort(); };
   }, [bankAttempt, bankPage, bankQuery, category, difficulty, progress, stage, tab, updateSearch, userId, workspaceMode]);
@@ -206,11 +238,20 @@ export function CodeLabPage() {
     if (tab !== "history" || historyDetailMode || !stage) return undefined;
     const controller = new AbortController();
     let active = true;
-    setHistoryLoading(true);
+    const taskFilter = params.get("task_id") ?? "";
+    const historyCacheKey = `codelab:history:${userId}:${stage}:${historyPage}:${historyQuery}:${taskFilter}:${purpose}:${scopeKind}`;
+    const cached = historyAttempt === 0 ? peekCached<CodeRunPage>(historyCacheKey) : null;
+    if (cached) {
+      setHistoryRows(cached.data.items);
+      setHistoryTotal(cached.data.total);
+      setHistoryLoading(false);
+    } else {
+      setHistoryLoading(true);
+    }
     setHistoryError("");
     void listCodeRuns({
       q: historyQuery,
-      task_id: params.get("task_id") ?? undefined,
+      task_id: taskFilter || undefined,
       purpose: purpose === "EXAMPLE" || purpose === "GRADE" ? purpose : undefined,
       scope_kind: ["STANDALONE", "CHAPTER", "LESSON", "QUIZ"].includes(scopeKind)
         ? scopeKind as "STANDALONE" | "CHAPTER" | "LESSON" | "QUIZ"
@@ -220,6 +261,7 @@ export function CodeLabPage() {
       signal: controller.signal,
     }).then((response) => {
       if (!active) return;
+      setCached(historyCacheKey, response, { staleTimeMs: 15_000, maxAgeMs: 5 * 60_000 });
       setHistoryRows(response.items);
       setHistoryTotal(response.total);
       const lastPage = Math.max(1, Math.ceil(response.total / PAGE_SIZE));
@@ -230,7 +272,7 @@ export function CodeLabPage() {
         });
       }
     }).catch((caught) => {
-      if (active && !controller.signal.aborted) setHistoryError(errorMessage(caught, "练习记录暂时无法读取"));
+      if (active && !controller.signal.aborted && !cached) setHistoryError(errorMessage(caught, "练习记录暂时无法读取"));
     }).finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; controller.abort(); };
   }, [historyAttempt, historyDetailMode, historyPage, historyQuery, params, purpose, scopeKind, stage, tab, updateSearch, userId]);
@@ -263,6 +305,7 @@ export function CodeLabPage() {
       return undefined;
     }
     loadedWorkspaceRef.current = loadedWorkspaceKey;
+    preloadCodeLabWorkspace();
     const controller = new AbortController();
     let active = true;
     setWorkspaceTask(null);
@@ -272,27 +315,40 @@ export function CodeLabPage() {
     setWorkspaceError("");
     void (async () => {
       try {
-        const requestedRun = runParam ? await getCodeRun(runParam, controller.signal) : null;
+        const parsedRevision = revisionParam ? Number(revisionParam) : undefined;
+        const canParallelize = parsedRevision !== undefined && Number.isInteger(parsedRevision) && parsedRevision > 0;
+        let requestedRun: CodeRunDetail | null = null;
+        let restoreRun: CodeRunDetail | null = null;
+        let selected: CodeTask;
+        let savedDraft: CodeDraft;
+        if (canParallelize) {
+          [requestedRun, restoreRun, selected, savedDraft] = await Promise.all([
+            runParam ? getCodeRun(runParam, controller.signal) : Promise.resolve(null),
+            restoreParam && restoreParam !== runParam ? getCodeRun(restoreParam, controller.signal) : Promise.resolve(null),
+            getCodeTask(taskId, parsedRevision, controller.signal),
+            getCodeDraft(taskId, parsedRevision, { kind: "STANDALONE" }, controller.signal),
+          ]);
+        } else {
+          [requestedRun, restoreRun] = await Promise.all([
+            runParam ? getCodeRun(runParam, controller.signal) : Promise.resolve(null),
+            restoreParam && restoreParam !== runParam ? getCodeRun(restoreParam, controller.signal) : Promise.resolve(null),
+          ]);
+          const selectedRevision = requestedRun?.run.task_revision;
+          selected = await getCodeTask(taskId, selectedRevision, controller.signal);
+          savedDraft = await getCodeDraft(selected.task_id, selected.revision, { kind: "STANDALONE" }, controller.signal);
+        }
         if (requestedRun && requestedRun.run.task_id !== taskId) {
           throw new Error("运行记录与当前题目不匹配，已停止展示结果。");
         }
-        const restoreRun = restoreParam && restoreParam !== runParam
-          ? await getCodeRun(restoreParam, controller.signal)
-          : null;
         if (restoreRun && restoreRun.run.task_id !== taskId) {
           throw new Error("历史快照与当前题目不匹配，无法恢复。");
         }
-        const selectedRevision = revisionParam
-          ? Number(revisionParam)
-          : requestedRun?.run.task_revision;
-        const selected = await getCodeTask(taskId, selectedRevision, controller.signal);
         if (
           requestedRun &&
           (requestedRun.run.task_id !== selected.task_id || requestedRun.run.task_revision !== selected.revision)
         ) {
           throw new Error("运行记录与当前题目版本不匹配，已停止展示结果。");
         }
-        const savedDraft = await getCodeDraft(selected.task_id, selected.revision, { kind: "STANDALONE" }, controller.signal);
         if (!active) return;
         setWorkspaceTask(selected);
         setWorkspaceDraft(savedDraft);
@@ -303,11 +359,12 @@ export function CodeLabPage() {
         if (active) setWorkspaceLoading(false);
       }
     })();
-      return () => { active = false; controller.abort(); };
+    return () => { active = false; controller.abort(); };
   }, [loadedWorkspaceKey, revisionParam, runParam, restoreParam, stage, taskId, userId, workspaceDraft, workspaceMode, workspaceTask]);
 
   useEffect(() => {
-    if (!workspaceMode || !taskId || !runParam) return undefined;
+    if (!workspaceMode || !taskId || !runParam || !workspaceTask) return undefined;
+    if (workspaceRun?.run.id === runParam) return undefined;
     const controller = new AbortController();
     let active = true;
     void getCodeRun(runParam, controller.signal).then((response) => {
@@ -326,7 +383,7 @@ export function CodeLabPage() {
       if (active && !controller.signal.aborted) setWorkspaceError(errorMessage(caught, "无法读取运行记录"));
     });
     return () => { active = false; controller.abort(); };
-  }, [revisionParam, runParam, taskId, workspaceMode]);
+  }, [revisionParam, runParam, taskId, workspaceMode, workspaceRun?.run.id, workspaceTask]);
 
   function setTab(nextTab: Tab) {
     updateSearch((next) => {
@@ -439,6 +496,7 @@ export function CodeLabPage() {
     try {
       if (task.is_favorite) await unfavoriteCodeTask(task.task_id);
       else await favoriteCodeTask(task.task_id);
+      invalidateCache("codelab:bank:");
       setBankAttempt((attempt) => attempt + 1);
     } catch (caught) {
       setFavoriteError(errorMessage(caught, "收藏状态未保存，请重试。"));
@@ -453,19 +511,22 @@ export function CodeLabPage() {
       return <main className="codelab-page"><CodeLabBackButton onClick={returnToPreviousPage} /><h1>无法打开这道题</h1><p className="codelab-error" role="alert">{workspaceError || "题目暂时无法读取"}</p><button type="button" className="secondary" onClick={backToBank}>返回题库</button></main>;
     }
     return (
-      <CodeLabWorkspace
-        key={`${workspaceTask.task_id}:${workspaceTask.revision}`}
-        task={workspaceTask}
-        draft={workspaceDraft}
-        initialRun={workspaceRun?.run ?? null}
-        runnerAvailable={runnerAvailable}
-        runnerReason={runnerReason}
-        userId={userId}
-        onBack={backToBank}
-        onPrevious={returnToPreviousPage}
-        onHistory={openHistory}
-        onRunStarted={runStarted}
-      />
+      <Suspense fallback={<main className="codelab-page"><CodeLabBackButton onClick={returnToPreviousPage} /><p role="status">正在加载代码编辑器…</p></main>}>
+        <CodeLabWorkspace
+          key={`${workspaceTask.task_id}:${workspaceTask.revision}`}
+          task={workspaceTask}
+          draft={workspaceDraft}
+          initialRun={workspaceRun?.run ?? null}
+          runnerAvailable={runnerAvailable}
+          runnerReason={runnerReason}
+          userId={userId}
+          onRefreshRunner={() => setRunnerAttempt((attempt) => attempt + 1)}
+          onBack={backToBank}
+          onPrevious={returnToPreviousPage}
+          onHistory={openHistory}
+          onRunStarted={runStarted}
+        />
+      </Suspense>
     );
   }
 
@@ -540,6 +601,7 @@ export function CodeLabPage() {
       onRetry={() => setBankAttempt((attempt) => attempt + 1)}
       onToggleFavorite={(task) => void toggleFavorite(task)}
       onOpenTask={openTask}
+      onPrefetchTask={preloadCodeLabWorkspace}
       onTab={setTab}
     />
   );

@@ -128,7 +128,7 @@ export function BookReaderPage() {
             <div className="book-reader-state" role="alert">
               <h2>教材暂时无法打开</h2>
               <p>本地教材内容读取失败，请返回书库后重试。</p>
-              <button type="button" className="secondary" onClick={() => navigate(libraryReturn())}>返回教学资料</button>
+              <BackLink label="返回教学资料" onClick={() => navigate(libraryReturn())} />
             </div>
           ) : <p className="book-reader-loading" role="status">正在打开教材正文…</p>}
         </article>

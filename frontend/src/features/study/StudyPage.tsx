@@ -203,7 +203,7 @@ export function StudyPage({
     ? searchStudyBooks(appliedQuery)
     : [];
   const picturebookMatches = resourcesOnly && !catalogKind && stage.startsWith("PRIMARY") && (kindFilter === "ALL" || kindFilter === "BOOK") &&
-    (!appliedQuery || "原创 AI 绘本 绘本故事 乌鸦喝水 龟兔赛跑 小满的魔法相册 会认花的机器人 算法也会偏心吗".includes(appliedQuery));
+    (!appliedQuery || "原创 AI 绘本 绘本故事 配音 小满的魔法相册 会认花的机器人 算法也会偏心吗 装满云朵的书包 小水滴的环球大冒险 不会画画的机器人阿布 森林里的慢吞吞快递员 偷走分钟的小怪物".includes(appliedQuery));
   const knowledgeMatches = resourcesOnly && !catalogKind && (kindFilter === "ALL" || kindFilter === "RESOURCE") &&
     (!appliedQuery || `${stageView.focus} ${STAGE_EXPLAIN[stage]}`.includes(appliedQuery));
   const kindLabel = (kind: LearningItem["kind"]) => kind === "COURSE" ? "课程" : kind === "ANIMATION" ? "教学动画" : "学习资料";

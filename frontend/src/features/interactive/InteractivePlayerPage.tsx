@@ -18,6 +18,7 @@ import { NarrationControls } from "./LearningControls";
 import { practiceReturn, practiceDate } from "../../pages/practice/navigation";
 import { interactiveStatus, htmlTitle } from "./presentation";
 import { BackLink } from "../../shared/ui/BackLink";
+import { peekCached } from "../../shared/cache/readCache";
 import "./interactive.css";
 
 type CommandRequest = { resolve: () => void; reject: (error: Error) => void; timer: number; sceneId?: unknown; narrate: boolean };
@@ -127,22 +128,59 @@ export function InteractivePlayerPage() {
     if (checkpointTimer.current !== null) window.clearTimeout(checkpointTimer.current);
     checkpointBatch.current = null; checkpointTimer.current = null;
     void (async () => {
-      const requestedActivity = requestedSessionId ? await getInteractiveSession(requestedSessionId, abort.signal, scope) : null;
-      const access = scope ?? (requestedActivity?.session.host_state?._access_scope === "library" ? "library" : undefined);
-      const [content, catalog] = await Promise.all([getInteractive(resourceId, abort.signal, access), listInteractive(undefined, undefined, abort.signal, access)]);
-      if (!alive) return;
+      let requestedActivity: InteractiveDetail | null = null;
+      let access = scope;
+      let content: Awaited<ReturnType<typeof getInteractive>>;
+      let previousActivity: InteractiveDetail | null = null;
+
+      if (requestedSessionId) {
+        const [reqActivity, initialContent] = await Promise.all([
+          getInteractiveSession(requestedSessionId, abort.signal, scope),
+          getInteractive(resourceId, abort.signal, scope).catch((err) => {
+            if (!scope) return null;
+            throw err;
+          }),
+        ]);
+        if (!alive) return;
+        requestedActivity = reqActivity;
+        access = scope ?? (requestedActivity.session.host_state?._access_scope === "library" ? "library" : undefined);
+        content = initialContent && access === scope
+          ? initialContent
+          : await getInteractive(resourceId, abort.signal, access);
+        if (!alive) return;
+        previousActivity = requestedActivity;
+      } else {
+        const cachedCatalog = !access && account?.user.id && stage
+          ? peekCached<Awaited<ReturnType<typeof listInteractive>>>(`interactive-catalog:${account.user.id}:${stage}:ALL`)
+          : null;
+        const [loadedContent, catalog] = await Promise.all([
+          getInteractive(resourceId, abort.signal, access),
+          cachedCatalog?.fresh
+            ? Promise.resolve(cachedCatalog.data)
+            : listInteractive(undefined, undefined, abort.signal, access),
+        ]);
+        if (!alive) return;
+        content = loadedContent;
+        const recent = catalog.items.find(item => item.id === content.id);
+        previousActivity = recent?.session_id && ['ACTIVE', 'COMPLETED'].includes(recent.activity_status)
+          ? await getInteractiveSession(recent.session_id, abort.signal, access)
+          : null;
+        if (!alive) return;
+      }
+
       setLatestRevisionId(content.revision_id);
-      const recent = catalog.items.find(item => item.id === content.id);
-      const previous = requestedActivity ? requestedActivity.session : recent?.session_id && ['ACTIVE', 'COMPLETED'].includes(recent.activity_status)
-        ? (await getInteractiveSession(recent.session_id, abort.signal, access)).session
-        : null;
-      if (!alive) return;
+      const previous = previousActivity?.session ?? null;
       const session = await openInteractiveSession(content.id, previous, access);
       if (!alive) return;
-      const activity = await getInteractiveSession(session.id, abort.signal, access);
-      if (activity.session.resource_id !== content.id) throw new Error('这条记录不属于当前活动。');
-      const document = session.status === 'ACTIVE' && !recordView ? await getInteractiveDocument(session.id, abort.signal, access) : null;
+
+      const needsSessionReload = !previousActivity || session.id !== previousActivity.session.id || session !== previousActivity.session;
+      const needDocument = session.status === 'ACTIVE' && !recordView;
+      const [activity, document] = await Promise.all([
+        needsSessionReload ? getInteractiveSession(session.id, abort.signal, access) : Promise.resolve(previousActivity!),
+        needDocument ? getInteractiveDocument(session.id, abort.signal, access) : Promise.resolve(null),
+      ]);
       if (!alive) return;
+      if (activity.session.resource_id !== content.id) throw new Error('这条记录不属于当前活动。');
       if (!scope && activity.session.host_state?._access_scope !== 'library' && activity.session.stage !== stage || (document && document.revision_id !== session.revision_id)) throw new Error('课件版本或学段已变化，请重新读取。');
       const position = activity.session.host_state?.playback_step;
       resumeFrom.current = typeof position === "number" && Number.isInteger(position) && position >= 0 && position < activity.manifest.scenes.length ? position : 0;

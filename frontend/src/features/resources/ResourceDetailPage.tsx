@@ -65,15 +65,19 @@ export function ResourceDetailPage() {
 
   useLearningPageContext(resource ? { page_type:"resource", activity_type:"reading", visible_section:resource.title, selected_text:resource.title } : null);
 
+  const displayTitle = resource ? (resource.title.replace(/^[（(]\s*html\s*[）)]\s*/i, "").trim() || resource.title) : "资源详情";
+
   return (
     <main className="resource-library resource-detail-page" data-testid="resource-detail">
       <header className="resource-library-header">
-        <BackLink label={`返回${returnLabel}`} onClick={() => navigate(returnPath)} />
-        <h1>{resource?.title ?? "资源详情"}</h1>
-        {resource ? <button type="button" className="secondary" onClick={() => openCompanion({
-          page_type: "resource", activity_type: "reading", visible_section: resource.title,
-          selected_text: window.getSelection()?.toString().trim().slice(0, 4000) || resource.title,
-          suggestedQuestion: `我正在看「${resource.title}」，请帮我理解这份资料。`,
+        <div className="resource-detail-heading">
+          <BackLink label={`返回${returnLabel}`} onClick={() => navigate(returnPath)} />
+          <h1>{displayTitle}</h1>
+        </div>
+        {resource ? <button type="button" className="secondary resource-ask-button" onClick={() => openCompanion({
+          page_type: "resource", activity_type: "reading", visible_section: displayTitle,
+          selected_text: window.getSelection()?.toString().trim().slice(0, 4000) || displayTitle,
+          suggestedQuestion: `我正在看「${displayTitle}」，请帮我理解这份资料。`,
         })}>问问老师</button> : null}
       </header>
       {loading ? <p role="status">正在读取资源…</p> : null}

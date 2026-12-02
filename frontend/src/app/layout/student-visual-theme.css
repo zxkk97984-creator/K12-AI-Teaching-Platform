@@ -22,11 +22,27 @@
   --student-primary: #293545;
   --student-primary-hover: #3a4859;
   --student-on-primary: #fff;
-  --student-radius-card: 12px;
-  --student-radius-hero: 16px;
+  --student-ok-bg: #edf7f0;
+  --student-ok-line: #c6e2ce;
+  --student-ok-ink: #1e623d;
+  --student-warn-bg: #fff6e4;
+  --student-warn-line: #efd196;
+  --student-warn-ink: #8a5600;
+  --student-danger-bg: #fdf1ef;
+  --student-danger-line: #edc4be;
+  --student-danger-ink: #a22e26;
+  --student-info-bg: #eef5fc;
+  --student-info-line: #c9dff2;
+  --student-info-ink: var(--student-action);
+  --student-card-hover-line: color-mix(in srgb, var(--student-accent-line) 65%, var(--student-line));
+  --student-radius-card: 14px;
+  --student-radius-hero: 18px;
   --student-radius-control: 10px;
-  --student-shadow-card: 0 2px 8px #4a392a05;
-  --student-shadow-panel: 0 14px 44px #40382b1f;
+  --student-shadow-card: 0 1px 2px rgba(42, 34, 22, 0.035), 0 4px 14px rgba(42, 34, 22, 0.04);
+  --student-shadow-card-hover: 0 4px 10px rgba(42, 34, 22, 0.055), 0 12px 26px rgba(42, 34, 22, 0.075);
+  --student-shadow-panel: 0 16px 44px rgba(36, 30, 22, 0.14), 0 2px 8px rgba(36, 30, 22, 0.06);
+  --student-shadow-control: 0 1px 2px rgba(36, 45, 58, 0.07);
+  --student-glow-top: radial-gradient(880px 380px at 88% -6%, rgba(244, 204, 113, 0.13), transparent 64%);
   --student-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --student-font-body: 1em;
   --student-font-small: 14px;
@@ -117,8 +133,10 @@
   --student-accent-ink: #755414; --student-accent-line: #dfbc57;
   --student-action: #1d63ac; --student-action-hover: #164b82;
   --student-primary: #2167b3; --student-primary-hover: #19518e;
-  --student-radius-card: 16px; --student-radius-hero: 18px; --student-radius-control: 12px;
-  --student-shadow-card: 0 3px 10px #315f7d08;
+  --student-radius-card: 16px; --student-radius-hero: 20px; --student-radius-control: 12px;
+  --student-shadow-card: 0 2px 6px rgba(33, 103, 179, 0.045), 0 6px 18px rgba(49, 95, 125, 0.055);
+  --student-shadow-card-hover: 0 6px 14px rgba(33, 103, 179, 0.07), 0 14px 28px rgba(49, 95, 125, 0.09);
+  --student-glow-top: radial-gradient(860px 380px at 88% -6%, rgba(255, 217, 114, 0.18), transparent 64%);
   --student-control-height: 48px;
   --visual-input-size: 18px;
   --student-chrome: #fcfeff; --student-sidebar-end: #f0f8f3;
@@ -129,7 +147,10 @@
   --student-accent-ink: #315c80; --student-accent-line: #aac3d8;
   --student-action: #245f98; --student-action-hover: #17456f;
   --student-primary: #2b5e94; --student-primary-hover: #224c78;
-  --student-radius-card: 12px; --student-radius-hero: 14px;
+  --student-radius-card: 13px; --student-radius-hero: 16px;
+  --student-shadow-card: 0 1px 2px rgba(37, 56, 75, 0.04), 0 4px 14px rgba(37, 56, 75, 0.045);
+  --student-shadow-card-hover: 0 4px 10px rgba(37, 56, 75, 0.06), 0 12px 24px rgba(37, 56, 75, 0.08);
+  --student-glow-top: radial-gradient(880px 380px at 88% -6%, rgba(164, 204, 236, 0.18), transparent 64%);
   --student-chrome: #fcfdff; --student-sidebar-end: #f5f9fc;
 }
 [data-student-visual="senior"] {
@@ -138,12 +159,16 @@
   --student-accent-ink: #315674; --student-accent-line: #adc4d8;
   --student-action: #245c91; --student-action-hover: #1c466f;
   --student-primary: #234663; --student-primary-hover: #19364f;
-  --student-radius-card: 10px; --student-radius-hero: 12px; --student-radius-control: 8px;
+  --student-radius-card: 11px; --student-radius-hero: 14px; --student-radius-control: 8px;
+  --student-shadow-card: 0 1px 2px rgba(35, 70, 99, 0.04), 0 4px 12px rgba(35, 70, 99, 0.04);
+  --student-shadow-card-hover: 0 4px 10px rgba(35, 70, 99, 0.06), 0 10px 22px rgba(35, 70, 99, 0.075);
+  --student-glow-top: radial-gradient(860px 360px at 88% -6%, rgba(154, 189, 222, 0.14), transparent 62%);
   --student-chrome: #fbfdff; --student-sidebar-end: #f5f9fc;
 }
 
 .app-shell[data-student-visual] {
   color: var(--student-ink);
+  background: var(--student-glow-top), var(--student-page);
 }
 .app-shell[data-student-visual] .readable-title-word {
   white-space: nowrap;
@@ -159,10 +184,64 @@
   outline-offset: 2px;
 }
 .app-shell[data-student-visual] .app-sidebar {
-  background: linear-gradient(180deg, var(--student-surface) 65%, var(--student-sidebar-end));
+  background: linear-gradient(180deg, var(--student-surface) 58%, var(--student-sidebar-end));
+  box-shadow: 1px 0 16px rgba(42, 34, 22, 0.03);
 }
 .app-shell[data-student-visual] .app-topbar {
-  background: var(--student-chrome);
+  background: color-mix(in srgb, var(--student-chrome) 90%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 var(--student-line), 0 4px 14px rgba(42, 34, 22, 0.024);
+}
+.app-shell[data-student-visual] .app-topbar .app-topbar-page-title {
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.app-shell[data-student-visual] .app-topbar--conversation .app-topbar-title {
+  min-width: 0;
+  overflow: hidden;
+}
+.app-shell[data-student-visual] .app-topbar--conversation .app-topbar-page-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-shell[data-student-visual] .app-topbar--conversation .app-topbar-account {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.app-shell[data-student-visual] .app-topbar--conversation .app-topbar-account > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: var(--student-radius-control);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-shell[data-student-visual] .app-topbar--conversation .app-topbar-account > button:not(.secondary) {
+  background: var(--student-action);
+  border-color: var(--student-action);
+  color: #fff;
+}
+.app-shell[data-student-visual] .app-topbar--conversation .app-topbar-account > button:not(.secondary):hover:not(:disabled) {
+  background: var(--student-action-hover);
+  border-color: var(--student-action-hover);
+}
+.app-shell[data-student-visual] .app-stage-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--student-accent-line) 55%, var(--student-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--student-selected) 62%, var(--student-surface));
+  color: var(--student-accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
 }
 .app-shell[data-student-visual] .app-sidebar-nav a.active,
 .app-shell[data-student-visual] .k12-mobile-nav a.active {
@@ -217,6 +296,7 @@
   border-radius: var(--student-radius-card);
   background: var(--student-surface);
   box-shadow: var(--student-shadow-card);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 .app-shell[data-student-visual] .od-stage-path-grid article {
   position: relative;
@@ -339,4 +419,11 @@
 .app-shell[data-student-visual] .interactive-control-actions > button:not(.secondary) {
   background: var(--student-primary);
   color: var(--student-on-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell[data-student-visual] *,
+  .companion-panel[data-student-visual] * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

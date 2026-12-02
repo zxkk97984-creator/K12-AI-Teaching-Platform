@@ -13,6 +13,7 @@ export function practiceReturn(raw: string | null): string | null {
     ? ["view", "type", "status", "favorite", "tab", "q"]
     : url.pathname === "/resources" ? ["q", "category", "stage", "include_examples", "type"]
     : ["/workbench", "/study", "/learn/next"].includes(url.pathname) ? []
+    : /^\/experiences-3d\/[a-z0-9-]+$/.test(url.pathname) ? []
     : /^\/chapters\/[^/]+$/.test(url.pathname) ? ["scope", "stage", "returnTo", "revision"]
     : ["/study/lesson", "/lessons", "/conversations"].includes(url.pathname) ? ["session"] : null;
   if (!allowed || [...url.searchParams.keys()].some(key => !allowed.includes(key))) return null;

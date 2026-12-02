@@ -14,9 +14,11 @@ function IdleStagePreload() {
     if (!student || !stage || preparedStages.has(stage)) return;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     if (connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "")) return;
-    const common = stage === "PRIMARY_LOWER" ? [resourceLibrary, interactiveCatalog]
-      : stage === "PRIMARY_UPPER" ? [resourceLibrary, interactiveCatalog, practice]
-      : [resourceLibrary, practice];
+    const common = stage === "PRIMARY_LOWER"
+      ? [resourceLibrary, interactiveCatalog, workbench, history, sceneCatalog, growth, settings]
+      : stage === "PRIMARY_UPPER"
+        ? [resourceLibrary, interactiveCatalog, practice, workbench, history, sceneCatalog, growth, settings]
+        : [resourceLibrary, practice, interactiveCatalog, workbench, history, sceneCatalog, growth, settings];
     const cancel = scheduleIdlePreloads([
       ...common.map((page) => page.preload),
       async () => { preparedStages.add(stage); },
@@ -58,23 +60,60 @@ const book = createLazyPage(() => import("../../features/books/BookReaderPage").
 const sceneCatalog = createLazyPage(() => import("../../features/experiences3d/ScenePages").then(m => ({ default: m.SceneCatalogPage })), "3D 体验", IdleStagePreload);
 const scenePlayer = createLazyPage(() => import("../../features/experiences3d/ScenePages").then(m => ({ default: m.ScenePlayerPage })), "3D 场景", IdleStagePreload);
 
+const appLayout = createLazyPage(
+  () => import("../layout/AppLayout").then((m) => ({ default: m.AppLayout })),
+  "学习空间",
+);
+
 const preloadByPath: Array<[string, () => Promise<unknown>]> = [
-  ["/workbench", workbench.preload], ["/resources", resourceLibrary.preload],
-  ["/practice", practice.preload], ["/history", history.preload],
-  ["/growth", growth.preload], ["/code", code.preload],
-  ["/settings", settings.preload], ["/more", more.preload],
-  ["/conversations", conversation.preload], ["/animations", interactiveCatalog.preload],
-  ["/activities", interactiveCatalog.preload], ["/courses", courses.preload],
+  ["/admin/resources/interactive", adminInteractive.preload],
+  ["/admin/resources", adminResources.preload],
+  ["/admin/authoring", adminAuthoring.preload],
+  ["/admin/ai", adminAI.preload],
+  ["/experiences-3d/", scenePlayer.preload],
   ["/experiences-3d", sceneCatalog.preload],
+  ["/interactive/", interactivePlayer.preload],
+  ["/resources/", resourceDetail.preload],
+  ["/resources", resourceLibrary.preload],
+  ["/courses/", courseDetail.preload],
+  ["/courses", courses.preload],
+  ["/chapters/", chapter.preload],
+  ["/books/", book.preload],
+  ["/picturebooks", picturebook.preload],
+  ["/conversations", conversation.preload],
+  ["/animations/", animation.preload],
+  ["/animations", interactiveCatalog.preload],
+  ["/activities", interactiveCatalog.preload],
+  ["/workbench", workbench.preload],
+  ["/practice", practice.preload],
+  ["/history", history.preload],
+  ["/growth", growth.preload],
+  ["/code", code.preload],
+  ["/settings", settings.preload],
+  ["/more", more.preload],
+  ["/study", study.preload],
+  ["/learn/", next.preload],
+  ["/onboarding", onboarding.preload],
+  ["/login", login.preload],
+  ["/about", welcome.preload],
+  ["/status", home.preload],
 ];
+
+/** Warm the authenticated shell before login finishes. */
+export function preloadAppLayout(): void {
+  void appLayout.preload().catch(() => {});
+}
 
 /** Warm the next page module on hover/focus; navigation owns visible errors. */
 export function preloadPage(path: string): void {
-  const entry = preloadByPath.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`));
+  const entry = preloadByPath.find(([prefix]) =>
+    prefix.endsWith("/") ? path.startsWith(prefix) : path === prefix || path.startsWith(`${prefix}/`),
+  );
   if (entry) void entry[1]().catch(() => {});
 }
 
 export const pages = {
+  AppLayout: appLayout.Page,
   Home: home.Page, WelcomePage: welcome.Page, LoginPage: login.Page, OnboardingPage: onboarding.Page, SettingsPage: settings.Page,
   WorkbenchPage: workbench.Page, CourseListPage: courses.Page, CourseDetailPage: courseDetail.Page,
   ChapterReaderPage: chapter.Page, ConversationRoutePage: conversation.Page, LessonPage: lesson.Page,

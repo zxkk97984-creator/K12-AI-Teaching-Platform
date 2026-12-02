@@ -57,10 +57,15 @@ const UPPER_PROMPTS = [
   { title: "梳理知识点", description: "把知识分成清楚的步骤", value: "帮我把正在学的知识点分成几个清楚的步骤。", path: "M5 6h14M5 12h10M5 18h6" },
   { title: "给点提示", description: "留点空间，自己想一想", value: "我想自己完成练习，请先给我提示，不要直接说答案。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
 ];
+const CHAPTER_PROMPTS = [
+  { title: "梳理本章重点", description: "把知识点分成清楚的步骤", value: "请帮我把这一章的核心知识点分成几个清楚的步骤。", path: "M5 6h14M5 12h10M5 18h6" },
+  { title: "生活例子讲懂", description: "用身边的现象理解关键概念", value: "请用一个贴近生活的例子，帮我理解这一章最关键的概念。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
+  { title: "小测验热身", description: "先做一题看看掌握到哪一步", value: "请先给我出一道贴合这一章的入门思考题，不要直接给答案。", path: "m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14" },
+];
 const MINI_PROMPTS = [
-  { title: "讲清概念", value: "请用一个生活中的例子，帮我理解正在学习的概念。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
-  { title: "读懂代码", value: "我有一段看不懂的代码，请先问我具体代码，再帮我一步步解释。", path: "m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14" },
-  { title: "梳理思路", value: "请先问问我正在学习什么、哪里不太理解，再帮我梳理学习顺序。", path: "M8 6h13M8 12h10M8 18h7M3 6h.01M3 12h.01M3 18h.01" },
+  { title: "讲清概念", description: "用生活例子讲懂概念", value: "请用一个生活中的例子，帮我理解正在学习的概念。", path: "M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 3H9z" },
+  { title: "读懂代码", description: "一步步拆开看懂代码", value: "我有一段看不懂的代码，请先问我具体代码，再帮我一步步解释。", path: "m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14" },
+  { title: "梳理思路", description: "一起理清学习顺序", value: "请先问问我正在学习什么、哪里不太理解，再帮我梳理学习顺序。", path: "M8 6h13M8 12h10M8 18h7M3 6h.01M3 12h.01M3 18h.01" },
 ];
 
 export function ConversationCompactOptions({ chapterId, onSelect, partnerSettings }: { chapterId?: string; onSelect?: () => void; partnerSettings?: ReactNode }) {
@@ -150,6 +155,7 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
     {error ? <div className="conv-error" role="alert">{error}<button className="secondary" onClick={() => void controller.reconnect()}>重试</button></div> : null}
     {loading ? <p role="status" className="conv-mini-loading">正在读取对话…</p> : null}
     {detail ? <ConversationThread key={detail.id} compact learningWorkspace={learningWorkspace} detail={detail} run={run} transport={transport} draft={draft} inputId={inputId} inputRef={input} busy={busy} sending={sending}
+      prompts={detail.chapter_id ? CHAPTER_PROMPTS : miniPrompts} draftNotice={draftNotice} onApplySuggestion={applySuggestion}
       onDraft={updateDraft} onVoice={updateDraftFromVoice} onSend={() => void send()} onCancel={() => void controller.cancel()} /> : <>
       <section className="conv-mini-welcome">{quizRequest ? <PracticeRequestCard /> : <><h2>今天想聊点什么？</h2><p>{stage === "PRIMARY_LOWER" ? "一个故事、一个发现，都可以。" : "一个知识点、一段思路，都可以。"}</p><div className="conv-mini-prompts od-stack" aria-label="快捷提问">{miniPrompts.map((prompt) => <button type="button" key={prompt.title} className="conv-mini-prompt od-row" onClick={() => applySuggestion(prompt.value)}><span className="conv-mini-prompt-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={prompt.path} /></svg></span><span className="od-field od-fill"><strong>{prompt.title}</strong><span>{prompt.value}</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>)}</div>{draftNotice ? <p className="conv-draft-notice" role="status">{draftNotice}</p> : null}</>}</section>
       <ConversationComposer compact inputId={inputId} inputRef={input} draft={draft} busy={busy} sending={sending} onDraft={updateDraft} onVoice={updateDraftFromVoice} onSend={() => void send()} />
@@ -169,14 +175,18 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
 
         {selecting && !waitingForRequestedSession ? <p role="status" className="conv-loading">正在读取对话…</p> : null}
         {waitingForRequestedSession ? <p role="status" className="conv-route-loading">{error ? "无法打开这段对话，请重试。" : "正在打开对话…"}</p> : detail ? <ConversationThread key={detail.id} detail={detail} run={run} transport={transport} draft={draft} inputId={inputId} inputRef={input} busy={busy} sending={sending}
+          prompts={detail.chapter_id ? CHAPTER_PROMPTS : welcomePrompts} draftNotice={draftNotice} onApplySuggestion={applySuggestion}
           onDraft={updateDraft} onVoice={updateDraftFromVoice} onSend={() => void send()} onCancel={() => void controller.cancel()} /> :
           <>
             <div className="conv-welcome-scroll">
-            <header className="conv-welcome" data-pet-avoid>
-              <CompanionHeadAvatar size={48} />
-              <div>
+            <header className="conv-welcome conv-welcome--hero" data-pet-avoid>
+              <div className="conv-starter-avatar" aria-hidden="true">
+                <CompanionHeadAvatar size={64} />
+              </div>
+              <div className="conv-welcome-copy">
+                <span className="conv-starter-pill">随身 AI 教师</span>
                 <h2>今天想学点什么？</h2>
-                <p>卡在什么地方？{companionName}陪你一起想。</p>
+                <p>卡在什么地方？{companionName}陪你一起拆解思路。</p>
               </div>
             </header>
             <section className="conv-prompt-section" aria-label="推荐问题">
@@ -207,7 +217,7 @@ export function ConversationContent({ chapterId, compact = false, showCompatibil
   </div>;
 }
 
-function ConversationThread({ detail, run, transport, draft, inputId, inputRef, busy, sending, onDraft, onVoice, onSend, onCancel, learningWorkspace = false, compact = false }: {
+function ConversationThread({ detail, run, transport, draft, inputId, inputRef, busy, sending, prompts = [], draftNotice = "", onApplySuggestion, onDraft, onVoice, onSend, onCancel, learningWorkspace = false, compact = false }: {
   compact?: boolean;
   learningWorkspace?: boolean;
   detail: { teacher?: { name: string } | null; id: string; stage?: string; chapter_id?: string | null; chapter_title: string | null; title?: string | null; conversation_type?: string; type?: string; messages: Parameters<typeof MessageView>[0]["message"][] };
@@ -218,21 +228,28 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
   inputRef: RefObject<HTMLTextAreaElement | null>;
   busy: boolean;
   sending: boolean;
+  prompts?: ReadonlyArray<{ title: string; description: string; value: string; path: string }>;
+  draftNotice?: string;
+  onApplySuggestion?: (value: string) => void;
   onDraft: (value: string) => void;
   onVoice: (value: string) => void;
   onSend: () => void;
   onCancel: () => void;
 }) {
+  const companionName = useCompanionName();
   const { controller,quizJobs,reference,quizRequest } = useConversation();
   const messagesRef = useRef<HTMLOListElement>(null);
   const [showLatest, setShowLatest] = useState(false);
   const followBottom = useRef(true);
   const previousScrollSignature = useRef("");
-  // Chapter-bound teaching can contain protected exercise material. Only a
-  // free chat exposes provisional prose before the final validated card.
-  const freeConversation = (detail.conversation_type ?? detail.type) === "FREE" &&
-    window.location.pathname.startsWith("/conversations");
-  const activeHere = Boolean(freeConversation && run && run.session_id === detail.id && !isTerminal(run));
+  // Practice/quiz routes enforce answer isolation and show only a single-line
+  // status until final validation; all other teaching conversations stream live.
+  const practiceRoute = window.location.pathname.startsWith("/practice");
+  const activeHere = Boolean(run && run.session_id === detail.id && !isTerminal(run));
+  const streamedDraft = practiceRoute ? null : (run?.draft_markdown ?? null);
+  const fallbackProgress = practiceRoute
+    ? "正在结合练习内容核对并整理回答…"
+    : null;
   const finalCardPending = Boolean(
     run?.session_id === detail.id && run.status === "SUCCEEDED" && run.card &&
     run.result_message_id && !detail.messages.some((message) => message.id === run.result_message_id),
@@ -255,7 +272,7 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
   const questionInDraft = Boolean(failedQuestion && draft.trim() === failedQuestion.trim());
   useEffect(() => {
     const messages = messagesRef.current;
-    const signature = `${detail.messages.length}:${run?.status ?? ""}:${run?.draft_markdown ?? ""}`;
+    const signature = `${detail.messages.length}:${run?.status ?? ""}:${run?.draft_markdown ?? ""}:${run?.progress_label ?? ""}`;
     const unchanged = previousScrollSignature.current === signature;
     previousScrollSignature.current = signature;
     // Job polling must preserve the question/feedback position managed by
@@ -268,17 +285,45 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
         if (latest) messages.scrollTop += latest.getBoundingClientRect().top - messages.getBoundingClientRect().top;
       }
     }
-  }, [detail.messages.length, learningWorkspace, run?.draft_markdown, run?.status, quizRequest, quizJobs]);
-  return <div className="conv-thread">{reference && <p className="conv-current-reference">当前参考：{reference}</p>}<ol ref={messagesRef} className="conv-messages" aria-live="polite" aria-label="对话消息" tabIndex={0} onScroll={(event) => {
+  }, [detail.messages.length, learningWorkspace, run?.draft_markdown, run?.progress_label, run?.status, quizRequest, quizJobs]);
+  return <div className="conv-thread">{reference && <p className="conv-current-reference">当前参考：{reference}</p>}<div className="conv-messages-viewport"><ol ref={messagesRef} className="conv-messages" aria-live="polite" aria-label="对话消息" tabIndex={0} onScroll={(event) => {
     const element = event.currentTarget;
     followBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
     if (!learningWorkspace) setShowLatest(!followBottom.current);
   }}>
-    {detail.messages.length === 0 ? <li className="conv-thread-starter">
-      <span>新的对话</span>
-      {detail.teacher && <p className="growth-muted">{detail.teacher.name}</p>}
-      <h2>{detail.chapter_id && detail.chapter_title ? `一起读懂「${detail.chapter_title}」` : "今天想弄懂什么？"}</h2>
-      <p>{detail.chapter_id ? "霜铃会参考这章课程内容。先在下方写下你的问题吧。" : "从一个问题开始，霜铃会和你一起找思路。"}</p>
+    {detail.messages.length === 0 ? <li className={`conv-thread-starter${compact ? " conv-thread-starter--compact" : ""}`}>
+      <div className="conv-starter-hero">
+        <div className="conv-starter-avatar" aria-hidden="true">
+          <CompanionHeadAvatar size={compact ? 48 : 64} />
+        </div>
+        <div className="conv-starter-badges">
+          <span className="conv-starter-pill">{detail.chapter_id ? "课程伴学" : "新的对话"}</span>
+          {detail.teacher ? <span className="conv-starter-teacher">{detail.teacher.name}</span> : null}
+        </div>
+        <h2>{detail.chapter_id && detail.chapter_title ? `一起读懂「${detail.chapter_title}」` : "今天想弄懂什么？"}</h2>
+        <p>{detail.chapter_id ? `${companionName}会参考这章课程内容，陪你一步步想明白。` : `从一个问题开始，${companionName}会和你一起拆解思路。`}</p>
+      </div>
+      {prompts.length > 0 && onApplySuggestion ? (
+        <div className="conv-starter-prompts" role="group" aria-label="快捷起手提问">
+          {prompts.map((prompt, index) => (
+            <button key={prompt.title} type="button" className="conv-prompt-card conv-starter-card" data-tone={index} onClick={() => onApplySuggestion(prompt.value)}>
+              <span className="conv-prompt-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={prompt.path} /></svg></span>
+              <span className="conv-prompt-copy"><strong>{prompt.title}</strong><span>{prompt.description}</span></span>
+              <svg className="conv-prompt-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {draftNotice ? <p className="conv-draft-notice" role="status">{draftNotice}</p> : null}
+      {!compact ? (
+        <div className="conv-starter-tips" aria-hidden="true">
+          <span>可粘贴题目或代码</span>
+          <span>·</span>
+          <span>支持语音提问与朗读</span>
+          <span>·</span>
+          <span>讲解后可一键生成小练习</span>
+        </div>
+      ) : null}
     </li> : null}
     {detail.messages.map((message) => {
       const previousQuestion = questionByReply.get(message.id);
@@ -293,7 +338,13 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
         inputRef.current?.focus();
       } : undefined} />;
     })}
-    {activeHere ? <StreamingMessageView text={run?.draft_markdown ?? null} /> : null}
+    {activeHere ? (
+      <StreamingMessageView
+        text={streamedDraft}
+        status={run?.status}
+        progressLabel={run?.progress_label ?? fallbackProgress}
+      />
+    ) : null}
     {finalCardPending && run?.card && run.result_message_id ? <MessageView message={{
       id: run.result_message_id,
       source_label:run.source_label,
@@ -310,7 +361,8 @@ function ConversationThread({ detail, run, transport, draft, inputId, inputRef, 
       target.scrollTop = target.scrollHeight;
       setShowLatest(false);
       target.focus({ preventScroll: true });
-    }}>回到最新消息</button> : null}
+    }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" /></svg>回到最新消息</button> : null}
+    </div>
     {showRunStatus ? <div className="conv-run" role="status" data-testid="run-status"><span>{run.status === "FAILED" ? failureText(run.error_category) : runStatusText(run)}{run.session_id !== detail.id ? "（另一节课）" : ""}</span>
       {transport === "polling" && !isTerminal(run) ? <span className="conv-run-connection">连接不稳，继续读取中…</span> : null}
       {failedQuestion && !questionInDraft ? <button type="button" className="secondary" disabled={Boolean(draft.trim())} onClick={() => {

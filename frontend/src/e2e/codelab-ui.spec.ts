@@ -248,7 +248,7 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, 
       expect(await button.evaluate((element) => { const r = element.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return Boolean(hit && element.contains(hit)); })).toBe(true);
     }
     if (size.width >= 1024) {
-      await inViewport(page.getByRole("button", { name: "折叠结果" }), page);
+      await inViewport(page.getByRole("button", { name: "展开结果" }), page);
       const splitter = page.getByRole("separator", { name: "调整题目与编辑器宽度" });
       const problemWidth = (await page.getByTestId("codelab-problem").boundingBox())!.width;
       await splitter.focus(); await page.keyboard.press("ArrowRight");
@@ -257,9 +257,11 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, 
       await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
       await page.mouse.down(); await page.mouse.move(r.x + 35, r.y + r.height / 2); await page.mouse.up();
       await expect(splitter).not.toHaveAttribute("aria-valuenow", "40");
+      await page.getByRole("button", { name: "展开结果" }).click();
+      await expect(page.locator(".codelab-result-scroll")).toBeVisible();
       const heightSplitter = page.getByRole("separator", { name: "调整结果面板高度" });
       await heightSplitter.focus(); await page.keyboard.press("ArrowUp");
-      await expect(heightSplitter).toHaveAttribute("aria-valuenow", "32");
+      await expect(heightSplitter).toHaveAttribute("aria-valuenow", "36");
       await page.getByRole("button", { name: "折叠结果" }).click();
       await expect(page.locator(".codelab-result-scroll")).toBeHidden();
       await page.getByRole("button", { name: "展开结果" }).click();
@@ -287,7 +289,7 @@ test("CodeLab keeps public running, grading and service failure distinct (synthe
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/code?task=double&revision=1");
   await expect(page.getByTestId("codelab-workspace")).toBeVisible();
-  await page.getByRole("button", { name: "折叠结果" }).click();
+  await expect(page.getByRole("button", { name: "展开结果" })).toBeVisible();
   await page.getByRole("button", { name: "运行示例", exact: true }).click();
   const result = page.getByTestId("codelab-result-example");
   await expect(result).toContainText("等待运行");
@@ -300,21 +302,21 @@ test("CodeLab keeps public running, grading and service failure distinct (synthe
   await page.locator(".cm-content").fill("def double(x):\n    return x * 3\n");
   await page.getByRole("button", { name: "提交判题", exact: true }).click();
   const grade = page.getByTestId("codelab-result-grade");
-  await expect(grade).toContainText("FAILED（未通过）");
-  await expect(grade).toContainText("0 / 70");
+  await expect(grade).toContainText("未通过");
+  await expect(grade).toContainText("8 / 100");
   await page.locator(".cm-content").fill("def double(x):\n    return x * 2\n");
   await page.getByRole("button", { name: "提交判题", exact: true }).click();
-  await expect(grade).toContainText("PASSED（通过）");
-  await expect(grade).toContainText("70 / 70");
-  await page.getByRole("button", { name: "请求 AI 建议" }).click();
+  await expect(grade).toContainText("通过");
+  await expect(grade).toContainText("92 / 100");
+  await expect(grade).toContainText("沙箱实测 60 / 60 + AI 过程分 32 / 40");
+  await expect(grade.getByTestId("codelab-dimensions")).toBeVisible();
   await expect(grade).toContainText("合成 AI 建议");
-  await expect(grade).toContainText("本地 fixture 合成反馈");
-  await expect(grade).toContainText("70 / 70");
+  await expect(grade.locator(".codelab-feedback")).toHaveAttribute("data-feedback-source", "FIXTURE");
   state.codeRunStatus = "SYSTEM_ERROR";
   await page.getByRole("button", { name: "提交判题", exact: true }).click();
   await expect(grade).toContainText("未形成判分");
-  await expect(grade).toContainText("尚无可信分数");
-  await expect(grade).not.toContainText("得分 0 / 70");
+  await expect(grade).toContainText("尚无判分");
+  await expect(grade).not.toContainText("总分 0 / 100");
   // Let the terminal grading poll release the controls before changing the
   // mutable fixture to the next run; otherwise the previous poll sees QUEUED.
   await expect(page.getByRole("button", { name: "运行示例", exact: true })).toBeEnabled();
@@ -403,26 +405,10 @@ test("CodeLab keeps controls reachable on short viewports and the pet remains dr
 });
 
 
-test("CodeLab associated course navigation saves before leaving and preserves the revision link", async ({ page }) => {
-  const state = await fixture(page, { stage: "JUNIOR", codeRunnerAvailable: true, codeCourseLink: true });
+test("CodeLab workspace hides legacy course links even when task payload carries one", async ({ page }) => {
+  await fixture(page, { stage: "JUNIOR", codeRunnerAvailable: true, codeCourseLink: true });
   await page.goto("/code?task=double&revision=1");
   await expect(page.getByTestId("codelab-workspace")).toBeVisible();
-  state.codeSaveFailure = true;
-  await page.locator(".cm-content").fill("def double(x):\n    return x * 7\n");
-  await page.getByRole("button", { name: "保存草稿" }).click();
-  await expect(page.locator(".codelab-save-status")).toContainText("保存失败");
-  const course = page.getByRole("link", { name: "打开关联章节" });
-  const cancelled = new Promise<void>((resolve) => page.once("dialog", async (dialog) => { await dialog.dismiss(); resolve(); }));
-  await course.click();
-  await cancelled;
-  await expect(page.getByTestId("codelab-workspace")).toBeVisible();
-  await expect(page.locator(".cm-content")).toContainText("return x * 7");
-  state.codeSaveFailure = false;
-  page.once("dialog", (dialog) => void dialog.accept());
-  await course.click();
-  await expect(page).toHaveURL(/\/chapters\/chapter-ui\?revision=1$/);
-  expect(state.code).toContain("return x * 7");
-  await expect(page.getByTestId("chapter-reader").getByRole("heading", { name: "让机器学会分类", exact: true, level: 1 })).toBeVisible();
-  await page.goBack();
-  await expect(page.locator(".cm-content")).toContainText("return x * 7");
+  await expect(page.getByText("关联课程")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "打开关联章节" })).toHaveCount(0);
 });

@@ -7,6 +7,7 @@ import { HISTORY_SEARCH_MAX_LENGTH, historyLocation, historySearchTerm, practice
 import { PracticeStatus } from "./PracticeContentCard";
 import { quizHref, usePracticeData } from "./usePracticeData";
 import { WrongQuestionsPage } from "./WrongQuestionsPage";
+import { QuizGenerationProgress } from "../../features/conversation/QuizGenerationProgress";
 import { SearchField } from "../../shared/SearchField";
 import { BackLink } from "../../shared/ui/BackLink";
 import "./stage-practice.css";
@@ -59,8 +60,8 @@ function PracticeHistory() {
     const progressLabel = `已完成 ${item.progress.answered} 题，共 ${item.progress.total} 题`;
     return <article className="history-record-row" data-testid="practice-list-row" data-record-kind="quiz" data-record-id={item.id} data-status={item.status}>
       <div className="history-record-content">
-        <span className="history-record-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4M9 12h6M9 16h4"/></svg></span>
-        <h2 title={quizTitle(item)}>{quizTitle(item)}</h2>
+        <span className="history-record-icon" data-status={item.status} aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4M9 12h6M9 16h4"/></svg></span>
+        <h2 title={quizTitle(item)}><a className="history-record-title-link" href={quizHref(item, returnTo)}>{quizTitle(item)}</a></h2>
       </div>
       <div className="history-record-state">
         <PracticeStatus completed={completed}>{completed ? "已完成" : "进行中"}</PracticeStatus>
@@ -124,6 +125,48 @@ function PracticeHistory() {
     </div>
     {data.errors.length ? <div role="alert" className="practice-error">{data.errors.join("；")}。<button type="button" className="secondary" onClick={data.reload}>重试读取</button></div> : null}
     {data.actionError ? <p role="alert" className="practice-error">{data.actionError}</p> : null}
+    {data.jobs.length > 0 ? (
+      <section className="history-jobs" data-testid="history-generation-jobs" aria-label="正在生成的练习">
+        <div className="history-jobs-head">
+          <h2>出题进度</h2>
+          <span>后台持续保存已生成的题目，离开页面不会丢失</span>
+        </div>
+        <ul className="history-jobs-list">
+          {data.jobs.map((job) => {
+            const title = job.request_summary?.topic || "AI 定制练习";
+            const total = job.request_summary?.count;
+            const generated = job.request_summary?.generated_count ?? 0;
+            const active = job.status === "QUEUED" || job.status === "RUNNING";
+            return (
+              <li key={job.id} className="history-job-card" data-status={job.status}>
+                <div className="history-job-title">
+                  <strong>{title}</strong>
+                  <time>{practiceDate(job.created_at)}</time>
+                </div>
+                {active ? (
+                  <QuizGenerationProgress job={job} />
+                ) : (
+                  <div className="history-job-failed">
+                    <span>
+                      本次出题未完成（已保留 {generated}/{total ?? "?"} 题）
+                      {job.error_detail ? `：${job.error_detail}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={data.busy === job.id}
+                      onClick={() => void data.retryJob(job.id)}
+                    >
+                      {data.busy === job.id ? "正在重试…" : "继续补齐剩余题目"}
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ) : null}
     <section className="history-records" aria-label="历史记录列表">
       <div className="history-columns">
         <div className="history-column-title"><span>题组</span><span className="history-count" aria-live="polite">{recordCount}</span></div>

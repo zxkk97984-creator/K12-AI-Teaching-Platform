@@ -1,34 +1,199 @@
+/* Fine-print editorial & physical book typography system for public pages.
+   Uncoated cotton book paper, sumi ink, linen hardcover indigo, botanical pine,
+   and restrained vermilion colophon seal accents. */
+
 .welcome-surface {
-  --welcome-ink: #293545;
-  --welcome-muted: #606665;
-  --welcome-bg: #faf8f3;
-  --welcome-paper: #f5edd9;
-  --welcome-line: #e6e0d5;
-  --welcome-line-dark: #bbb5a7;
-  --welcome-gold: #f4cc71;
-  --welcome-gold-ink: #805c20;
-  --welcome-blue: #6890b8;
-  --welcome-blue-soft: #e8f0f7;
-  --welcome-mint: #afcdb9;
+  --welcome-paper-ground: #f5f0e5;
+  --welcome-paper-page: #fcfaf4;
+  --welcome-paper-linen: #ede6d6;
+  --welcome-paper-tint: #f1eadb;
+
+  --welcome-ink: #1e201f;
+  --welcome-ink-soft: #353735;
+  --welcome-muted: #5d5b53;
+  --welcome-subtle: #7d796f;
+
+  --welcome-rule: #d8cfc0;
+  --welcome-rule-strong: #beb39f;
+  --welcome-rule-ink: #2c2e2c;
+
+  /* Editorial print inks */
+  --welcome-indigo: #223b4c;
+  --welcome-indigo-deep: #182b38;
+  --welcome-indigo-soft: #e9eff2;
+  --welcome-seal: #b3492f;
+  --welcome-seal-soft: #f8ebe6;
+  --welcome-ochre: #9a6c20;
+  --welcome-ochre-fill: #e7c16c;
+  --welcome-ochre-soft: #f8f0dc;
+  --welcome-pine: #325d46;
+  --welcome-pine-soft: #e7f1ea;
+
+  --welcome-font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STZhongsong", Georgia, "Times New Roman", serif;
+  --welcome-font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --welcome-font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
-  background: var(--welcome-bg);
+  background-color: var(--welcome-paper-ground);
+  color: var(--welcome-ink);
+  font-family: var(--welcome-font-sans);
+  font-size: 1rem;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Whisper-subtle uncoated book-paper fiber texture (no geometric grid wallpaper) */
+.welcome-surface::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.welcome-surface ::selection {
+  background: #eadcb8;
   color: var(--welcome-ink);
 }
-.welcome-surface :is(h1,h2,h3) { color: var(--welcome-ink); }
-.welcome-surface :is(a,button,input):focus-visible { outline: 2px solid #245f98; outline-offset: 4px; }
-.welcome-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--welcome-ink); text-decoration: none; flex-shrink: 0; }
-.welcome-brand span { display: grid; gap: 0; }
-.welcome-brand strong { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
-.welcome-brand small { font-size: 11px; color: var(--welcome-muted); }
-.welcome-button { display: inline-flex; min-height: 48px; justify-content: center; align-items: center; gap: 24px; padding: 12px 22px; border: 1px solid var(--welcome-ink); border-radius: 10px; background: var(--welcome-ink); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; transition: background .2s, transform .2s, box-shadow .2s; }
-.welcome-button:hover { background: #3a4859; transform: translateY(-2px); box-shadow: 0 6px 16px #29354518; }
-.welcome-button svg { width: 19px; height: 19px; }
-.welcome-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--welcome-gold-ink); font-size: 13px; font-weight: 600; letter-spacing: .06em; }
-.welcome-kicker::before { content: ""; width: 24px; height: 1px; background: currentColor; }
-.welcome-art { display: block; width: 100%; height: auto; }
-.welcome-art-book { animation: welcome-float 7s ease-in-out infinite; }
-.welcome-art-orbit { animation: welcome-float 9s ease-in-out infinite reverse; }
-@keyframes welcome-float { 50% { transform: translateY(-7px); } }
+
+.welcome-surface :is(h1, h2, h3) {
+  font-family: var(--welcome-font-serif);
+  color: var(--welcome-ink);
+}
+
+.welcome-surface :is(a, button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--welcome-indigo);
+  outline-offset: 3px;
+}
+
+/* Bookplate brand mark */
+.welcome-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--welcome-ink);
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: opacity 0.18s ease;
+}
+
+.welcome-brand:hover {
+  opacity: 0.82;
+}
+
+.welcome-brand-seal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--welcome-rule-ink);
+  border-radius: 3px;
+  background: var(--welcome-paper-page);
+}
+
+.welcome-brand-seal img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.welcome-brand span {
+  display: grid;
+  gap: 1px;
+}
+
+.welcome-brand strong {
+  font-family: var(--welcome-font-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.welcome-brand small {
+  font-size: 0.72rem;
+  color: var(--welcome-muted);
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+/* Honest letterpress primary button — solid ink, crisp corner, zero blurry glow */
+.welcome-button {
+  display: inline-flex;
+  min-height: 48px;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 24px;
+  border: 1px solid var(--welcome-indigo-deep);
+  border-radius: 4px;
+  background: var(--welcome-indigo);
+  color: #fcfaf4;
+  font-family: var(--welcome-font-sans);
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  box-shadow: 0 2px 0 var(--welcome-indigo-deep);
+  transition: background-color 0.18s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.welcome-button:hover {
+  background: var(--welcome-indigo-deep);
+}
+
+.welcome-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--welcome-indigo-deep);
+}
+
+.welcome-button svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.18s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-button:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+/* Classic editorial horizontal hairline kicker (no pill, no glowing dot) */
+.welcome-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  color: var(--welcome-seal);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+}
+
+.welcome-kicker::before {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+}
+
+.welcome-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .welcome-surface *, .welcome-surface *::before, .welcome-surface *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .welcome-surface *,
+  .welcome-surface *::before,
+  .welcome-surface *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }

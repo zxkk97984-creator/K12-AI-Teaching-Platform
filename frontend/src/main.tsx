@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { pages } from "./app/routing/pages";
 const {
+  AppLayout,
   Home, WelcomePage, LoginPage, OnboardingPage, SettingsPage, WorkbenchPage, CourseListPage, CourseDetailPage,
   ChapterReaderPage, ConversationRoutePage, LessonPage, StagePracticePage, HistoryPage, GrowthPage, NextStepPage,
   ResourceDetailPage, AnimationPage, AdminResourcesPage, AdminAIPage, AdminAuthoringPage, StudyPage,
@@ -11,11 +12,11 @@ const {
 } = pages;
 import "./styles.css";
 import { createBrowserRouter, matchPath, Navigate, RouterProvider, useLocation } from "react-router-dom";
-import { AppLayout } from "./app/layout/AppLayout";
 import { NavigationBridge } from "./app/layout/NavigationBridge";
 import "./app/layout/design-system.css";
 import "./app/layout/k12-redesign.css";
 import "./app/layout/student-pages.css";
+import "./app/layout/sidebar.css";
 import { navigate } from "./features/identity/session";
 import { BackLink } from "./shared/ui/BackLink";
 import { SCENE_CATALOG_PATH, SCENE_ROUTE } from "./features/experiences3d/catalog";

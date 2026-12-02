@@ -15,15 +15,25 @@ beforeEach(() => {
   vi.mocked(generateConversationQuiz).mockResolvedValue({job:queued,quiz:null});
 });
 afterEach(cleanup);
-describe("inline count selection", () => {
-  it("keeps quantity controls in the dialogue", async () => {
-    show(); fireEvent.click(screen.getByRole("button",{name:"生成小练习"}));
-    await screen.findByRole("button",{name:"开始生成"});
+describe("modal practice configuration", () => {
+  it("opens a modal dialog to configure and submit practice generation", async () => {
+    show();
     expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"生成小练习"}));
+    await screen.findByRole("button",{name:"开始生成"});
+    expect(screen.getByRole("dialog",{name:"生成小练习"})).toBeTruthy();
     fireEvent.click(screen.getByRole("button",{name:"20 题"}));
     fireEvent.click(screen.getByRole("button",{name:"开始生成"}));
     await waitFor(() => expect(props.onJob).toHaveBeenCalledOnce());
     expect(generateConversationQuiz).toHaveBeenCalledWith(expect.objectContaining({questionCount:20}));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("dismisses the modal when cancelled", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button",{name:"生成小练习"}));
+    await screen.findByRole("dialog",{name:"生成小练习"});
+    fireEvent.click(screen.getByRole("button",{name:"取消"}));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("rejects fractions and values outside the supported total", async () => {
     show(); fireEvent.click(screen.getByRole("button",{name:"生成小练习"}));

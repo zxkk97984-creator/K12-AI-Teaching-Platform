@@ -1,7 +1,8 @@
 .companion-dock {
   position: fixed;
   width: 140px;
-  z-index: 35;
+  /* Above the sticky student sidebar (40), below the mobile drawer/backdrop. */
+  z-index: 55;
 }
 .companion-toggle {
   display: flex;
@@ -74,7 +75,7 @@
 }
 .companion-panel {
   position: fixed;
-  z-index: 40;
+  z-index: 60;
   background: var(--sl-surface);
   border: 1px solid var(--visual-line, #d7d8d5);
   border-radius:var(--visual-radius-panel, 18px);

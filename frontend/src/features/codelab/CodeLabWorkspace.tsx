@@ -16,7 +16,7 @@ import { CodeLabBackButton } from "./CodeLabBackButton";
 import { CodeTaskProblem } from "./CodeTaskProblem";
 import { WorkspaceSplitter } from "./WorkspaceSplitter";
 import type { CodeDraft, CodeRun, CodeTask } from "./types";
-import { feedbackSourceLabel } from "./types";
+import { formatScore, runScoreScale } from "./types";
 
 type Props = {
   task: CodeTask;
@@ -25,6 +25,7 @@ type Props = {
   runnerAvailable: boolean;
   runnerReason: string;
   userId: string;
+  onRefreshRunner?: () => void;
   onBack: () => void;
   onPrevious: () => void;
   onHistory: () => void;
@@ -110,6 +111,7 @@ export function CodeLabWorkspace({
   runnerAvailable,
   runnerReason,
   userId,
+  onRefreshRunner,
   onBack,
   onPrevious,
   onHistory,
@@ -142,9 +144,10 @@ export function CodeLabWorkspace({
   const [mobilePane, setMobilePane] = useState<Pane>("problem");
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 1023px)").matches);
   const [problemPercent, setProblemPercent] = useState(38);
-  const [resultPercent, setResultPercent] = useState(30);
-  const [resultExpanded, setResultExpanded] = useState(true);
+  const [resultPercent, setResultPercent] = useState(34);
+  const [resultExpanded, setResultExpanded] = useState(Boolean(initialRun));
   const [focusMode, setFocusMode] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
   const focusButtonRef = useRef<HTMLButtonElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
@@ -187,6 +190,7 @@ export function CodeLabWorkspace({
     if (initialRun.purpose === "EXAMPLE") setExamplesRun(initialRun);
     else setGradeRun(initialRun);
     setActiveResult(initialRun.purpose ?? "EXAMPLE");
+    setResultExpanded(true);
   }, [initialRun]);
 
   useEffect(() => {
@@ -503,10 +507,33 @@ export function CodeLabWorkspace({
 
   const currentRun = activeResult === "EXAMPLE" ? examplesRun : gradeRun;
   const grade = gradeRun?.result?.grading;
-  const scoreLabel = gradeRun?.deterministic_score == null
-    ? "尚无可信分数"
-    : `${gradeRun.deterministic_score} / 70`;
+  const scoreScale = runScoreScale(gradeRun);
+  const isHybridGrade = grade?.grading_mode === "HYBRID_60_40" || scoreScale === 100;
+  const aiGradingPending = Boolean(gradeRunning && grade?.ai_status === "PENDING");
+  const totalScoreValue = grade?.total_score ?? gradeRun?.deterministic_score ?? null;
+  const scoreLabel = totalScoreValue == null
+    ? "尚无判分"
+    : `${formatScore(totalScoreValue)} / ${scoreScale}`;
+  const executionScoreText = grade?.execution_score != null
+    ? `${formatScore(grade.execution_score)} / ${formatScore(grade.execution_max_score ?? 60)}`
+    : null;
+  const aiScoreText = grade?.ai_score != null
+    ? `${formatScore(grade.ai_score)} / ${formatScore(grade.ai_max_score ?? 40)}`
+    : null;
+  const showRetryAiButton = Boolean(
+    gradeRun?.feedback_eligible
+    && !gradeRunning
+    && (
+      gradeRun.feedback_status === "FAILED"
+      || gradeRun.feedback_status === "STALE"
+      || grade?.ai_status === "FAILED"
+      || !gradeRun.feedback?.summary
+    ),
+  );
   const taskNeedsReview = task.is_test_fixture || task.status === "DRAFT" || task.review_status !== "HUMAN_REVIEWED";
+  const reviewNoticeText = `${task.is_test_fixture ? "合成练习 · 尚未人工审校" : "沙箱实测 60 分 + AI 过程评阅 40 分"} · 满分 100 分`;
+  const hasWorkspaceAlerts = Boolean(saveError || runError || !storageAvailable || conflictDraft || recovery);
+  const showResultBody = isMobile ? mobilePane === "result" : resultExpanded;
 
   const saveLabel = saveStatus === "saved" ? "草稿已保存" : saveStatus === "saving" ? "正在保存草稿…" : saveStatus === "conflict" ? "检测到其他窗口修改" : saveStatus === "failed" ? "保存失败" : "有尚未保存的代码";
   const layoutStyle = { "--problem-percent": problemPercent, "--result-percent": resultPercent } as CSSProperties;
@@ -516,16 +543,24 @@ export function CodeLabWorkspace({
       <RunPoller run={examplesRun} onUpdate={updatePolledRun} onError={setRunError} />
       <RunPoller run={gradeRun} onUpdate={updatePolledRun} onError={setRunError} />
       <header className="codelab-workspace-toolbar">
-        <div className="codelab-workspace-title"><h1>{task.title}</h1><span className="codelab-difficulty">{task.catalog.difficulty === "EASY" ? "入门" : task.catalog.difficulty === "MEDIUM" ? "基础" : task.catalog.difficulty === "HARD" ? "进阶" : "未标注"}</span></div>
+        <div className="codelab-workspace-title">
+          <h1>{task.title}</h1>
+          <span className="codelab-difficulty" data-difficulty={task.catalog.difficulty ?? ""}>{task.catalog.difficulty === "EASY" ? "入门" : task.catalog.difficulty === "MEDIUM" ? "基础" : task.catalog.difficulty === "HARD" ? "进阶" : "未标注"}</span>
+          {taskNeedsReview ? <span className="codelab-review-chip" title={reviewNoticeText}>{task.is_test_fixture ? "合成练习" : "沙箱 + AI 综合评阅"}</span> : null}
+        </div>
         <div className="codelab-header-actions">
-          <span className={`codelab-runner-badge${runnerAvailable ? " is-ready" : ""}`} role="status" title={runnerReason}>{runnerAvailable ? runnerReason : "runner 不可用"}</span>
+          {runnerAvailable ? (
+            <span className="codelab-runner-badge is-ready" role="status" title={runnerReason}>runner 已就绪</span>
+          ) : (
+            <button type="button" className="secondary codelab-runner-badge" role="status" title={`${runnerReason}（点击重新检测）`} onClick={onRefreshRunner}>runner 不可用</button>
+          )}
           <button
             ref={focusButtonRef}
             type="button"
             className="secondary codelab-focus-toggle"
             aria-pressed={focusMode}
             aria-keyshortcuts={focusMode ? "Escape" : undefined}
-            title={focusMode ? "退出专注模式（Esc）" : "收起导航与悬浮老师，专心编程"}
+            title={focusMode ? "退出专注模式（Esc）" : "收起导航与顶栏，专心编程"}
             onClick={() => setFocusMode((value) => !value)}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={focusMode ? "M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6" : "M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"} /></svg>
@@ -537,8 +572,6 @@ export function CodeLabWorkspace({
           <button type="button" className="secondary" onClick={onHistory}>本题记录</button>
         </div>
       </header>
-      {taskNeedsReview ? <p className="codelab-notice codelab-review-notice" role="status">{task.is_test_fixture ? "合成练习 · 尚未人工审校" : "尚未完成人工审校"} · 正式判分依据服务端可信用例</p> : null}
-      {!runnerAvailable ? <p className="codelab-error" role="alert">{runnerReason}</p> : null}
       {isMobile ? <nav className="codelab-mobile-panes" aria-label="编程工作区">
         {([["problem", "题目"], ["code", "代码"], ["result", "结果"]] as const).map(([pane, label]) => <button key={pane} type="button" aria-pressed={mobilePane === pane} onClick={() => setMobilePane(pane)}>{label}</button>)}
       </nav> : null}
@@ -546,31 +579,78 @@ export function CodeLabWorkspace({
         <section className="codelab-panel codelab-problem-panel" hidden={isMobile && mobilePane !== "problem"} aria-label="题目说明" data-testid="codelab-problem">
           <CodeTaskProblem task={task} />
         </section>
-        {!isMobile ? <WorkspaceSplitter container={workspaceRef} axis="x" value={problemPercent} onChange={setProblemPercent} label="调整题目与编辑器宽度" min={32} max={46} /> : null}
-        <div className={`codelab-workspace-right${!resultExpanded ? " is-result-collapsed" : ""}`} ref={rightRef} hidden={isMobile && mobilePane === "problem"}>
+        {!isMobile ? <WorkspaceSplitter container={workspaceRef} axis="x" value={problemPercent} onChange={setProblemPercent} label="调整题目与编辑器宽度" min={28} max={48} /> : null}
+        <div className={`codelab-workspace-right${!showResultBody ? " is-result-collapsed" : ""}`} ref={rightRef} hidden={isMobile && mobilePane === "problem"}>
           <section className="codelab-panel codelab-code-panel" hidden={isMobile && mobilePane !== "code"} aria-label="代码编辑器" data-testid="codelab-code-pane">
-            <div className="codelab-panel-heading"><p className="eyebrow">Python 编辑器</p><button type="button" className="secondary" onClick={() => { void navigator.clipboard?.writeText(code).catch(() => setRunError("无法访问剪贴板，请用编辑器快捷键复制。")); }}>复制代码</button></div>
+            <div className="codelab-panel-heading codelab-editor-bar">
+              <div className="codelab-editor-meta">
+                <p className="codelab-editor-tab"><span className="codelab-editor-dot" aria-hidden="true" />Python 编辑器 · solution.py</p>
+                <span className="codelab-save-status" role="status" data-state={saveStatus} title={savedAt ? `保存于 ${new Date(savedAt).toLocaleString()}` : undefined}>{saveLabel}</span>
+              </div>
+              <div className="codelab-editor-tools">
+                <button type="button" className="secondary codelab-save-button" onClick={() => void saveLatest()} disabled={saveStatus === "saving" || code === savedCode}>保存草稿</button>
+                <button type="button" className="secondary" onClick={() => {
+                  void navigator.clipboard?.writeText(code).then(() => {
+                    setCopiedCode(true);
+                    window.setTimeout(() => setCopiedCode(false), 1600);
+                  }).catch(() => setRunError("无法访问剪贴板，请用编辑器快捷键复制。"));
+                }}>{copiedCode ? "已复制" : "复制代码"}</button>
+              </div>
+            </div>
             <CodeEditor fillParent readOnly={Boolean(recovery)} value={code} onChange={(value) => { setCode(value); setSaveStatus(value === savedCodeRef.current ? "saved" : "unsaved"); }} ariaLabel={`${task.title} 的 Python 代码`} />
+            {hasWorkspaceAlerts ? (
+              <div className="codelab-workspace-alerts" aria-label="草稿与执行提示">
+                {saveError ? <p className="codelab-error" role="alert">{saveError}</p> : null}
+                {runError ? <p className="codelab-error" role="alert">{runError}</p> : null}
+                {!storageAvailable ? <p className="codelab-muted" role="status">本浏览器无法保留标签页恢复副本；服务端草稿仍可保存。</p> : null}
+                {conflictDraft ? <div className="codelab-conflict" role="alert"><p>另一个窗口已经更新了服务器草稿。当前编辑内容仍保留。</p><button type="button" className="secondary" disabled={saveStatus === "saving"} onClick={applyServerDraft}>使用服务器版本</button><button type="button" disabled={saveStatus === "saving"} onClick={() => void overwriteServerDraft()}>用当前内容覆盖</button></div> : null}
+                {recovery ? <div className="codelab-recovery" role="status"><p>本标签页发现尚未同步的代码（{new Date(recovery.updatedAt).toLocaleString()}）。</p>{recovery.baseRevision !== (draft.revision_number ?? 0) ? <p>服务器版本已变化，恢复后需要解决草稿冲突。</p> : null}<button type="button" onClick={() => {
+                  setCode(recovery.code); latestCode.current = recovery.code;
+                  if (recovery.baseRevision !== (draft.revision_number ?? 0)) { setConflictDraft(draft); setSaveStatus("conflict"); }
+                  else setSaveStatus("unsaved");
+                  setRecovery(null); setMobilePane("code");
+                }}>恢复本地代码</button><button type="button" className="secondary" onClick={() => { window.sessionStorage.removeItem(recoveryKey(userId, task)); setRecovery(null); }}>使用服务器草稿</button></div> : null}
+              </div>
+            ) : null}
           </section>
-          {!isMobile && resultExpanded ? <WorkspaceSplitter container={rightRef} axis="y" reverse value={resultPercent} onChange={setResultPercent} label="调整结果面板高度" min={22} max={48} /> : null}
-          <section className="codelab-panel codelab-result-panel" hidden={isMobile && mobilePane !== "result"} aria-label="运行与判题结果" data-testid="codelab-result-panel">
-            <div className="codelab-panel-heading">
-              <p className="eyebrow">结果 <span className="codelab-muted">{currentRun ? labelForStatus(currentRun.status) : "等待运行"}</span></p>
-              {!isMobile ? <button type="button" className="secondary codelab-result-toggle" aria-expanded={resultExpanded} onClick={() => setResultExpanded((value) => !value)}>{resultExpanded ? "折叠结果" : "展开结果"}</button> : null}
+          {!isMobile && resultExpanded ? <WorkspaceSplitter container={rightRef} axis="y" reverse value={resultPercent} onChange={setResultPercent} label="调整结果面板高度" min={22} max={55} /> : null}
+          <section className={`codelab-panel codelab-result-panel${!showResultBody ? " is-collapsed" : ""}`} aria-label="运行与判题结果" data-testid="codelab-result-panel">
+            <div className="codelab-console-bar" data-pet-avoid>
+              <div className="codelab-console-left">
+                {!isMobile ? (
+                  <button
+                    type="button"
+                    className="secondary codelab-result-toggle"
+                    aria-expanded={resultExpanded}
+                    onClick={() => setResultExpanded((value) => !value)}
+                  >
+                    <svg className={`codelab-chevron${resultExpanded ? " is-open" : ""}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
+                    <span>{resultExpanded ? "折叠结果" : "展开结果"}</span>
+                  </button>
+                ) : null}
+                <span className="codelab-run-pill" data-status={currentRun ? (activeResult === "GRADE" ? currentRun.correctness_status : currentRun.status) : "IDLE"}>{currentRun ? labelForStatus(currentRun.status) : "等待运行"}</span>
+                {showResultBody ? (
+                  <div className="codelab-result-tabs" role="tablist" aria-label="选择结果类型">
+                    <button type="button" role="tab" aria-selected={activeResult === "EXAMPLE"} onClick={() => setActiveResult("EXAMPLE")}>示例运行</button>
+                    <button type="button" role="tab" aria-selected={activeResult === "GRADE"} onClick={() => setActiveResult("GRADE")}>正式判题</button>
+                  </div>
+                ) : null}
+              </div>
+              <div className="codelab-actions">
+                <button type="button" className="secondary" onClick={() => void submitRun("EXAMPLE")} disabled={!runnerAvailable || Boolean(busyPurpose) || anyRunning || Boolean(conflictDraft)} title={!runnerAvailable ? runnerReason : undefined}>{busyPurpose === "EXAMPLE" || exampleRunning ? "运行中…" : "运行示例"}</button>
+                <button type="button" onClick={() => void submitRun("GRADE")} disabled={!runnerAvailable || Boolean(busyPurpose) || anyRunning || Boolean(conflictDraft)} title={!runnerAvailable ? runnerReason : undefined}>{busyPurpose === "GRADE" || gradeRunning ? "提交中…" : "提交判题"}</button>
+                {anyRunning ? <button type="button" className="secondary" onClick={() => void cancelRun()} disabled={cancelBusy}>{cancelBusy ? "正在取消…" : "取消运行"}</button> : null}
+              </div>
             </div>
-            <div className="codelab-result-tabs" role="tablist" aria-label="选择结果类型">
-              <button type="button" role="tab" aria-selected={activeResult === "EXAMPLE"} onClick={() => setActiveResult("EXAMPLE")}>示例运行</button>
-              <button type="button" role="tab" aria-selected={activeResult === "GRADE"} onClick={() => setActiveResult("GRADE")}>正式判题</button>
-            </div>
-            <div className="codelab-result-scroll" hidden={!isMobile && !resultExpanded}>
+            <div className="codelab-result-scroll" hidden={!showResultBody}>
             {currentRun ? (
               <div className="codelab-result-body" data-testid={`codelab-result-${activeResult.toLowerCase()}`}>
-                <p className="codelab-result-status"><strong>{labelForStatus(currentRun.status)}</strong><span>· {currentRun.code_hash === "" ? "" : `代码快照 ${currentRun.code_hash.slice(0, 12)}`}</span></p>
+                <p className="codelab-result-status"><span className="codelab-run-pill" data-status={activeResult === "GRADE" ? currentRun.correctness_status : currentRun.status}>{labelForStatus(currentRun.status)}</span><span className="codelab-muted">{currentRun.code_hash === "" ? "" : `代码快照 ${currentRun.code_hash.slice(0, 12)}`}</span></p>
                 {currentRun.code !== code ? <p className="codelab-notice">以下结果对应上次运行的代码快照；当前编辑内容尚未判定。</p> : null}
                 {activeResult === "EXAMPLE" && currentRun.result?.error ? <p className="codelab-error" role="alert">{currentRun.result.error}</p> : null}
                 {activeResult === "EXAMPLE" ? (
                   <>
-                    <p>此结果只执行公开示例，不代表正式判题。</p>
+                    <p className="codelab-muted">此结果只执行公开示例，不代表正式判题。</p>
                     {currentRun.result?.observations?.map((item, index) => (
                       <article className="codelab-observation" key={`${String(item.case_id)}-${index}`}>
                         <h3>示例 {index + 1} · {labelForStatus(String(item.execution_status ?? ""))}</h3>
@@ -582,48 +662,77 @@ export function CodeLabWorkspace({
                   </>
                 ) : (
                   <>
-                    <p><strong>可信判定：{currentRun.correctness_status}（{({ PASSED: "通过", PARTIAL: "部分通过", FAILED: "未通过", NOT_VERIFIED: "未形成判分" } as Record<string, string>)[currentRun.correctness_status] ?? currentRun.correctness_status}）</strong> · 得分 {scoreLabel}</p>
+                    <div className="codelab-verdict-banner" data-verdict={currentRun.correctness_status}>
+                      <strong>
+                        {isHybridGrade ? "综合判定" : "可信判定"}：{({ PASSED: "通过", PARTIAL: "部分通过", FAILED: "未通过", NOT_VERIFIED: "未形成判分" } as Record<string, string>)[currentRun.correctness_status] ?? currentRun.correctness_status}
+                      </strong>
+                      {" · "}
+                      {aiGradingPending && executionScoreText ? (
+                        <span>沙箱实测 {executionScoreText}（AI 过程分评阅中…）</span>
+                      ) : (
+                        <span>总分 {scoreLabel}</span>
+                      )}
+                      {isHybridGrade && executionScoreText && !aiGradingPending ? (
+                        <p className="codelab-score-breakdown">
+                          沙箱实测 {executionScoreText}
+                          {aiScoreText
+                            ? ` + AI 过程分 ${aiScoreText}`
+                            : grade?.ai_status === "FAILED"
+                              ? "（AI 过程分暂未完成，可点击下方重试）"
+                              : ""}
+                        </p>
+                      ) : null}
+                    </div>
                     {currentRun.result?.error ? <p className="codelab-error" role="alert">{currentRun.result.error}</p> : null}
                     {currentRun.result?.observations?.filter((item) => item.stderr || item.error).map((item, index) => <details key={`error-${index}`}><summary>执行错误 {index + 1}</summary><pre>{String(item.stderr ?? item.error)}</pre></details>)}
-                    {grade?.groups?.length ? <ul className="codelab-grade-groups">{grade.groups.map((group, index) => <li key={`${String(group.id)}-${index}`}>{String(group.name ?? group.id)}：{String(group.score ?? "—")} / {String(group.max_score ?? "—")} · 通过 {String(group.passed ?? 0)} · 失败 {String(group.failed ?? 0)}</li>)}</ul> : null}
-                    <div className="codelab-feedback">
+                    {grade?.dimensions?.length ? (
+                      <ul className="codelab-dimensions" data-testid="codelab-dimensions">
+                        {grade.dimensions.map((dimension) => (
+                          <li className="codelab-dimension-card" key={dimension.id} data-source={dimension.source}>
+                            <div className="codelab-dimension-head">
+                              <span className="codelab-dimension-title">
+                                <strong>{dimension.name}</strong>
+                                <span className="codelab-dimension-source">{dimension.source === "RUNNER" ? "沙箱" : "AI 过程"}</span>
+                              </span>
+                              <span className="codelab-dimension-score">
+                                {formatScore(dimension.score)} / {formatScore(dimension.max_score)}
+                              </span>
+                            </div>
+                            {dimension.detail ? <p className="codelab-dimension-detail">{dimension.detail}</p> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : grade?.groups?.length ? (
+                      <ul className="codelab-grade-groups">{grade.groups.map((group, index) => <li key={`${String(group.id)}-${index}`}><span>{String(group.name ?? group.id)}</span><span>{String(group.score ?? "—")} / {String(group.max_score ?? "—")} · 通过 {String(group.passed ?? 0)} · 失败 {String(group.failed ?? 0)}</span></li>)}</ul>
+                    ) : null}
+                    <div className="codelab-feedback" data-feedback-source={gradeRun?.feedback?.source ?? undefined}>
                       <h3>AI 代码建议</h3>
-                      {gradeRun?.feedback?.source ? <p>来源：{feedbackSourceLabel(gradeRun.feedback.source)} · 不改变可信成绩</p> : null}
-                      {gradeRun?.feedback?.summary ? <ReactMarkdown>{gradeRun.feedback.summary}</ReactMarkdown> : <p>{gradeRun?.feedback_eligible ? "尚未请求 AI 建议。" : gradeRun?.feedback_unavailable_reason === "AI_DISABLED" ? "当前未启用 AI 反馈。" : "需要有效的正式判分结果才能请求 AI 建议。"}</p>}
+                      {gradeRunning || aiGradingPending || feedbackBusy ? (
+                        <p className="codelab-feedback-pending" role="status" data-testid="codelab-feedback-pending">
+                          {aiGradingPending
+                            ? "沙箱已跑完，AI 正在评定 40 分过程分并生成改进建议…"
+                            : feedbackBusy
+                              ? "AI 正在重新评定过程分并生成建议…"
+                              : "正在沙箱运行测试用例，完成后自动进行 AI 过程评阅…"}
+                        </p>
+                      ) : gradeRun?.feedback?.summary ? (
+                        <ReactMarkdown>{gradeRun.feedback.summary}</ReactMarkdown>
+                      ) : (
+                        <p>{gradeRun?.feedback_eligible ? "AI 过程评阅尚未完成，可点击下方按钮重试。" : gradeRun?.feedback_unavailable_reason === "AI_DISABLED" ? "当前未启用 AI 评阅。" : "需要完成沙箱运行后才能生成 AI 过程评阅与建议。"}</p>
+                      )}
                       {feedbackError ? <p className="codelab-error" role="alert">{feedbackError}</p> : null}
-                      {gradeRun?.feedback_eligible ? <button type="button" className="secondary" onClick={() => void requestFeedback()} disabled={feedbackBusy || gradeRun.feedback_status === "READY"}>{feedbackBusy ? "正在请求建议…" : gradeRun.feedback_status === "FAILED" || gradeRun.feedback_status === "STALE" ? "重试 AI 建议" : gradeRun.feedback_status === "READY" ? "建议已返回" : "请求 AI 建议"}</button> : null}
+                      {showRetryAiButton ? <button type="button" className="secondary" onClick={() => void requestFeedback()} disabled={feedbackBusy}>{feedbackBusy ? "正在重新评阅…" : "重试 AI 过程评阅"}</button> : null}
                     </div>
                   </>
                 )}
               </div>
             ) : (
-              <div className="codelab-result-empty"><h2>{activeResult === "EXAMPLE" ? "运行公开示例" : "提交正式判题"}</h2><p>{activeResult === "EXAMPLE" ? "查看代码在公开示例下的真实运行输出。" : "提交后，服务端可信测试会给出正式判定和 70 分制成绩。"}</p></div>
+              <div className="codelab-result-empty"><h2>{activeResult === "EXAMPLE" ? "运行公开示例" : "提交正式判题"}</h2><p>{activeResult === "EXAMPLE" ? "查看代码在公开示例下的真实运行输出。" : "提交后，先由服务端沙箱实测功能正确性（60 分），再由 AI 评定过程分（40 分）并生成改进建议，满分 100 分。"}</p></div>
             )}
             </div>
           </section>
         </div>
       </div>
-      <div className="codelab-workspace-alerts" aria-label="草稿与执行提示">
-        {saveError ? <p className="codelab-error" role="alert">{saveError}</p> : null}
-        {runError ? <p className="codelab-error" role="alert">{runError}</p> : null}
-        {!storageAvailable ? <p className="codelab-muted" role="status">本浏览器无法保留标签页恢复副本；服务端草稿仍可保存。</p> : null}
-        {conflictDraft ? <div className="codelab-conflict" role="alert"><p>另一个窗口已经更新了服务器草稿。当前编辑内容仍保留。</p><button type="button" className="secondary" disabled={saveStatus === "saving"} onClick={applyServerDraft}>使用服务器版本</button><button type="button" disabled={saveStatus === "saving"} onClick={() => void overwriteServerDraft()}>用当前内容覆盖</button></div> : null}
-        {recovery ? <div className="codelab-recovery" role="status"><p>本标签页发现尚未同步的代码（{new Date(recovery.updatedAt).toLocaleString()}）。</p>{recovery.baseRevision !== (draft.revision_number ?? 0) ? <p>服务器版本已变化，恢复后需要解决草稿冲突。</p> : null}<button type="button" onClick={() => {
-          setCode(recovery.code); latestCode.current = recovery.code;
-          if (recovery.baseRevision !== (draft.revision_number ?? 0)) { setConflictDraft(draft); setSaveStatus("conflict"); }
-          else setSaveStatus("unsaved");
-          setRecovery(null); setMobilePane("code");
-        }}>恢复本地代码</button><button type="button" className="secondary" onClick={() => { window.sessionStorage.removeItem(recoveryKey(userId, task)); setRecovery(null); }}>使用服务器草稿</button></div> : null}
-      </div>
-      <footer className="codelab-workspace-actions">
-        <span className="codelab-save-status" role="status" data-state={saveStatus} title={savedAt ? `保存于 ${new Date(savedAt).toLocaleString()}` : undefined}>{saveLabel}</span>
-        <button type="button" className="secondary codelab-save-button" onClick={() => void saveLatest()} disabled={saveStatus === "saving" || code === savedCode}>保存草稿</button>
-        <div className="codelab-actions">
-          <button type="button" className="secondary" onClick={() => void submitRun("EXAMPLE")} disabled={!runnerAvailable || Boolean(busyPurpose) || anyRunning || Boolean(conflictDraft)}>{busyPurpose === "EXAMPLE" || exampleRunning ? "运行中…" : "运行示例"}</button>
-          <button type="button" onClick={() => void submitRun("GRADE")} disabled={!runnerAvailable || Boolean(busyPurpose) || anyRunning || Boolean(conflictDraft)}>{busyPurpose === "GRADE" || gradeRunning ? "提交中…" : "提交判题"}</button>
-          {anyRunning ? <button type="button" className="secondary" onClick={() => void cancelRun()} disabled={cancelBusy}>{cancelBusy ? "正在取消…" : "取消运行"}</button> : null}
-        </div>
-      </footer>
     </main>
   );
 }

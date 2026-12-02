@@ -94,9 +94,13 @@ it("creates an account document, reads it back, and restores without losing vers
   expect(calls.find((call) => call.method === "POST")?.headers.get("X-CSRF-Token")).toBe("test-token");
 
   fireEvent.click(screen.getByRole("button", { name: "编辑 Markdown" }));
+  expect(screen.getByRole("dialog", { name: "编辑 个人记忆.md" })).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Markdown 内容"), { target: { value: "# 我的记忆\n\n喜欢看图理解。" } });
+  fireEvent.click(screen.getByRole("button", { name: "预览" }));
+  expect(screen.getByText("喜欢看图理解。")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "保存文档" }));
   expect(await screen.findByText("文档已保存为版本 2")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(await screen.findByText("喜欢看图理解。")).toBeTruthy();
 
   view.unmount();

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { ApiError, ensureCsrfToken } from "../identity/api";
 import { useEditingRegistration } from "../../app/editing/EditingGuard";
+import { ModalDialog } from "../../shared/ui/ModalDialog";
 
 type DocumentSummary = {
   id: string;
@@ -23,7 +24,7 @@ type DocumentDetail = DocumentSummary & {
   content_markdown: string;
   versions: DocumentVersion[];
 };
-type ViewMode = "read" | "edit" | "preview";
+type EditorView = "edit" | "preview";
 
 const PRIMARY_TITLE = "个人记忆.md";
 
@@ -76,11 +77,13 @@ export function MemoryDocuments() {
   const historyRef = useRef<HTMLDetailsElement>(null);
   const [current, setCurrent] = useState<DocumentDetail | null>(null);
   const [content, setContent] = useState("");
-  const [mode, setMode] = useState<ViewMode>("read");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorView, setEditorView] = useState<EditorView>("edit");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editorError, setEditorError] = useState<string | null>(null);
   const [versionPreview, setVersionPreview] = useState<DocumentVersion | null>(null);
   const dirty = Boolean(current && content !== current.content_markdown);
 
@@ -99,9 +102,11 @@ export function MemoryDocuments() {
     const detail = await request<DocumentDetail>("/api/v1/growth/documents/" + id);
     setCurrent(detail);
     setContent(detail.content_markdown);
-    setMode("read");
+    setEditorOpen(false);
+    setEditorView("edit");
     setVersionPreview(null);
     setMessage(null);
+    setEditorError(null);
   };
 
   useEffect(() => {
@@ -125,6 +130,21 @@ export function MemoryDocuments() {
 
   const discardAllowed = () => !dirty || window.confirm("还有未保存的修改，确认放弃吗？");
 
+  const openEditor = () => {
+    if (!current) return;
+    setEditorError(null);
+    setEditorView("edit");
+    setEditorOpen(true);
+  };
+
+  const requestCloseEditor = () => {
+    if (busy || !current) return;
+    if (!discardAllowed()) return;
+    setContent(current.content_markdown);
+    setEditorError(null);
+    setEditorOpen(false);
+  };
+
   const create = async () => {
     if (!discardAllowed()) return;
     setBusy(true);
@@ -146,7 +166,8 @@ export function MemoryDocuments() {
       );
       setCurrent(detail);
       setContent(detail.content_markdown);
-      setMode("read");
+      setEditorOpen(false);
+      setEditorView("edit");
       setMessage("个人记忆文档已保存到当前账号");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "创建失败");
@@ -156,9 +177,10 @@ export function MemoryDocuments() {
   };
 
   const save = async () => {
-    if (!current) return;
+    if (!current || busy) return;
     setBusy(true);
     setError(null);
+    setEditorError(null);
     try {
       const detail = await request<DocumentDetail>(
         "/api/v1/growth/documents/" + current.id,
@@ -173,10 +195,12 @@ export function MemoryDocuments() {
       );
       setCurrent(detail);
       setContent(detail.content_markdown);
-      setMode("read");
+      setEditorOpen(false);
+      setEditorView("edit");
       setMessage(detail.revision === current.revision ? "内容未变化" : "文档已保存为版本 " + detail.revision);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "保存失败，请刷新后重试");
+      const reason = caught instanceof Error ? caught.message : "保存失败，请刷新后重试";
+      setEditorError(reason);
     } finally {
       setBusy(false);
     }
@@ -198,7 +222,7 @@ export function MemoryDocuments() {
       setCurrent(detail);
       setContent(detail.content_markdown);
       setVersionPreview(null);
-      setMode("read");
+      setEditorOpen(false);
       setMessage("已恢复为新版本 " + detail.revision);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "恢复失败，请刷新后重试");
@@ -229,48 +253,15 @@ export function MemoryDocuments() {
         </div>
         {current ? (
           <div className="growth-document-actions">
-            {mode === "read" ? (
-              <>
-                <button type="button" onClick={() => setMode("edit")}>编辑 Markdown</button>
-                <button type="button" className="secondary" onClick={() => { if (historyRef.current) historyRef.current.open = true; }}>版本记录</button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="secondary" disabled={busy} onClick={() => setMode(mode === "preview" ? "edit" : "preview")}>
-                  {mode === "preview" ? "继续编辑" : "预览"}
-                </button>
-                <button type="button" onClick={() => void save()} disabled={busy}>{busy ? "正在保存…" : "保存文档"}</button>
-                <button type="button" className="secondary" disabled={busy} onClick={() => {
-                  if (discardAllowed()) {
-                    setContent(current.content_markdown);
-                    setMode("read");
-                  }
-                }}>取消</button>
-              </>
-            )}
+            <button type="button" onClick={openEditor}>编辑 Markdown</button>
+            <button type="button" className="secondary" onClick={() => { if (historyRef.current) historyRef.current.open = true; }}>版本记录</button>
           </div>
         ) : null}
       </div>
 
-      {dirty && <p className="growth-notice" role="status">有未保存的修改 · 切换标签页后草稿仍会保留，请点击保存。</p>}
       {loading ? <p role="status">正在读取个人记忆…</p> : !current && error ? <button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重新读取文档</button> : current ? (
         <>
-          {mode === "edit" ? (
-            <div className="growth-document-edit">
-              <label htmlFor="memory-markdown-editor">Markdown 内容</label>
-              <textarea
-                id="memory-markdown-editor"
-                value={content}
-                disabled={busy}
-                rows={18}
-                maxLength={20000}
-                onChange={(event) => setContent(event.target.value)}
-              />
-              <p className="growth-muted">支持标题、段落、列表、引用和代码块；点击保存后写入当前账号。</p>
-            </div>
-          ) : (
-            <MarkdownContent content={mode === "preview" ? content : current.content_markdown} />
-          )}
+          <MarkdownContent content={current.content_markdown} />
           <details ref={historyRef} className="growth-document-history">
             <summary>版本记录（{current.versions.length}）</summary>
             <p className="growth-muted">恢复旧版会创建新版本并保留现有历史；AI 教师只参考当前保存的版本。</p>
@@ -298,6 +289,84 @@ export function MemoryDocuments() {
               </div>
             )}
           </details>
+          <ModalDialog
+            open={editorOpen}
+            title={`编辑 ${current.title}`}
+            subtitle={`当前已保存版本 ${current.revision} · 支持 Markdown 语法与 Ctrl+S 快捷保存`}
+            size="lg"
+            dismissible={!dirty && !busy}
+            className="memory-md-modal"
+            onRequestClose={requestCloseEditor}
+            headerExtra={
+              <div className="memory-md-mode-switch" role="group" aria-label="编辑与预览切换">
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-pressed={editorView === "edit"}
+                  disabled={busy}
+                  onClick={() => setEditorView("edit")}
+                >
+                  编辑
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-pressed={editorView === "preview"}
+                  disabled={busy}
+                  onClick={() => setEditorView("preview")}
+                >
+                  预览
+                </button>
+              </div>
+            }
+            footer={
+              <>
+                <div className="memory-md-footer-status">
+                  {editorError ? (
+                    <p className="growth-error memory-md-footer-alert" role="alert">{editorError}</p>
+                  ) : dirty ? (
+                    <span className="memory-md-dirty-pill" role="status">有未保存的修改</span>
+                  ) : (
+                    <span className="growth-muted">内容与当前保存版本一致</span>
+                  )}
+                </div>
+                <div className="memory-md-footer-actions">
+                  <button type="button" className="secondary" disabled={busy} onClick={requestCloseEditor}>取消</button>
+                  <button type="button" disabled={busy} onClick={() => void save()}>{busy ? "正在保存…" : "保存文档"}</button>
+                </div>
+              </>
+            }
+          >
+            {editorView === "edit" ? (
+              <div className="memory-md-modal-body">
+                <label htmlFor="memory-markdown-editor" className="sr-only">Markdown 内容</label>
+                <textarea
+                  id="memory-markdown-editor"
+                  className="memory-md-editor"
+                  autoFocus
+                  value={content}
+                  disabled={busy}
+                  maxLength={20000}
+                  placeholder="在这里写下你的学习兴趣、目标、偏好的讲解风格或错题反思…"
+                  onChange={(event) => setContent(event.target.value)}
+                  onKeyDown={(event) => {
+                    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+                      event.preventDefault();
+                      void save();
+                    }
+                  }}
+                />
+                <div className="memory-md-meta">
+                  <span>支持标题、列表、引用与代码块；点击保存后写入当前账号。</span>
+                  <span className="memory-md-count">{content.length} / 20000</span>
+                </div>
+              </div>
+            ) : (
+              <div className="memory-md-preview">
+                <MarkdownContent content={content} />
+              </div>
+            )}
+          </ModalDialog>
         </>
       ) : (
         <div className="growth-document-empty">

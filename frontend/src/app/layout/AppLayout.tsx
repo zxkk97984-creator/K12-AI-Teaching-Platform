@@ -19,6 +19,8 @@ import "./pageChrome.css";
 import { EditingGuardProvider } from "../editing/EditingGuard";
 import { StudentVisualThemeContext, studentVisualTheme } from "./studentVisualTheme";
 import "./student-visual-theme.css";
+import { preloadPage } from "../routing/pages";
+import { peekCached } from "../../shared/cache/readCache";
 
 type NavigationItem = { path: string; label: string; mobileLabel: string; icon: string; end?: boolean };
 
@@ -39,7 +41,7 @@ function studentNavigation(stage: Stage | null | undefined, mobile = false): Nav
   return [
     { path: "/workbench", label: "学习首页", mobileLabel: "首页", icon: "home", end: true },
     { path: "/resources", label: book, mobileLabel: "学习", icon: "book" },
-    { path: lower || upper ? "/animations" : "/activities", label: lower || upper ? "动画讲解" : "动画与实验", mobileLabel: "互动", icon: "resource" },
+    { path: "/activities", label: "动画与实验", mobileLabel: "互动", icon: "resource" },
     { path: "/experiences-3d", label: "3D 体验", mobileLabel: "3D", icon: "interactive" },
     { path: "/practice", label: practice, mobileLabel: "小游戏", icon: "game" },
     { path: "/history", label: "历史记录", mobileLabel: "记录", icon: "history" },
@@ -62,7 +64,7 @@ const ADMIN_NAV: NavigationItem[] = [
 
 function studentSection(pathname: string, search = "", stage?: Stage | null): string | null {
   if (pathname.startsWith("/workbench") || pathname === "/study" || pathname === "/learn") return "/workbench";
-  if (pathname.startsWith("/animations")) return stage?.startsWith("PRIMARY") ? "/animations" : "/activities";
+  if (pathname.startsWith("/animations")) return "/activities";
   if (pathname.startsWith("/activities")) return "/activities";
   if (pathname.startsWith("/experiences-3d")) return "/experiences-3d";
   if (pathname === "/history") return "/history";
@@ -70,7 +72,7 @@ function studentSection(pathname: string, search = "", stage?: Stage | null): st
   if ((pathname.startsWith("/practice/sessions/") || pathname.startsWith("/interactive/")) && returnTo?.startsWith("/history")) return "/history";
   const query = new URLSearchParams(search);
   if (pathname.startsWith("/resources/") && ["animations", "activities"].includes(query.get("from") ?? "")) {
-    return query.get("from") === "animations" && stage?.startsWith("PRIMARY") ? "/animations" : "/activities";
+    return "/activities";
   }
   if (pathname.startsWith("/practice/sessions/") || pathname === "/practice" && (query.has("chapter") || query.has("job"))) {
     if (returnTo === "/practice") return "/practice";
@@ -82,7 +84,7 @@ function studentSection(pathname: string, search = "", stage?: Stage | null): st
   if (pathname.startsWith("/interactive")) {
     const from = new URLSearchParams(search).get("from");
     if (returnTo?.startsWith("/resources") || from === "resources") return "/resources";
-    return from === "practice" ? "/practice" : from === "animations" && stage?.startsWith("PRIMARY") ? "/animations" : "/activities";
+    return from === "practice" ? "/practice" : "/activities";
   }
   if (pathname.startsWith("/code")) return "/code";
   if (pathname.startsWith("/more")) return "/more";
@@ -211,19 +213,19 @@ function ConversationHistory({ docked, onClose }: { docked: boolean; onClose: ()
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const [me, setMe] = useState<MeResponse | null>(null);
+  const [me, setMe] = useState<MeResponse | null>(() => peekCached<MeResponse>("identity:me")?.data ?? null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const { pathname } = useLocation();
   useEffect(() => {
     let active = true;
-    getMe().then((user) => { if (active) { setMe(user); setError(null); } }).catch((reason) => {
+    const force = attempt > 0;
+    getMe({ force }).then((user) => { if (active) { setMe(user); setError(null); } }).catch((reason) => {
       if (!active) return;
       if (reason instanceof ApiError && reason.status === 401) navigate("/login");
       else setError(reason instanceof ApiError ? `${reason.message}${reason.requestId ? ` · ${reason.requestId}` : ""}` : "无法读取账号，请重试");
     });
     return () => { active = false; };
-  }, [attempt, pathname]);
+  }, [attempt]);
   useEffect(() => {
     const reset = () => { setMe(null); navigate("/login"); };
     const onUpdate = (event: Event) => {
@@ -244,12 +246,34 @@ function AccountLayout({ me, children }: { me: MeResponse; children: ReactNode }
   return <AccountProvider me={me}><CompanionAvatarProvider userId={me.user.id}><ConversationProvider key={`${me.user.id}:${me.profile?.stage ?? "unset"}`}><LearningTeacherProvider><EditingGuardProvider><AccountFrame me={me}>{children}</AccountFrame></EditingGuardProvider></LearningTeacherProvider></ConversationProvider></CompanionAvatarProvider></AccountProvider>;
 }
 
+const SIDEBAR_COLLAPSE_KEY = "k12:sidebar:collapsed:v1";
+
+function readSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 function AccountFrame({ me, children }: { me: MeResponse; children: ReactNode }) {
   const { pathname, search } = useLocation();
   const navigateTo = useNavigate();
   const { controller, detail: activeConversation } = useConversation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSE_KEY, String(next));
+      } catch {
+        /* storage is optional */
+      }
+      return next;
+    });
+  };
   const historyDocked = useSyncExternalStore(subscribeHistoryDock, historyDockSnapshot);
   const historyTrigger = useRef<HTMLButtonElement>(null);
   const closeHistory = () => { setHistoryOpen(false); historyTrigger.current?.focus(); };
@@ -298,33 +322,51 @@ function AccountFrame({ me, children }: { me: MeResponse; children: ReactNode })
 
   const readingSurface = pathname === "/resources" || pathname.startsWith("/books/");
   const visualTheme = studentVisualTheme(me, pathname);
-  return <StudentVisualThemeContext.Provider value={visualTheme}><PageChromeContext.Provider value={chromeContext}><div className="app-shell" data-student-visual={visualTheme} data-page-layout={chrome.layout} data-stage={stage ?? ""} data-admin={adminPage} data-interactive-surface={interactiveSurface} data-interactive-focused={interactiveSurface && interactiveFocused} data-reading-surface={readingSurface} data-code-surface={codeSurface}>
+  const userDisplayName = me.profile?.nickname || me.user.username;
+  const userSubtitle = admin ? "管理员" : gradeLabel(me.profile?.grade);
+  return <StudentVisualThemeContext.Provider value={visualTheme}><PageChromeContext.Provider value={chromeContext}><div className="app-shell" data-student-visual={visualTheme} data-page-layout={chrome.layout} data-stage={stage ?? ""} data-admin={adminPage} data-interactive-surface={interactiveSurface} data-interactive-focused={interactiveSurface && interactiveFocused} data-reading-surface={readingSurface} data-code-surface={codeSurface} data-sidebar-collapsed={sidebarCollapsed ? "true" : "false"}>
     <a href="#page-content" className="skip-link">跳到主要内容</a>
     {adminPage ? <button type="button" className="app-mobile-toggle" aria-label={mobileNavOpen ? "关闭导航" : "打开导航"} aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((value) => !value)}><Icon name="book" /></button> : <NavLink to="/settings" className="k12-mobile-settings" aria-label="打开学习设置"><Icon name="settings" /></NavLink>}
     {mobileNavOpen ? <button type="button" className="app-sidebar-backdrop" aria-label="关闭导航" onClick={closeMobile} /> : null}
-    <aside className={`app-sidebar${mobileNavOpen ? " is-open" : ""}`} aria-label="平台导航">
-      <a className="app-brand" href={admin ? "/admin/resources" : "/workbench"} onClick={closeMobile}><span className="app-brand-mark" aria-hidden="true"><img className="brand-symbol" src="/shuangling-brand.svg" width="40" height="40" alt="" /></span><span className="app-brand-copy"><strong>霜铃 K12</strong><small>让每个问题都有回应</small></span></a>
+    <aside className={`app-sidebar${mobileNavOpen ? " is-open" : ""}${sidebarCollapsed ? " is-collapsed" : ""}`} aria-label="平台导航">
+      <div className="app-sidebar-top">
+        <Link className="app-brand" to={admin ? "/admin/resources" : "/workbench"} title={sidebarCollapsed ? "霜铃 K12" : undefined} onPointerEnter={() => preloadPage(admin ? "/admin/resources" : "/workbench")} onFocus={() => preloadPage(admin ? "/admin/resources" : "/workbench")} onClick={closeMobile}><span className="app-brand-mark" aria-hidden="true"><img className="brand-symbol" src="/shuangling-brand.svg" width="40" height="40" alt="" /></span><span className="app-brand-copy"><strong>霜铃 K12</strong><small>让每个问题都有回应</small></span></Link>
+        <button
+          type="button"
+          className="secondary app-sidebar-collapse"
+          aria-label={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
+          aria-expanded={!sidebarCollapsed}
+          title={sidebarCollapsed ? "展开导航栏" : "收起导航栏"}
+          onClick={toggleSidebar}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <path d="M9 4v16" />
+            {sidebarCollapsed ? <path d="m14 9 3 3-3 3" /> : <path d="m16 9-3 3 3 3" />}
+          </svg>
+        </button>
+      </div>
       <nav className="app-sidebar-nav" aria-label={adminPage ? "管理导航" : "学生导航"}>
-        {items.map((item) => adminPage ? <NavLink key={item.path} to={item.path} end={item.end} className={({ isActive }) => isActive ? "active" : ""} onClick={closeMobile}><Icon name={item.icon} /><span>{item.label}</span></NavLink> : <Link key={item.path} to={item.path} className={currentSection === item.path ? "active" : ""} aria-current={currentSection === item.path ? "page" : undefined} onClick={closeMobile}><Icon name={item.icon} /><span>{item.label}</span></Link>)}
+        {items.map((item) => adminPage ? <NavLink key={item.path} to={item.path} end={item.end} className={({ isActive }) => isActive ? "active" : ""} title={sidebarCollapsed ? item.label : undefined} onPointerEnter={() => preloadPage(item.path)} onFocus={() => preloadPage(item.path)} onClick={closeMobile}><Icon name={item.icon} /><span>{item.label}</span></NavLink> : <Link key={item.path} to={item.path} className={currentSection === item.path ? "active" : ""} aria-current={currentSection === item.path ? "page" : undefined} title={sidebarCollapsed ? item.label : undefined} onPointerEnter={() => preloadPage(item.path)} onFocus={() => preloadPage(item.path)} onClick={closeMobile}><Icon name={item.icon} /><span>{item.label}</span></Link>)}
       </nav>
       {!adminPage ? <nav className="app-sidebar-secondary" aria-label="学习设置与管理入口">
-        {!adminPage ? STUDENT_SIDEBAR_EXTRA.map((item) => <NavLink key={item.path} to={item.path} className={({ isActive }) => isActive ? "active" : ""} onClick={closeMobile}><Icon name={item.icon} /><span>{item.label}</span></NavLink>) : null}
-        {admin && !adminPage ? <NavLink to="/admin/resources" onClick={closeMobile}><Icon name="settings" /><span>管理入口</span></NavLink> : null}
+        {!adminPage ? STUDENT_SIDEBAR_EXTRA.map((item) => <NavLink key={item.path} to={item.path} className={({ isActive }) => isActive ? "active" : ""} title={sidebarCollapsed ? item.label : undefined} onPointerEnter={() => preloadPage(item.path)} onFocus={() => preloadPage(item.path)} onClick={closeMobile}><Icon name={item.icon} /><span>{item.label}</span></NavLink>) : null}
+        {admin && !adminPage ? <NavLink to="/admin/resources" title={sidebarCollapsed ? "管理入口" : undefined} onPointerEnter={() => preloadPage("/admin/resources")} onFocus={() => preloadPage("/admin/resources")} onClick={closeMobile}><Icon name="settings" /><span>管理入口</span></NavLink> : null}
       </nav> : null}
-      <NavLink to="/settings" className="app-sidebar-user" aria-label="打开个人设置" onClick={closeMobile}>
+      <NavLink to="/settings" className="app-sidebar-user" aria-label="打开个人设置" title={sidebarCollapsed ? `${userDisplayName} · ${userSubtitle}` : undefined} onPointerEnter={() => preloadPage("/settings")} onFocus={() => preloadPage("/settings")} onClick={closeMobile}>
         <AccountAvatar me={me} />
-        <span className="app-user-copy"><strong title={me.profile?.nickname || me.user.username}>{me.profile?.nickname || me.user.username}</strong><small>{admin ? "管理员" : gradeLabel(me.profile?.grade)}</small></span>
+        <span className="app-user-copy"><strong title={userDisplayName}>{userDisplayName}</strong><small>{userSubtitle}</small></span>
       </NavLink>
     </aside>
     <div className={`app-main${conversationPage ? " app-main--conversation" : ""}`}>
       {codeSurface ? <span className="codelab-pet-slot" aria-hidden="true" /> : null}
-      <header className={`app-topbar${conversationPage ? " app-topbar--conversation" : ""}`}><div className="app-topbar-title">{ownsTitle ? <h1 id="app-page-title" className="app-topbar-page-title">{activeTitle}</h1> : <p className="app-topbar-page-title">{activeTitle}</p>}</div>{activeChapter && activeChapter !== activeTitle ? <span className="conv-context-chip">当前参考：{activeChapter}</span> : null}{!admin && !interactiveSurface && !codeSurface ? <span className="app-pet-slot" aria-hidden="true" /> : null}<div className="app-topbar-account">{conversationPage ? <><button ref={historyTrigger} type="button" className="secondary" aria-expanded={historyOpen} aria-controls={historyOpen ? "conversation-history" : undefined} aria-haspopup={historyDocked ? undefined : "dialog"} onClick={() => setHistoryOpen((value) => !value)}>对话记录</button><button type="button" onClick={startConversation}>新对话</button></> : <>{!adminPage ? <NavLink to="/conversations" className="k12-mobile-chat" aria-label="打开完整聊天界面"><Icon name="chat" /><span>聊天</span></NavLink> : null}<span className="app-stage-label">{adminPage ? "管理员" : gradeLabel(me.profile?.grade)}</span></>}</div></header>
+      <header className={`app-topbar${conversationPage ? " app-topbar--conversation" : ""}`}><div className="app-topbar-title">{ownsTitle ? <h1 id="app-page-title" className="app-topbar-page-title" title={activeTitle}>{activeTitle}</h1> : <p className="app-topbar-page-title" title={activeTitle}>{activeTitle}</p>}</div>{activeChapter && activeChapter !== activeTitle ? <span className="conv-context-chip">当前参考：{activeChapter}</span> : null}{!admin && !interactiveSurface && !codeSurface ? <span className="app-pet-slot" aria-hidden="true" /> : null}<div className="app-topbar-account">{conversationPage ? <><button ref={historyTrigger} type="button" className="secondary" aria-expanded={historyOpen} aria-controls={historyOpen ? "conversation-history" : undefined} aria-haspopup={historyDocked ? undefined : "dialog"} onClick={() => setHistoryOpen((value) => !value)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2" /></svg>对话记录</button><button type="button" onClick={startConversation}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>新对话</button></> : <>{!adminPage ? <NavLink to="/conversations" className="k12-mobile-chat" aria-label="打开完整聊天界面"><Icon name="chat" /><span>聊天</span></NavLink> : null}<span className="app-stage-label">{adminPage ? "管理员" : gradeLabel(me.profile?.grade)}</span></>}</div></header>
       {conversationPage ? <div className="app-conversation-workspace">
         <div id="page-content" className="app-content app-content--conversation" tabIndex={-1}>{children}</div>
         {historyOpen && <ConversationHistory docked={historyDocked} onClose={closeHistory} />}
       </div> : <div id="page-content" className="app-content" tabIndex={-1}>{adminPage && !admin ? <main><h1>仅管理员可访问</h1><BackLink href="/conversations" label="返回学习平台" /></main> : children}</div>}
     </div>
-    {!adminPage ? <nav className="k12-mobile-nav" aria-label="主要导航">{studentNavigation(stage, true).map((item) => <Link key={item.path} to={item.path} className={mobileSection === item.path ? "active" : ""} aria-current={mobileSection === item.path ? "page" : undefined}><Icon name={item.icon} /><span>{item.mobileLabel}</span></Link>)}</nav> : null}
+    {!adminPage ? <nav className="k12-mobile-nav" aria-label="主要导航">{studentNavigation(stage, true).map((item) => <Link key={item.path} to={item.path} className={mobileSection === item.path ? "active" : ""} aria-current={mobileSection === item.path ? "page" : undefined} onPointerEnter={() => preloadPage(item.path)} onFocus={() => preloadPage(item.path)}><Icon name={item.icon} /><span>{item.mobileLabel}</span></Link>)}</nav> : null}
     {!admin && !adminPage ? <Companion userId={me.user.id} historyDockOpen={historyOpen && historyDocked} /> : null}
   </div></PageChromeContext.Provider></StudentVisualThemeContext.Provider>;
 }

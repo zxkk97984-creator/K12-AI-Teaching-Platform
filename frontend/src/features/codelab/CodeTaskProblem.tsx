@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import type { CodeTask } from "./types";
 
 function object(value: unknown): Record<string, unknown> {
@@ -65,12 +64,12 @@ export function CodeTaskProblem({ task }: { task: CodeTask }) {
         <dl><div><dt>输入</dt><dd><pre>{JSON.stringify(example.input, null, 2)}</pre></dd></div><div><dt>预期输出</dt><dd><pre>{JSON.stringify(example.output, null, 2)}</pre></dd></div></dl>
       </details>)}
     </section>
-    {task.course_link ? <section className="codelab-course-link">
-      <h2>关联课程</h2><p>{task.course_link.course_title} · {task.course_link.chapter_title}</p>
-      {task.course_link.available && task.course_link.href ? <Link to={task.course_link.href}>打开关联章节</Link> : <span>当前不可打开</span>}
-    </section> : null}
     <details className="codelab-technical-details"><summary>技术详情</summary>
-      <dl className="codelab-contract"><div><dt>题目版本</dt><dd>{task.task_id} · r{task.revision}</dd></div><div><dt>语言与协议</dt><dd>Python · {String(task.io_contract.protocol ?? "function-json.v1")}</dd></div></dl>
+      <dl className="codelab-contract">
+        <div><dt>题目版本</dt><dd>{task.task_id} · r{task.revision}</dd></div>
+        <div><dt>语言与协议</dt><dd>Python · {String(task.io_contract.protocol ?? "function-json.v1")}</dd></div>
+        <div><dt>判分与审校</dt><dd>{task.is_test_fixture ? "合成练习 · 尚未人工审校" : task.review_status === "HUMAN_REVIEWED" ? "已完成人工审校" : "尚未完成人工审校"} · 沙箱实测 60 分 + AI 过程评阅 40 分（满分 100 分）</dd></div>
+      </dl>
       {task.io_contract.limits ? <pre>{JSON.stringify(task.io_contract.limits, null, 2)}</pre> : null}
     </details>
   </>;

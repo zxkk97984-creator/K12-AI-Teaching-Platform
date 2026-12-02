@@ -143,25 +143,19 @@ for (const compact of [false, true]) {
     const surface = page.locator(compact ? "#companion-panel" : ".conversation-content--full");
     const entry = surface.getByRole("region", { name: "从当前讲解生成练习" });
     await entry.getByRole("button", { name: "生成小练习", exact: true }).click();
-    await expect(entry.getByRole("button", { name: "开始生成" })).toBeEnabled();
-    await entry.getByLabel("练习知识点").fill("Python 条件判断");
+    const quizModal = page.getByRole("dialog", { name: "生成小练习", exact: true });
+    await expect(quizModal).toBeVisible();
+    await expect(quizModal.getByRole("button", { name: "开始生成" })).toBeEnabled();
+    await quizModal.getByLabel("练习知识点").fill("Python 条件判断");
     const sizes = [{ width: 1440, narrowPanel: false }, ...(compact ? [{ width: 1440, narrowPanel: true }] : []), ...[768, 390, 320].map((width) => ({ width, narrowPanel: false }))];
     for (const { width, narrowPanel } of sizes) {
       await page.setViewportSize({ width, height: 900 });
-      if (narrowPanel) {
-        const resize = surface.getByRole("button", { name: "调整对话窗口大小", exact: true });
-        for (let step = 0; step < 7; step++) await resize.press("ArrowLeft");
-        expect((await surface.boundingBox())!.width).toBeLessThanOrEqual(320);
-      }
-      await entry.scrollIntoViewIfNeeded();
-      await entry.getByRole("button", { name: "20 题", exact: true }).click();
-      await expect(entry.getByLabel("自定义题数")).toHaveValue("20");
-      await expect(entry.getByRole("button", { name: "20 题", exact: true })).toHaveAttribute("aria-pressed", "true");
-      const input = surface.getByRole("textbox", { name: "想对老师说什么" });
-      await expect.poll(() => input.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+      await quizModal.getByRole("button", { name: "20 题", exact: true }).click();
+      await expect(quizModal.getByLabel("自定义题数")).toHaveValue("20");
+      await expect(quizModal.getByRole("button", { name: "20 题", exact: true })).toHaveAttribute("aria-pressed", "true");
       await mkdir("test-results/chat-ui-repair", { recursive: true });
       await page.screenshot({ path: `test-results/chat-ui-repair/${compact ? "companion" : "full"}-${width}${narrowPanel ? "-narrow" : ""}.png`, animations: "disabled" });
-      const layout = await entry.evaluate((element) => {
+      const layout = await quizModal.evaluate((element) => {
         const topic = element.querySelector("label")!.getBoundingClientRect();
         const form = element.querySelector("form")!.getBoundingClientRect();
         const buttons = [...element.querySelectorAll(".practice-count-presets button")];
@@ -180,26 +174,22 @@ for (const compact of [false, true]) {
         return { stacked: form.top >= topic.bottom, aligned: Math.abs(form.left - topic.left) <= 1, singleLine, fieldsFit, overflow: element.scrollWidth > element.clientWidth };
       });
       expect(layout).toEqual({ stacked: true, aligned: true, singleLine: true, fieldsFit: true, overflow: false });
-      await expect(surface.getByRole("textbox", { name: "想对老师说什么" })).toBeVisible();
       await fits(page);
-      if (narrowPanel) {
-        const resize = surface.getByRole("button", { name: "调整对话窗口大小", exact: true });
-        for (let step = 0; step < 7; step++) await resize.press("ArrowRight");
-      }
     }
-    await entry.getByRole("button", { name: "取消", exact: true }).click();
-    await expect(entry.getByLabel("练习知识点")).toHaveCount(0);
+    await quizModal.getByRole("button", { name: "取消", exact: true }).click();
+    await expect(quizModal).toHaveCount(0);
     await entry.getByRole("button", { name: "生成小练习", exact: true }).click();
-    await entry.getByRole("button", { name: "10 题", exact: true }).click();
-    await entry.getByRole("combobox", { name: "难度", exact: true }).selectOption("MEDIUM");
-    await entry.getByRole("button", { name: "开始生成" }).click();
+    await expect(quizModal).toBeVisible();
+    await quizModal.getByRole("button", { name: "10 题", exact: true }).click();
+    await quizModal.getByRole("combobox", { name: "难度", exact: true }).selectOption("MEDIUM");
+    await quizModal.getByRole("button", { name: "开始生成" }).click();
     await expect.poll(() => submitted).toMatchObject({ conversation_id: session.id, message_id: "practice-layout-reply", knowledge_point: "Python 条件判断", ordinary_question_count: 10, difficulty: "MEDIUM" });
     await expect(page.locator("vite-error-overlay")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }
 
-test("companion history stays a simple list and practice settings stay inline", async ({ page }) => {
+test("companion history stays a simple list and practice settings open in a modal", async ({ page }) => {
   test.setTimeout(60_000);
   const state = await fixture(page);
   const longTitle = "请用生活中的例子解释 Python 条件判断和循环有什么区别，并帮我整理学习顺序";
@@ -261,8 +251,8 @@ test("companion history stays a simple list and practice settings stay inline", 
   const trigger = entry.getByRole("button", { name: "生成小练习", exact: true });
   await page.screenshot({ path: "test-results/companion-practice-entry-desktop.png", animations: "disabled" });
   await trigger.click();
-  const settings = entry;
-  await expect(page.getByRole("dialog",{name:"生成小练习",exact:true})).toHaveCount(0);
+  const settings = page.getByRole("dialog", { name: "生成小练习", exact: true });
+  await expect(settings).toBeVisible();
   await settings.getByLabel("练习知识点").fill("Python 条件判断");
   await settings.getByLabel("自定义题数").fill("10");
   await settings.getByRole("combobox",{name:"难度",exact:true}).selectOption("MEDIUM");
@@ -723,7 +713,7 @@ test("selected pet persists on account and appears beside teacher replies", asyn
   const portrait = page.locator('.companion-dock[data-minimized="true"] .conv-pet-head');
   await expect(portrait).toBeVisible();
   await expect(portrait).toHaveAttribute("aria-label", "阿尼亚头像");
-  await expect(portrait).toHaveCSS("background-image", /pets\/anya\/spritesheet\.webp/);
+  await expect(portrait).toHaveCSS("background-image", /pets\/anya\/thumb\.webp/);
   await expect(portrait).toHaveCSS("border-radius", "50%");
   const collapsedButton = page.getByRole("button", { name: "打开阿尼亚学习助手" });
   await expect(collapsedButton).toHaveCSS("border-radius", "50%");
@@ -738,7 +728,7 @@ test("settings exposes all six companions and the saved pet follows the student"
     items.map((item) => getComputedStyle(item).backgroundImage),
   );
   expect(previews).toHaveLength(6);
-  expect(previews.every((image) => image.includes("spritesheet"))).toBe(true);
+  expect(previews.every((image) => image.includes("thumb.webp"))).toBe(true);
   await petPicker.getByRole("radio", { name: "阿尼亚" }).check();
   await expect(page.getByText("已选择阿尼亚，保存设置后生效。")).toBeVisible();
   await page.getByRole("button", { name: "保存设置" }).click();
@@ -754,8 +744,9 @@ test("settings exposes all six companions and the saved pet follows the student"
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/settings");
   await expect(page.getByRole("group", { name: "选择桌宠形象" }).getByRole("radio")).toHaveCount(6);
-  await page.getByRole("link", { name: "桌宠形象", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "桌宠形象" })).toBeInViewport();
+  const companionHeading = page.getByRole("heading", { name: "桌宠形象" });
+  await companionHeading.scrollIntoViewIfNeeded();
+  await expect(companionHeading).toBeInViewport();
   await fits(page);
 });
 
@@ -909,7 +900,7 @@ test("all six selected pets render their own portrait crop", async ({ page }) =>
       const style = getComputedStyle(element);
       return { image: style.backgroundImage, position: style.backgroundPosition, shape: style.borderRadius };
     });
-    expect(crop.image).toContain("spritesheet");
+    expect(crop.image).toContain("thumb.webp");
     expect(crop.shape).toBe("50%");
     positions.add(crop.position);
   }

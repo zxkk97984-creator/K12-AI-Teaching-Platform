@@ -1,7 +1,7 @@
-import { COMPANION_PETS, getSpriteStyle, type CompanionPetId } from "./lib/sprite";
+import { COMPANION_PETS, SPRITE_CELL_HEIGHT, SPRITE_CELL_WIDTH, type CompanionPetId } from "./lib/sprite";
 
 const PREVIEW_WIDTH = 76;
-const PREVIEW_HEIGHT = Math.round(PREVIEW_WIDTH * 208 / 192);
+const PREVIEW_HEIGHT = Math.round(PREVIEW_WIDTH * SPRITE_CELL_HEIGHT / SPRITE_CELL_WIDTH);
 
 export function CompanionPetPicker({
   value,
@@ -32,7 +32,10 @@ export function CompanionPetPicker({
           className="settings-pet-preview"
           aria-hidden="true"
           style={{
-            ...getSpriteStyle("idle", 0, PREVIEW_WIDTH, pet.id),
+            backgroundImage: `url(${pet.thumbnailUrl})`,
+            backgroundRepeat: "no-repeat",
+            backgroundSize: `${PREVIEW_WIDTH}px ${PREVIEW_HEIGHT}px`,
+            backgroundPosition: "0px 0px",
             width: PREVIEW_WIDTH,
             height: PREVIEW_HEIGHT,
           }}

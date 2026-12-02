@@ -11,6 +11,8 @@ import { useLearningPageContext } from "../../features/companion/useLearningPage
 import { openCompanion } from "../../features/companion/openCompanion";
 import { InteractiveLearningLinks } from "../../features/interactive/InteractiveLearningLinks";
 import { useAccount } from "../../features/identity/AccountContext";
+import { navigate } from "../../features/identity/session";
+import { peekCached, setCached } from "../../shared/cache/readCache";
 import { useChapterNarration } from "../../features/content/useChapterNarration";
 import { chapterNarrationSegments, selectionNarrationSegments } from "../../features/content/chapterNarration";
 import { ReaderNarrationPanel } from "../../features/content/ReaderNarrationPanel";
@@ -72,12 +74,18 @@ export function ChapterReaderPage() {
   useEffect(() => {
     if (!courseId) return;
     let active = true;
+    const cacheKey = `courses:detail:${account?.user.id ?? "anon"}:${courseId}:${scope ?? "learner"}:${stage ?? ""}`;
+    const cached = directoryAttempt === 0 ? peekCached<CourseSummaryDTO>(cacheKey) : null;
+    if (cached) setDirectory(cached.data);
     setDirectoryFailed(false);
     void getCourse(courseId, scope, stage).then((course) => {
-      if (active) setDirectory(course);
-    }).catch(() => { if (active) setDirectoryFailed(true); });
+      if (active) {
+        setCached(cacheKey, course, { staleTimeMs: 30_000, maxAgeMs: 5 * 60_000 });
+        setDirectory(course);
+      }
+    }).catch(() => { if (active && !cached) setDirectoryFailed(true); });
     return () => { active = false; };
-  }, [courseId, directoryAttempt, scope, stage]);
+  }, [courseId, directoryAttempt, scope, stage, account?.user.id]);
 
   useEffect(() => {
     if (state.kind !== "ready") return;
@@ -129,7 +137,7 @@ export function ChapterReaderPage() {
         const variant = chapter.variants?.find((item) => item.chapter_id === event.target.value);
         if (!variant) return;
         const url = new URL(libraryDetailHref(`/chapters/${variant.chapter_id}`), window.location.origin);
-        url.searchParams.set("stage", variant.stage); window.location.assign(`${url.pathname}${url.search}`);
+        url.searchParams.set("stage", variant.stage); navigate(`${url.pathname}${url.search}`);
       }}>{chapter.variants.map((item) => <option key={item.chapter_id} value={item.chapter_id}>{LIBRARY_STAGES.find(([value]) => value === item.stage)?.[1] ?? item.stage}</option>)}</select></label> : null}
       <div className="reader-font-controls" role="group" aria-label="正文字号">
         <button type="button" aria-label="减小正文字号" disabled={fontSize <= 16} onClick={() => setFontSize((n) => n - 1)}>A−</button>

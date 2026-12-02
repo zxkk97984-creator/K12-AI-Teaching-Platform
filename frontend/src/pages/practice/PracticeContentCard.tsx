@@ -15,6 +15,6 @@ export function PracticeContentCard({ className = "", cover, category, title, de
 }) {
   return <article className={`practice-content-card ${className}`} data-testid="practice-content-card">
     {cover ? <div className="practice-card-cover">{cover}</div> : null}
-    <div className="practice-card-body"><div className="practice-card-eyebrow"><span>{category}</span>{status}</div><h2>{title}</h2>{description ? <p className="practice-card-description" title={description}>{description}</p> : null}{meta ? <p className="practice-list-meta">{meta}</p> : null}{progress}<div className="practice-card-actions" data-pet-avoid>{actions}</div></div>
+    <div className="practice-card-body"><div className="practice-card-eyebrow"><span title={category}>{category}</span>{status}</div><h2 title={title}>{title}</h2>{description ? <p className="practice-card-description" title={description}>{description}</p> : null}{meta ? <p className="practice-list-meta">{meta}</p> : null}{progress}<div className="practice-card-actions" data-pet-avoid>{actions}</div></div>
   </article>;
 }

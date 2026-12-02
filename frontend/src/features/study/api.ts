@@ -118,7 +118,14 @@ export type PicturebookProgress = { story_id: string; page_index: number; update
 export type StudentPicturebook = {
   id: string; title: string; subtitle: string; image: string; topic: string; question: string;
   version: string; is_test_fixture?: boolean; credit?: string; credit_url?: string;
-  pages: Array<{ title: string; text: string; image?: string; caption?: string }>;
+  pages: Array<{
+    title: string;
+    text: string;
+    image?: string;
+    caption?: string;
+    audio?: string;
+    audio_voices?: Partial<Record<"stella" | "tide", string>>;
+  }>;
 };
 export type GuidedStudentAnimation = {
   id: string; title: string; subject: string; topic: string; stage: string;

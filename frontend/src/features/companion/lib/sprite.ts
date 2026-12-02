@@ -7,6 +7,7 @@ export const SPRITE_FRAME_MS = 220;
 export const SPRITE_CELL_WIDTH = 192;
 export const SPRITE_CELL_HEIGHT = 208;
 export const SPRITE_SHEET_URL = "/spritesheet-extended.webp";
+export const SPRITE_THUMB_URL = "/spritesheet-thumb.webp";
 
 export const COMPANION_PETS = [
   {
@@ -14,6 +15,7 @@ export const COMPANION_PETS = [
     displayName: "霜铃",
     description: "温柔可靠的银发学习伙伴。",
     spritesheetUrl: SPRITE_SHEET_URL,
+    thumbnailUrl: SPRITE_THUMB_URL,
     gridRows: SPRITE_GRID_ROWS,
     headCrop: { cellWidth: 70, left: 20, top: 6 },
   },
@@ -22,6 +24,7 @@ export const COMPANION_PETS = [
     displayName: "阿尼亚",
     description: "活泼可爱的粉发校园伙伴。",
     spritesheetUrl: "/pets/anya/spritesheet.webp",
+    thumbnailUrl: "/pets/anya/thumb.webp",
     gridRows: 9,
     headCrop: { cellWidth: 70, left: 17, top: 15 },
   },
@@ -30,6 +33,7 @@ export const COMPANION_PETS = [
     displayName: "哆啦A梦",
     description: "爱帮忙的蓝色机器猫伙伴。",
     spritesheetUrl: "/pets/doraemon/spritesheet.webp",
+    thumbnailUrl: "/pets/doraemon/thumb.webp",
     gridRows: 9,
     headCrop: { cellWidth: 62, left: 13, top: 8 },
   },
@@ -38,6 +42,7 @@ export const COMPANION_PETS = [
     displayName: "Kun Like",
     description: "抱着篮球、充满活力的小鸡伙伴。",
     spritesheetUrl: "/pets/kun-like/spritesheet.webp",
+    thumbnailUrl: "/pets/kun-like/thumb.webp",
     gridRows: 9,
     headCrop: { cellWidth: 60, left: 18, top: 5 },
   },
@@ -46,6 +51,7 @@ export const COMPANION_PETS = [
     displayName: "噜噜",
     description: "软萌安静、圆滚滚的治愈水豚。",
     spritesheetUrl: "/pets/lulu-capybara/spritesheet.webp",
+    thumbnailUrl: "/pets/lulu-capybara/thumb.webp",
     gridRows: 9,
     headCrop: { cellWidth: 52, left: 8, top: 3 },
   },
@@ -54,6 +60,7 @@ export const COMPANION_PETS = [
     displayName: "小新",
     description: "古灵精怪的幼儿园小伙伴。",
     spritesheetUrl: "/pets/shinchan/spritesheet.webp",
+    thumbnailUrl: "/pets/shinchan/thumb.webp",
     gridRows: 9,
     headCrop: { cellWidth: 54, left: 10, top: 4 },
   },

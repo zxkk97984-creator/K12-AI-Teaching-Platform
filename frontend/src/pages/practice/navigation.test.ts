@@ -26,4 +26,9 @@ describe("practice navigation boundaries", () => {
     expect(historyLocation(new URLSearchParams("q=all"))).toBe("/history?q=all");
     expect(historyLocation(new URLSearchParams("q=0"))).toBe("/history?q=0");
   });
+  it("allows returning to a 3D scene path while rejecting query or traversal tricks", () => {
+    expect(practiceReturn("/experiences-3d/knowledge-galaxy")).toBe("/experiences-3d/knowledge-galaxy");
+    expect(practiceReturn("/experiences-3d/knowledge-galaxy?x=1")).toBeNull();
+    expect(practiceReturn("/experiences-3d/knowledge-galaxy/extra")).toBeNull();
+  });
 });

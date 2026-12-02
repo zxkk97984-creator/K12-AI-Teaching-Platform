@@ -179,9 +179,22 @@ export function useCompanionPosition(
       return;
     }
     let frame = 0;
+    let debounceTimer = 0;
+    const dedupeAxis = (values: number[], limit = 24): number[] => {
+      const seen = new Set<number>();
+      const out: number[] = [];
+      for (const value of values) {
+        const bucket = Math.round(value / 4);
+        if (seen.has(bucket)) continue;
+        seen.add(bucket);
+        out.push(value);
+        if (out.length >= limit) break;
+      }
+      return out;
+    };
     const update = () => {
       frame = 0;
-      if (manuallyPlaced.current) return;
+      if (manuallyPlaced.current || document.visibilityState === "hidden") return;
       const nav = document.querySelector(".k12-mobile-nav")?.getBoundingClientRect();
       const viewport = { width: window.innerWidth, height: nav?.height && nav.top > 0 ? Math.min(nav.top, window.innerHeight) : window.innerHeight };
       const blockers = [...document.querySelectorAll<HTMLElement>(avoidSelectors)]
@@ -194,12 +207,14 @@ export function useCompanionPosition(
           candidate.y < rect.bottom && candidate.y + size.height > rect.top,
         );
         if (!collides(preferred)) return preferred;
-        const xs = [preferred.x, 8, viewport.width - size.width - 8];
-        const ys = [preferred.y, 8, viewport.height - size.height - 8];
+        const rawXs = [preferred.x, 8, viewport.width - size.width - 8];
+        const rawYs = [preferred.y, 8, viewport.height - size.height - 8];
         for (const rect of blockers) {
-          xs.push(rect.left - size.width - 6, rect.right + 6);
-          ys.push(rect.top - size.height - 6, rect.bottom + 6);
+          rawXs.push(rect.left - size.width - 6, rect.right + 6);
+          rawYs.push(rect.top - size.height - 6, rect.bottom + 6);
         }
+        const xs = dedupeAxis(rawXs);
+        const ys = dedupeAxis(rawYs);
         let best: Point | undefined;
         let distance = Infinity;
         for (const x of xs) for (const y of ys) {
@@ -218,22 +233,32 @@ export function useCompanionPosition(
       const point = full ?? (compact ? locate(avatarSize) : undefined) ?? defaultDockPosition(viewport, compact ? avatarSize : fullSize.current);
       setAutoPlacement(previous => previous?.point.x === point.x && previous.point.y === point.y && previous.compact === compact ? previous : { point, compact });
     };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const scheduleImmediate = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const scheduleDeferred = () => {
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = 0;
+        scheduleImmediate();
+      }, 60);
+    };
     update();
     if (!compactFallback && !/^\/(?:workbench|animations|activities|resources)(?:[/?]|$)/.test(avoidKey ?? "")) return;
     const scope = document.querySelector(".app-shell") ?? document.body;
-    const mutations = new MutationObserver(schedule);
+    const mutations = new MutationObserver(scheduleDeferred);
     mutations.observe(scope, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-focus-mode", "hidden", "open", "class"] });
-    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleImmediate);
     resize?.observe(scope);
-    window.addEventListener("resize", schedule);
-    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("resize", scheduleImmediate);
+    window.addEventListener("scroll", scheduleDeferred, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      if (debounceTimer) window.clearTimeout(debounceTimer);
       resize?.disconnect();
       mutations.disconnect();
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", scheduleImmediate);
+      window.removeEventListener("scroll", scheduleDeferred, true);
     };
   }, [avoidKey, avoidSelectors, parkingTarget, compactFallback, actualDockSize.height, actualDockSize.width]);
 
@@ -243,7 +268,9 @@ export function useCompanionPosition(
       move(clampDock(current.current, { width: window.innerWidth, height: window.innerHeight }, actualDockSize));
       return;
     }
+    let frame = 0;
     const update = () => {
+      frame = 0;
       const slot = document.querySelector(parkingTarget);
       if (!slot) {
         setParked(false);
@@ -261,14 +288,18 @@ export function useCompanionPosition(
       );
       setParked(!manuallyPlaced.current);
     };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
     repark.current = update;
     update();
     const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     const slot = document.querySelector(parkingTarget);
     if (slot) observer?.observe(slot);
-    const mutations = new MutationObserver(update);
-    mutations.observe(document.body, {
+    const scope = document.querySelector(".app-shell") ?? document.body;
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(scope, {
       childList: true,
       subtree: true,
       ...(avoidSelectors
@@ -282,14 +313,15 @@ export function useCompanionPosition(
           }
         : {}),
     });
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, { passive: true, capture: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
     return () => {
+      cancelAnimationFrame(frame);
       observer?.disconnect();
       mutations.disconnect();
       repark.current = () => {};
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
     };
   }, [parkingTarget, key, avoidSelectors, compactSize, actualDockSize.height, actualDockSize.width]);
   useEffect(() => {

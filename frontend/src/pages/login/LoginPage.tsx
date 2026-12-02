@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { login } from "../../features/identity/api";
 import { navigate } from "../../features/identity/session";
-import { ExplorationArtwork, WelcomeBrand, WelcomeIcon } from "../welcome/WelcomeVisuals";
+import { preloadAppLayout, preloadPage } from "../../app/routing/pages";
+import { LoginBookplateArtwork, WelcomeBrand, WelcomeIcon } from "../welcome/WelcomeVisuals";
 import "../welcome/welcome-shared.css";
 import "./login.css";
 
@@ -16,17 +17,25 @@ export function LoginPage() {
   const submitting = useRef(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
-  useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
+
   useEffect(() => {
     const title = document.title;
     document.title = "登录 · 霜铃 K12";
-    return () => { document.title = title; };
+    return () => {
+      document.title = title;
+    };
   }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (submitting.current) return;
-    if (!username.trim() || !password) { setError("请输入用户名和密码。"); return; }
+    if (!username.trim() || !password) {
+      setError("请输入用户名和密码。");
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     setError(null);
@@ -42,32 +51,173 @@ export function LoginPage() {
     }
   }
 
-  return <div className="welcome-surface od-login">
-    <header className="od-login-header"><WelcomeBrand /><Link className="od-login-back" to="/"><span aria-hidden="true">←</span> 产品介绍</Link></header>
-    <main className="od-login-layout">
-      <section className="od-login-story" aria-label="欢迎来到霜铃">
-        <p className="welcome-kicker">让好奇，成为学习的开始</p>
-        <h2>每一点好奇，<br />都值得被认真回答。</h2>
-        <p className="od-login-story-copy">读一本书，问一个问题，试一个新想法。<br />霜铃陪你，把小小的发现连成成长的足迹。</p>
-        <div className="od-login-art"><ExplorationArtwork /><span>今天，也向新知识靠近一点。</span></div>
-        <div className="od-login-story-footer"><span><WelcomeIcon kind="book" />四档学段</span><span><WelcomeIcon kind="chat" />AI 学习伙伴</span><span><WelcomeIcon kind="memory" />个人记忆</span></div>
-      </section>
-      <section className="od-login-panel" aria-labelledby="login-form-title">
-        <span className="od-login-panel-mark" aria-hidden="true"><WelcomeIcon kind="book" /></span>
-        <p className="od-login-greeting">欢迎回来</p>
-        <h1 id="login-form-title">登录学习空间</h1>
-        <p className="od-login-subtitle">接着上次的发现，继续向前。</p>
-        <form noValidate aria-busy={busy} onSubmit={(event) => void submit(event)}>
-          {error && <p id="login-error" className="od-login-error" role="alert" tabIndex={-1} ref={errorRef}><span aria-hidden="true">!</span>{error}</p>}
-          <div className="od-login-field"><label htmlFor="login-username">用户名</label><input id="login-username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required readOnly={busy} aria-invalid={Boolean(error)} aria-describedby={error ? "login-error" : undefined} placeholder="输入你的账号" value={username} onChange={(event) => { setUsername(event.target.value); setError(null); }} /></div>
-          <div className="od-login-field"><label htmlFor="login-password">密码</label><div className="od-login-password"><input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required readOnly={busy} aria-invalid={Boolean(error)} aria-describedby={[error ? "login-error" : "", capsLock ? "login-caps-lock" : ""].filter(Boolean).join(" ") || undefined} placeholder="输入你的密码" value={password} onChange={(event) => { setPassword(event.target.value); setError(null); }} onKeyUp={event => setCapsLock(event.getModifierState("CapsLock"))} onBlur={() => setCapsLock(false)} /><button type="button" className="od-login-password-toggle" aria-label={showPassword ? "隐藏密码" : "显示密码"} aria-pressed={showPassword} aria-controls="login-password" onClick={() => setShowPassword(value => !value)}><WelcomeIcon kind={showPassword ? "eye-off" : "eye"} /></button></div>{capsLock && <p className="od-login-caps" id="login-caps-lock" role="status">大写锁定已开启</p>}</div>
-          <button className="od-login-submit" type="submit" disabled={busy}><span>{busy ? "正在登录…" : "登录并继续"}</span>{busy ? <span className="od-login-spinner" aria-hidden="true" /> : <WelcomeIcon kind="arrow" />}</button>
-          <span className="sr-only" role="status">{busy ? "正在验证账号，请稍候。" : ""}</span>
-        </form>
-        <p className="od-login-help">账号或密码有疑问？请联系演示管理员。</p>
-        <div className="od-login-privacy"><span aria-hidden="true">✦</span><p>比赛演示使用合成账号，暂不开放自助注册。<br />登录后按年级进入相应学段的学习空间。</p></div>
-      </section>
-    </main>
-    <footer className="od-login-footer">霜铃 K12 <span aria-hidden="true">·</span> 每一次探索，都有新的可能。</footer>
-  </div>;
+  return (
+    <div className="welcome-surface od-login">
+      <header className="od-login-header">
+        <WelcomeBrand />
+        <Link className="od-login-back" to="/">
+          <span aria-hidden="true">←</span> 产品介绍
+        </Link>
+      </header>
+
+      <main className="od-login-layout">
+        <section className="od-login-story" aria-label="欢迎来到霜铃">
+          <p className="welcome-kicker">让好奇，成为学习的开始</p>
+          <h2>
+            每一点好奇，
+            <br />
+            都值得被认真回答。
+          </h2>
+          <p className="od-login-story-copy">
+            读一本书，问一个问题，试一个新想法。
+            <br />
+            霜铃陪你，把小小的发现连成成长的足迹。
+          </p>
+
+          <figure className="od-login-plate">
+            <LoginBookplateArtwork />
+            <figcaption>今天，也向新知识靠近一点。</figcaption>
+          </figure>
+
+          <div className="od-login-story-footer">
+            <span>
+              <WelcomeIcon kind="book" />
+              四档学段
+            </span>
+            <span>
+              <WelcomeIcon kind="chat" />
+              AI 学习伙伴
+            </span>
+            <span>
+              <WelcomeIcon kind="memory" />
+              个人记忆
+            </span>
+          </div>
+        </section>
+
+        <section className="od-login-panel" aria-labelledby="login-form-title">
+          <div className="od-login-panel-head">
+            <div>
+              <p className="od-login-greeting">欢迎回来</p>
+              <h1 id="login-form-title">登录学习空间</h1>
+            </div>
+            <span className="od-login-seal" aria-hidden="true">
+              霜铃
+            </span>
+          </div>
+          <p className="od-login-subtitle">接着上次的发现，继续向前。</p>
+
+          <form
+            method="post"
+            noValidate
+            aria-busy={busy}
+            aria-labelledby="login-form-title"
+            onFocus={() => {
+              preloadAppLayout();
+              preloadPage("/workbench");
+            }}
+            onSubmit={(event) => void submit(event)}
+          >
+            {error && (
+              <p id="login-error" className="od-login-error" role="alert" tabIndex={-1} ref={errorRef}>
+                <span aria-hidden="true">!</span>
+                {error}
+              </p>
+            )}
+
+            <div className="od-login-field">
+              <label htmlFor="login-username">用户名</label>
+              <input
+                id="login-username"
+                name="username"
+                type="text"
+                autoComplete="username"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="next"
+                required
+                readOnly={busy}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "login-error" : undefined}
+                placeholder="输入你的账号"
+                value={username}
+                onChange={(event) => {
+                  setUsername(event.target.value);
+                  setError(null);
+                }}
+              />
+            </div>
+
+            <div className="od-login-field">
+              <label htmlFor="login-password">密码</label>
+              <div className="od-login-password">
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  enterKeyHint="done"
+                  required
+                  readOnly={busy}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={
+                    [error ? "login-error" : "", capsLock ? "login-caps-lock" : ""].filter(Boolean).join(" ") ||
+                    undefined
+                  }
+                  placeholder="输入你的密码"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setError(null);
+                  }}
+                  onKeyUp={(event) => setCapsLock(event.getModifierState("CapsLock"))}
+                  onBlur={() => setCapsLock(false)}
+                />
+                <button
+                  type="button"
+                  className="od-login-password-toggle"
+                  aria-label={showPassword ? "隐藏密码" : "显示密码"}
+                  aria-pressed={showPassword}
+                  aria-controls="login-password"
+                  onClick={() => setShowPassword((value) => !value)}
+                >
+                  <WelcomeIcon kind={showPassword ? "eye-off" : "eye"} />
+                </button>
+              </div>
+              {capsLock && (
+                <p className="od-login-caps" id="login-caps-lock" role="status">
+                  大写锁定已开启
+                </p>
+              )}
+            </div>
+
+            <button className="od-login-submit" type="submit" disabled={busy}>
+              <span>{busy ? "正在登录…" : "登录并继续"}</span>
+              {busy ? <span className="od-login-spinner" aria-hidden="true" /> : <WelcomeIcon kind="arrow" />}
+            </button>
+
+            <span className="sr-only" role="status">
+              {busy ? "正在验证账号，请稍候。" : ""}
+            </span>
+          </form>
+
+          <p className="od-login-help">账号或密码有疑问？请联系演示管理员。</p>
+
+          <div className="od-login-privacy">
+            <span aria-hidden="true">✦</span>
+            <p>
+              比赛演示使用合成账号，暂不开放自助注册。
+              <br />
+              登录后按年级进入相应学段的学习空间。
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="od-login-footer">
+        霜铃 K12 <span aria-hidden="true">·</span> 每一次探索，都有新的可能。
+      </footer>
+    </div>
+  );
 }

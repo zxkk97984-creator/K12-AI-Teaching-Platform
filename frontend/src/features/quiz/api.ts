@@ -24,7 +24,14 @@ export type StudentGenerationJob = {
   source_message_id?: string | null;
   chapter_id?: string | null;
   fixture?: boolean;
-  request_summary?: { topic?: string; count?: number; generated_count?: number; chapter_id?: string | null };
+  created_at?: string;
+  request_summary?: {
+    topic?: string;
+    count?: number;
+    generated_count?: number;
+    progress_phase?: "THINKING" | "WRITING" | "VALIDATING" | "RETRYING" | null;
+    chapter_id?: string | null;
+  };
 };
 export type ConversationQuizOptions = {
   stage: string;
@@ -146,10 +153,19 @@ export function getQuizHistory(sessionId: string): Promise<{ quiz_session_id: st
 export function generateQuiz(
   chapterId: string,
   idempotencyKey: string,
-): Promise<{ job: { id: string; status: string; error_code: string | null }; quiz: QuizSessionDTO | null }> {
+  options?: { knowledgePointIds?: string[] },
+): Promise<{
+  job: StudentGenerationJob;
+  quiz: QuizSessionDTO | null;
+}> {
+  const knowledgePointIds = options?.knowledgePointIds?.filter(Boolean);
   return request(`${API_BASE}/quiz-generation-jobs`, {
     method: "POST",
-    body: JSON.stringify({ chapter_id: chapterId, idempotency_key: idempotencyKey }),
+    body: JSON.stringify({
+      chapter_id: chapterId,
+      idempotency_key: idempotencyKey,
+      ...(knowledgePointIds?.length ? { knowledge_point_ids: knowledgePointIds } : {}),
+    }),
   }, true);
 }
 
@@ -157,6 +173,11 @@ export function getQuizGenerationJob(jobId: string): Promise<{
   job: StudentGenerationJob;
 }> {
   return request(`${API_BASE}/quiz-generation-jobs/${encodeURIComponent(jobId)}`);
+}
+
+export function listStudentQuizJobs(chapterId?: string): Promise<{ items: StudentGenerationJob[]; total?: number }> {
+  const query = chapterId ? `?chapter_id=${encodeURIComponent(chapterId)}` : "";
+  return request(`${API_BASE}/quiz-generation-jobs${query}`);
 }
 
 export function listConversationQuizJobs(conversationId: string): Promise<{ items: StudentGenerationJob[] }> {

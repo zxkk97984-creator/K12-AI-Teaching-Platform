@@ -74,8 +74,10 @@
   padding: 20px;
   border-color: var(--home-hero-line);
   border-radius: var(--home-hero-radius);
-  background: var(--student-paper);
-  box-shadow: 0 3px 12px #315f7d06;
+  background-color: var(--student-paper);
+  background-image: linear-gradient(135deg, transparent 0%, rgba(255, 255, 255, 0.55) 100%);
+  box-shadow: var(--student-shadow-card);
+  transition: box-shadow 200ms ease, border-color 200ms ease;
 }
 .app-shell[data-student-visual] .od-home .home-recommendation header {
   grid-column: 1 / -1;
@@ -162,9 +164,10 @@
 }
 .app-shell[data-student-visual] .od-home .od-home-continue {
   padding: 16px;
-  border-color: var(--student-line);
-  background: var(--home-link-surface);
-  box-shadow: none;
+  border-color: var(--student-continue-line, var(--student-line));
+  background: linear-gradient(108deg, var(--student-continue-surface, var(--home-link-surface)) 0%, var(--student-continue-end, #f7faff) 100%);
+  box-shadow: var(--student-shadow-card);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
 }
 .app-shell[data-student-visual] .od-home .od-home-copy { gap: 16px; }
 .app-shell[data-student-visual] .od-home .home-continue-icon {
@@ -176,6 +179,7 @@
   border-radius: 50%;
   color: var(--student-action);
   background: var(--student-surface);
+  box-shadow: 0 2px 8px rgba(36, 95, 152, 0.1), inset 0 0 0 1px rgba(186, 213, 233, 0.55);
 }
 .app-shell[data-student-visual] .od-home .od-home-copy h2 { font-size: 20px; font-weight: 650; }
 .app-shell[data-student-visual] .od-home .od-home-actions .od-home-primary {
@@ -184,6 +188,8 @@
   background: var(--student-surface);
   padding: 8px 16px;
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(36, 95, 152, 0.08);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 .app-shell[data-student-visual] .od-home .od-home-section-head { margin-bottom: 10px; gap: 12px; }
 .app-shell[data-student-visual] .od-home .od-home-section-head h2 {
@@ -208,7 +214,8 @@
   padding: 16px;
   align-content: stretch;
   border-color: var(--student-line);
-  box-shadow: none;
+  box-shadow: var(--student-shadow-card);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 .app-shell[data-student-visual] .od-home .home-content-icon {
   grid-column: 1;
@@ -220,6 +227,7 @@
   border-radius: 12px;
   background: var(--home-category);
   color: var(--home-category-ink);
+  box-shadow: inset 0 0 0 1px rgba(42, 34, 22, 0.04);
 }
 .app-shell[data-student-visual] .od-home .od-stage-path-grid :is(small, h3, p, a) { grid-column: 2; }
 .app-shell[data-student-visual] .od-home .od-stage-path-grid small { color: var(--student-muted); font-size: 13px; }
@@ -234,11 +242,12 @@
   border-radius: 10px;
   background: var(--home-link-surface);
   justify-self: start;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 .app-shell[data-student-visual] .od-home .od-stage-path-grid:has(> article:only-child) { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
 .app-shell[data-student-visual] .od-home .od-stage-path-grid > article:only-child { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-rows: auto auto auto; }
 .app-shell[data-student-visual] .od-home .od-stage-path-grid > article:only-child > a { grid-column: 3; grid-row: 1 / span 3; align-self: center; }
-.app-shell[data-student-visual] .od-home .od-home-book { box-shadow: none; border-color: var(--student-line); }
+.app-shell[data-student-visual] .od-home .od-home-book { box-shadow: var(--student-shadow-card); border-color: var(--student-line); transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
 .app-shell[data-student-visual] .od-home .od-home-book > div { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; }
 .app-shell[data-student-visual] .od-home .od-home-book div > a { font-size: 14px; }
 .app-shell[data-student-visual] .od-home .od-home-books:has(> article:only-child) { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
@@ -249,15 +258,19 @@
   padding: 0 16px;
   border: 1px solid var(--student-line);
   border-radius: var(--student-radius-card);
+  box-shadow: var(--student-shadow-card);
   overflow: hidden;
 }
 .app-shell[data-student-visual] .od-home .od-home-activity li { padding: 12px 0; }
 .app-shell[data-student-visual] .od-home .od-home-activity li:last-child { border-bottom: 0; }
 @media (hover: hover) {
-  .app-shell[data-student-visual] .od-home .home-recommendation-action:hover { background: var(--home-entry-hover); color: var(--home-entry-ink); }
+  .app-shell[data-student-visual] .od-home .home-recommendation-action:hover { background: var(--home-entry-hover); color: var(--home-entry-ink); box-shadow: 0 4px 14px rgba(41, 53, 69, 0.14); transform: translateY(-1px); }
+  .app-shell[data-student-visual] .od-home .od-stage-path-grid article:hover,
+  .app-shell[data-student-visual] .od-home .od-home-resources article:hover,
+  .app-shell[data-student-visual] .od-home .od-home-book:hover { transform: translateY(-2px); box-shadow: var(--student-shadow-card-hover); border-color: color-mix(in srgb, var(--student-accent-line) 65%, var(--student-line)); }
   .app-shell[data-student-visual] .od-home .od-home-actions .od-home-primary:hover,
   .app-shell[data-student-visual] .od-home .od-stage-path-grid a:hover,
-  .app-shell[data-student-visual] .od-home .od-home-book div > a:hover { background: #e1eef9; color: var(--student-action-hover); }
+  .app-shell[data-student-visual] .od-home .od-home-book div > a:hover { background: #e1eef9; color: var(--student-action-hover); text-decoration: none; }
 }
 .app-shell[data-student-visual] .od-home .home-recommendation-action:active { background: var(--home-entry-active); color: var(--home-entry-ink); }
 @media (max-width: 1023px) {

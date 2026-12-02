@@ -16,7 +16,9 @@ export function scopedUrl(path: string, scope?: AccessScope): string {
 
 export function libraryReturn(search = window.location.search): string {
   const value = new URLSearchParams(search).get("returnTo");
-  if (!value || (value !== "/resources" && !value.startsWith("/resources?"))) return "/resources";
+  if (!value) return "/resources";
+  if (/^\/experiences-3d\/[a-z0-9-]+$/.test(value)) return value;
+  if (value !== "/resources" && !value.startsWith("/resources?")) return "/resources";
   try {
     const url = new URL(value, "http://localhost");
     return url.pathname === "/resources" ? `${url.pathname}${url.search}` : "/resources";

@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
-import type { CardDTO, MessageDTO } from "./types";
+import type { CardDTO, MessageDTO, RunStatus } from "./types";
 import { LookupCards } from "./LookupCards";
 import { CompanionHeadAvatar, useCompanionName } from "../companion/CompanionAvatar";
 function FixtureBadge() {
@@ -110,19 +110,55 @@ function ReplyActions({ messageId, text }: { messageId: string; text: string }) 
     timer.current = window.setTimeout(() => setCopyState(""), 1500);
   };
   return <div className="conv-message-actions">
-    <button type="button" className="secondary" onClick={() => void copy()} aria-label="复制回复">{copyState || "复制"}</button>
+    <button type="button" className="secondary conv-action-chip" onClick={() => void copy()} aria-label="复制回复">
+      {copyState === "已复制"
+        ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+        : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>}
+      <span>{copyState || "复制"}</span>
+    </button>
     <span className="sr-only" role="status">{copyState}</span>
     <ReplyNarrationControl messageId={messageId} text={text} />
   </div>;
 }
 
 /** A provisional answer is never offered as a finished, copyable card. */
-export function StreamingMessageView({ text }: { text: string | null }) {
+export function StreamingMessageView({
+  text,
+  status,
+  progressLabel,
+}: {
+  text: string | null;
+  status?: RunStatus | null;
+  progressLabel?: string | null;
+}) {
   const companionName = useCompanionName();
+  const waitText =
+    progressLabel || (status === "QUEUED" ? "正在排队等待老师…" : "正在思考你的问题…");
   return (
-    <li className="conv-message conv-message-assistant conv-message-streaming" data-testid="streaming-message" aria-live="off">
-      <div className="conv-assistant-author"><CompanionHeadAvatar /><strong>{companionName}</strong><span className="conv-streaming-label">正在回复</span></div>
-      {text ? <SafeMarkdown text={text} /> : <p className="conv-streaming-wait">正在思考你的问题…</p>}
+    <li
+      className="conv-message conv-message-assistant conv-message-streaming"
+      data-testid="streaming-message"
+      aria-live="off"
+    >
+      <div className="conv-assistant-author">
+        <CompanionHeadAvatar />
+        <strong>{companionName}</strong>
+        <span className="conv-streaming-label">
+          {text ? <span className="conv-streaming-dot" aria-hidden="true" /> : null}
+          <span>{text ? "正在回复" : "处理中"}</span>
+        </span>
+      </div>
+      {text ? (
+        <div className="conv-streaming-body">
+          <SafeMarkdown text={text} />
+          <span className="conv-streaming-cursor" aria-hidden="true" />
+        </div>
+      ) : (
+        <p className="conv-streaming-wait" role="status" data-testid="streaming-status">
+          <span className="conv-streaming-dot" aria-hidden="true" />
+          <span>{waitText}</span>
+        </p>
+      )}
     </li>
   );
 }

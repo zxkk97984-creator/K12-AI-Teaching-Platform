@@ -1,11 +1,42 @@
-.grade-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
-.grade-picker > legend { margin-bottom: 15px; font-size: 15px; font-weight: 700; color: #24282b; }
-.grade-picker-groups { display: grid; gap: 16px; }
-.grade-picker-group { min-width: 0; }
-.grade-picker-group-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 9px; }
-.grade-picker-group-title strong { color: #343a3e; font-size: 14px; }
-.grade-picker-group-title small { color: #7b7f80; font-size: 12px; }
-.grade-picker-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.grade-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.grade-picker > legend {
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--student-ink, var(--visual-ink, #24282b));
+}
+.grade-picker-groups {
+  display: grid;
+  gap: 16px;
+}
+.grade-picker-group {
+  min-width: 0;
+}
+.grade-picker-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.grade-picker-group-title strong {
+  color: var(--student-ink, var(--visual-ink, #343a3e));
+  font-size: 13.5px;
+  font-weight: 680;
+}
+.grade-picker-group-title small {
+  color: var(--student-muted, var(--visual-muted, #737779));
+  font-size: 12px;
+}
+.grade-picker-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
 .grade-picker-options label {
   display: flex;
   min-width: 0;
@@ -13,20 +44,42 @@
   justify-content: center;
   min-height: 42px;
   padding: 8px;
-  border: 1px solid #dfe1de;
-  border-radius: 8px;
-  background: var(--visual-surface, #fff);
-  color: #34383b;
+  border: 1px solid var(--student-line, var(--visual-line, #dfe1de));
+  border-radius: var(--student-radius-control, 10px);
+  background: var(--student-surface, var(--visual-surface, #fff));
+  color: var(--student-ink, var(--visual-ink, #34383b));
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
-  transition: border-color .15s, background-color .15s;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
-.grade-picker-options label:hover { border-color: #b39953; background: #fffdf5; }
-.grade-picker-options label.is-selected { border-color: #ad8529; background: #fff3ca; color: #654b0a; }
-.grade-picker-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.grade-picker-options label:has(input:focus-visible) { outline: 1px solid var(--sl-focus); outline-offset: 2px; }
+.grade-picker-options label:hover {
+  border-color: var(--student-accent-line, var(--visual-accent-line, #b39953));
+  background: var(--student-hover, var(--visual-hover, #fffdf5));
+}
+.grade-picker-options label.is-selected {
+  border-color: var(--student-accent-line, var(--visual-accent-line, #ad8529));
+  background: var(--student-selected, var(--visual-selected, #fff3ca));
+  color: var(--student-accent-ink, var(--visual-accent-ink, #654b0a));
+  box-shadow: inset 0 0 0 1px var(--student-accent-line, var(--visual-accent-line, #ad8529));
+  font-weight: 700;
+}
+.grade-picker-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.grade-picker-options label:has(input:focus-visible) {
+  outline: 2px solid var(--sl-focus);
+  outline-offset: 2px;
+}
+
 @media (max-width: 420px) {
-  .grade-picker-options { gap: 7px; }
-  .grade-picker-options label { font-size: 13px; }
+  .grade-picker-options {
+    gap: 7px;
+  }
+  .grade-picker-options label {
+    font-size: 13px;
+  }
 }

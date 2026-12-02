@@ -89,4 +89,19 @@ describe("animation catalogue formats", () => {
     await screen.findByRole("heading", { name: lesson.title });
     expect(resourceApi.listResources).not.toHaveBeenCalled();
   });
+
+  it("offers primary learners a dedicated experiment tab", async () => {
+    account.profile.stage = "PRIMARY_LOWER";
+    vi.mocked(interactiveApi.listInteractive).mockResolvedValue({ stage: "PRIMARY_LOWER", items: [] });
+    render(<MemoryRouter><InteractiveCatalogPage /></MemoryRouter>);
+    const experimentTab = await screen.findByRole("button", { name: "互动实验" });
+    fireEvent.click(experimentTab);
+    await waitFor(() =>
+      expect(interactiveApi.listInteractive).toHaveBeenCalledWith(
+        "EXPERIMENT",
+        "",
+        expect.any(AbortSignal),
+      ),
+    );
+  });
 });

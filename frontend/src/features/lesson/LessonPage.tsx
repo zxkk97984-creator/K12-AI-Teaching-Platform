@@ -19,6 +19,8 @@ import type { LessonEventName, LessonPhaseDTO } from "./types";
 import "./lesson.css";
 import { ConversationContext } from "../conversation/ConversationProvider";
 import { isTerminal } from "../conversation/controller";
+import { StreamingMessageView } from "../conversation/MessageView";
+import "../conversation/conversation.css";
 
 const PHASE_STEPS: Array<{ id: string; label: string }> = [
   { id: "ORIENT", label: "定向" },
@@ -532,7 +534,7 @@ export function LessonPage() {
         </section>
       ) : null}
 
-      {messages.length > 0 ? (
+      {messages.length > 0 || (run && !TERMINAL.has(run.status)) ? (
         <section
           aria-label="老师的话"
           className="lesson-thread"
@@ -573,6 +575,13 @@ export function LessonPage() {
                 ) : null}
               </li>
             ))}
+            {run && !TERMINAL.has(run.status) ? (
+              <StreamingMessageView
+                text={run.draft_markdown ?? null}
+                status={run.status}
+                progressLabel={run.progress_label}
+              />
+            ) : null}
           </ol>
         </section>
       ) : null}
@@ -583,7 +592,7 @@ export function LessonPage() {
           data-testid="lesson-run"
           aria-label="老师状态"
         >
-          <span>{STATUS_TEXT[run.status] ?? run.status}</span>
+          <span>{run.progress_label || STATUS_TEXT[run.status] || run.status}</span>
           {run.fixture ? (
             <span className="lesson-fixture" data-testid="fixture-badge">
               合成夹具（非真实 Knodo）

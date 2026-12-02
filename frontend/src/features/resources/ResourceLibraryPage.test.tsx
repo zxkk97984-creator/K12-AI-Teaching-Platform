@@ -46,7 +46,8 @@ describe("shared teaching library", () => {
     fireEvent.click(screen.getByRole("button", { name: "动画讲解" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "实验" })).toBeNull());
     expect(screen.getByRole("heading", { name: "视频" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "（html）讲解" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "讲解" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "（html）讲解" })).toBeNull();
   });
 
   it("restores combined URL filters and keeps their exact return path on detail links", async () => {

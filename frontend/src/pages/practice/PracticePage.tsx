@@ -17,11 +17,14 @@ import {
   getQuizReview,
   getQuizResult,
   getQuizSession,
+  listStudentQuizJobs,
   repeatQuizSession,
   generateQuiz,
   getQuizGenerationJob,
   setQuizFavorite,
+  type StudentGenerationJob,
 } from "../../features/quiz/api";
+import { QuizGenerationProgress } from "../../features/conversation/QuizGenerationProgress";
 import { adoptUser, clearEntry, readEntry, writeEntry } from "../../features/quiz/cache";
 import type { QuizAnswer, QuizResultDTO, QuizReviewDTO, QuizSessionDTO } from "../../features/quiz/types";
 import { DIFFICULTY_LABEL, quizChapterRevision } from "../../features/quiz/types";
@@ -79,18 +82,31 @@ function restoredPosition(search: string | undefined, quiz: QuizSessionDTO): num
 
 type PracticeRoute = { pathname?: string; search?: string };
 
-async function waitForGeneratedQuiz(jobId: string): Promise<QuizSessionDTO> {
+async function waitForGeneratedQuiz(
+  jobId: string,
+  onProgress?: (job: StudentGenerationJob) => void,
+  isCancelled?: () => boolean,
+): Promise<QuizSessionDTO> {
   let delay = 700;
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    await new Promise((resolve) => window.setTimeout(resolve, delay));
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    if (isCancelled?.()) throw new Error("CANCELLED");
     const status = await getQuizGenerationJob(jobId);
+    if (isCancelled?.()) throw new Error("CANCELLED");
+    onProgress?.(status.job);
     if (status.job.quiz_session_id) return getQuizSession(status.job.quiz_session_id);
     if (["FAILED", "REJECTED"].includes(status.job.status)) {
-      throw new Error(status.job.error_code ? `题目生成未完成：${status.job.error_code}` : "题目生成未完成");
+      throw new Error(
+        status.job.error_detail
+          ? status.job.error_detail
+          : status.job.error_code
+            ? `题目生成未完成：${status.job.error_code}`
+            : "题目生成未完成",
+      );
     }
-    delay = Math.min(5000, Math.round(delay * 1.35));
+    await new Promise((resolve) => window.setTimeout(resolve, delay));
+    delay = Math.min(3500, Math.round(delay * 1.25));
   }
-  throw new Error("题目生成仍在进行，请稍后从进行中列表继续");
+  throw new Error("题目仍在后台生成中，可前往「历史记录」查看实时进度");
 }
 
 export function PracticePage({ pathname, search }: PracticeRoute = {}) {
@@ -102,6 +118,7 @@ export function PracticePage({ pathname, search }: PracticeRoute = {}) {
   const wantsStart = initial.get("start") === "1";
 
   const [phase, setPhase] = useState<Phase>("loading");
+  const [activeJob, setActiveJob] = useState<StudentGenerationJob | null>(null);
   const [chapter, setChapter] = useState<ChapterDetailDTO | null>(null);
   const [session, setSession] = useState<QuizSessionDTO | null>(null);
   const [favoritePending, setFavoritePending] = useState<string | null>(null);
@@ -204,13 +221,15 @@ export function PracticePage({ pathname, search }: PracticeRoute = {}) {
         // Student Designer jobs are queued. Refreshing this page must keep
         // observing the same job instead of issuing another paid request.
         const jobId = result.job.id;
+        setActiveJob(result.job);
         const url = new URL(window.location.href);
         url.searchParams.set("tab", "active");
         url.searchParams.set("job", jobId);
         window.history.replaceState(null, "", `${url.pathname}${url.search}`);
-        generated = await waitForGeneratedQuiz(jobId);
+        generated = await waitForGeneratedQuiz(jobId, (job) => setActiveJob(job));
       }
-      if (!generated) throw new Error("题目生成仍在进行，请稍后从进行中列表继续");
+      if (!generated) throw new Error("题目仍在后台生成中，可前往「历史记录」查看实时进度");
+      setActiveJob(null);
       setSession(generated);
       remember(generated);
       setIndex(0);
@@ -250,18 +269,47 @@ export function PracticePage({ pathname, search }: PracticeRoute = {}) {
         }
         if (generationJobId) {
           setPhase("creating");
-          const generated = await waitForGeneratedQuiz(generationJobId);
+          const generated = await waitForGeneratedQuiz(
+            generationJobId,
+            (job) => { if (!cancelled) setActiveJob(job); },
+            () => cancelled,
+          );
           if (cancelled) return;
+          setActiveJob(null);
           setSession(generated);
           remember(generated);
           setIndex(0);
           setPhase("ready");
-          navigate(`/practice/sessions/${generated.id}`);
+          navigate(`/practice/sessions/${generated.id}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`);
           return;
         }
         if (chapterId) {
-          const detail = await getChapter(chapterId).catch(() => null);
+          const [detail, existingJobs] = await Promise.all([
+            getChapter(chapterId).catch(() => null),
+            listStudentQuizJobs(chapterId).catch(() => ({ items: [] as StudentGenerationJob[] })),
+          ]);
           if (!cancelled && detail) setChapter(detail);
+          const running = existingJobs.items.find((item) => item.status === "QUEUED" || item.status === "RUNNING");
+          if (!cancelled && running) {
+            setActiveJob(running);
+            setPhase("creating");
+            const url = new URL(window.location.href);
+            url.searchParams.set("job", running.id);
+            window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+            const generated = await waitForGeneratedQuiz(
+              running.id,
+              (job) => { if (!cancelled) setActiveJob(job); },
+              () => cancelled,
+            );
+            if (cancelled) return;
+            setActiveJob(null);
+            setSession(generated);
+            remember(generated);
+            setIndex(0);
+            setPhase("ready");
+            navigate(`/practice/sessions/${generated.id}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`);
+            return;
+          }
         }
         const cached = readEntry(meBody.user.id, chapterId);
         if (cached) {
@@ -473,7 +521,12 @@ export function PracticePage({ pathname, search }: PracticeRoute = {}) {
     }
   };
 
-  const backLabel = returnTo === "/workbench" ? "返回学习首页" : returnTo === "/study" ? "返回学习中心" : returnTo?.startsWith("/history") ? "返回历史记录" : returnTo?.startsWith("/practice") ? "返回找练习" : "返回学习内容";
+  const backLabel = returnTo === "/workbench" ? "返回学习首页"
+    : returnTo === "/study" ? "返回学习中心"
+    : returnTo?.startsWith("/experiences-3d/knowledge-galaxy") ? "返回知识星系"
+    : returnTo?.startsWith("/experiences-3d/") ? "返回 3D 体验"
+    : returnTo?.startsWith("/history") ? "返回历史记录"
+    : returnTo?.startsWith("/practice") ? "返回找练习" : "返回学习内容";
 
   return (
     <main className={`practice-page practice-detail${showResult && finished ? " is-result-view" : ""}`} data-testid="practice-page">
@@ -485,7 +538,18 @@ export function PracticePage({ pathname, search }: PracticeRoute = {}) {
       {pageError ? <p className="practice-error" role="alert" data-testid="practice-error">{pageError}</p> : null}
       {phase === "loading" ? <p role="status" data-testid="practice-loading">正在读取练习…</p> : null}
       {(phase === "idle" || phase === "error" && chapter && !quizIdFromPath && !generationJobId) ? <section className="practice-starter" data-testid="practice-starter"><h2>{chapterId ? "开始这一章的练习" : "选择内容开始练习"}</h2><p>打开已有题目，或请 AI 根据本章内容生成一组新题。</p><div className="practice-actions">{chapterId ? <><button type="button" data-testid="start-quiz" onClick={() => void beginCreate()}>开始练习</button><button type="button" className="secondary" data-testid="generate-quiz" onClick={() => void generateNewQuiz()}>AI 生成一组</button></> : <a href="/practice">去找练习 →</a>}</div></section> : null}
-      {phase === "creating" ? <p role="status" data-testid="quiz-pending">正在准备题目…</p> : null}
+      {phase === "creating" ? (
+        <div className="practice-pending-box" role="status" data-testid="quiz-pending">
+          {activeJob ? (
+            <>
+              <QuizGenerationProgress job={activeJob} />
+              <p className="practice-muted">离开本页不会中断出题，你随时可以在「历史记录」或重新进入本页查看最新进度。</p>
+            </>
+          ) : (
+            <p>正在准备题目…</p>
+          )}
+        </div>
+      ) : null}
       {session ? <section className="practice-session" data-testid="practice-session" data-quiz-id={session.id} data-quiz-status={session.status}>
         {showResult && finished ? <>
           <div className="practice-meta"><p className="practice-source" data-testid="quiz-source">{session.source_kind === "AI_DRAFT" ? <span data-testid="quiz-notice">AI 生成草稿，未人工审校，仅供个人练习。</span> : session.source_label}</p><span className="practice-difficulty">{DIFFICULTY_LABEL[session.difficulty] ?? session.difficulty}</span></div>
@@ -519,7 +583,7 @@ export function PracticePage({ pathname, search }: PracticeRoute = {}) {
               </div>
               {session.questions.length > 1 ? <button type="button" className="secondary" data-testid="quiz-next" disabled={index >= session.questions.length - 1} onClick={() => goTo(index + 1)}>下一题 →</button> : null}
             </div> : null}
-            {finished ? <div className="practice-actions practice-finish-actions" data-pet-avoid><button type="button" data-testid="quiz-show-result" onClick={() => { const next = new URLSearchParams({ view: "result", q: String(index) }); if (lessonSessionId) next.set("session", lessonSessionId); if (returnTo) next.set("returnTo", returnTo); navigate(`/practice/sessions/${encodeURIComponent(session.id)}?${next}`); window.scrollTo(0, 0); }}>查看本次结果</button><a href="/workbench" data-testid="quiz-next-step">回首页查看学习建议 →</a></div> : null}
+            {finished ? <div className="practice-actions practice-finish-actions" data-pet-avoid><button type="button" data-testid="quiz-show-result" onClick={() => { const next = new URLSearchParams({ view: "result", q: String(index) }); if (lessonSessionId) next.set("session", lessonSessionId); if (returnTo) next.set("returnTo", returnTo); navigate(`/practice/sessions/${encodeURIComponent(session.id)}?${next}`); window.scrollTo(0, 0); }}>查看本次结果</button>{returnTo?.startsWith("/experiences-3d/") ? <a href={returnTo} data-testid="quiz-back-scene">返回知识星系看星星点亮 →</a> : null}<a href="/workbench" data-testid="quiz-next-step">回首页查看学习建议 →</a></div> : null}
           </div>
         </div>}
       </section> : null}

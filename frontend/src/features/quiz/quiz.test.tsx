@@ -20,6 +20,10 @@ vi.mock("./api", () => ({
   getQuizReview: vi.fn(),
   getQuizResult: vi.fn(),
   listQuizSessions: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+  listStudentQuizJobs: vi.fn().mockResolvedValue({ items: [] }),
+  getQuizGenerationJob: vi.fn(),
+  generateQuiz: vi.fn(),
+  retryQuizGeneration: vi.fn(),
   setQuizFavorite: vi.fn(),
 }));
 
@@ -136,6 +140,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   vi.mocked(api.listQuizSessions).mockResolvedValue({ items: [], total: 0 });
+  vi.mocked(api.listStudentQuizJobs).mockResolvedValue({ items: [] });
   vi.mocked(identityApi.getMe).mockResolvedValue(me(USER_A));
   vi.mocked(contentApi.getChapter).mockResolvedValue(chapter);
   vi.mocked(api.getQuizReview).mockResolvedValue({
@@ -627,6 +632,52 @@ describe("results and review (T17 J4/J11)", () => {
     await waitFor(() => expect(api.repeatQuizSession).toHaveBeenCalledWith(QUIZ));
     expect(api.createQuizSession).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith("/practice/sessions/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+  });
 
+  it("resumes an in-flight chapter quiz generation job and displays live progress", async () => {
+    vi.mocked(api.listStudentQuizJobs).mockResolvedValue({
+      items: [
+        {
+          id: "job-resume-1",
+          status: "RUNNING",
+          chapter_id: CHAPTER,
+          request_summary: { chapter_id: CHAPTER, topic: "合成章节", count: 3, generated_count: 2 },
+          quiz_session_id: null,
+          error_code: null,
+        },
+      ],
+    });
+    vi.mocked(api.getQuizGenerationJob)
+      .mockResolvedValueOnce({
+        job: {
+          id: "job-resume-1",
+          status: "RUNNING",
+          chapter_id: CHAPTER,
+          request_summary: { chapter_id: CHAPTER, topic: "合成章节", count: 3, generated_count: 2 },
+          quiz_session_id: null,
+          error_code: null,
+        },
+      })
+      .mockResolvedValueOnce({
+        job: {
+          id: "job-resume-1",
+          status: "SUCCEEDED",
+          chapter_id: CHAPTER,
+          request_summary: { chapter_id: CHAPTER, topic: "合成章节", count: 3, generated_count: 3 },
+          quiz_session_id: QUIZ,
+          error_code: null,
+        },
+      });
+    vi.mocked(api.getQuizSession).mockResolvedValue(session());
+
+    renderPractice(`?chapter=${CHAPTER}`);
+    await screen.findByTestId("quiz-pending");
+    expect(screen.getByTestId("quiz-generation-progress").textContent).toContain("2／3");
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(`/practice/sessions/${QUIZ}`),
+      { timeout: 3000 },
+    );
+    expect(api.createQuizSession).not.toHaveBeenCalled();
+    expect(api.generateQuiz).not.toHaveBeenCalled();
   });
 });

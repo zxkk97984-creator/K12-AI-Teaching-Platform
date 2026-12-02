@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { ContentLayout } from "../../features/content/ContentLayout";
 import { listCourses } from "../../features/content/api";
 import type { CourseListDTO } from "../../features/content/types";
+import { useAccount } from "../../features/identity/AccountContext";
 import { ApiError } from "../../features/identity/api";
+import { peekCached, setCached } from "../../shared/cache/readCache";
 import { ErrorState, LoadingState, StatePanel } from "../../shared/ui/state";
 
 type State =
@@ -11,18 +13,28 @@ type State =
   | { kind: "error"; status: number | null; message: string; requestId: string | null };
 
 export function CourseListPage() {
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const account = useAccount();
+  const cacheKey = `courses:list:${account?.user.id ?? "anon"}:${account?.profile?.stage ?? ""}`;
+  const initialCached = peekCached<CourseListDTO>(cacheKey)?.data ?? null;
+  const [state, setState] = useState<State>(() =>
+    initialCached ? { kind: "ready", data: initialCached } : { kind: "loading" },
+  );
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    setState({ kind: "loading" });
+    const cached = attempt === 0 ? peekCached<CourseListDTO>(cacheKey) : null;
+    if (cached) setState({ kind: "ready", data: cached.data });
+    else setState({ kind: "loading" });
     listCourses()
       .then((data) => {
-        if (active) setState({ kind: "ready", data });
+        if (active) {
+          setCached(cacheKey, data, { staleTimeMs: 30_000, maxAgeMs: 5 * 60_000 });
+          setState({ kind: "ready", data });
+        }
       })
       .catch((reason: unknown) => {
-        if (!active) return;
+        if (!active || cached) return;
         if (reason instanceof ApiError) {
           setState({
             kind: "error",
@@ -42,7 +54,7 @@ export function CourseListPage() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, cacheKey]);
 
   return (
     <ContentLayout title="课程目录" variant="catalog">

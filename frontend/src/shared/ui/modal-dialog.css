@@ -1,0 +1,194 @@
+/* Shared native <dialog> modal shell for student & admin views.
+   Scoping display to [open] preserves the closed state; overscroll-behavior
+   on both dialog:modal and ::backdrop prevents background page scrolling. */
+
+.k12-modal {
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--student-line, var(--sl-border-color, #e6e0d5));
+  border-radius: var(--student-radius-hero, 18px);
+  background: var(--student-surface, var(--sl-surface, #fff));
+  color: var(--student-ink, var(--sl-text, #242d3a));
+  box-shadow: var(
+    --student-shadow-panel,
+    0 20px 56px rgba(32, 33, 36, 0.2),
+    0 4px 14px rgba(32, 33, 36, 0.08)
+  );
+  overflow: hidden;
+  font-family: var(--student-font-family, var(--k12-body, sans-serif));
+}
+
+.k12-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.k12-modal--sm {
+  width: min(480px, calc(100% - 32px));
+}
+
+.k12-modal--md {
+  width: min(600px, calc(100% - 32px));
+}
+
+.k12-modal--lg {
+  width: min(880px, calc(100% - 32px));
+  height: min(760px, calc(100dvh - 40px));
+}
+
+.k12-modal:modal {
+  overscroll-behavior: contain;
+}
+
+.k12-modal::backdrop {
+  background: rgba(24, 34, 46, 0.44);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.k12-modal-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--student-line, #e6e0d5) 85%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--student-chrome, #fffefa) 92%,
+    var(--student-surface, #fff)
+  );
+}
+
+.k12-modal-heading {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.k12-modal-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 680;
+  line-height: 1.35;
+  color: var(--student-ink, #242d3a);
+}
+
+.k12-modal-subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--student-muted, #606665);
+}
+
+.k12-modal-header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+body .k12-modal .k12-modal-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--student-muted, #606665);
+  box-shadow: none;
+}
+
+body .k12-modal .k12-modal-close:hover:not(:disabled) {
+  background: var(--student-soft, #f7f4ed);
+  border-color: var(--student-line, #e6e0d5);
+  color: var(--student-ink, #242d3a);
+}
+
+.k12-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px 20px;
+}
+
+.k12-modal-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 14px 22px;
+  border-top: 1px solid
+    color-mix(in srgb, var(--student-line, #e6e0d5) 85%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--student-soft, #f7f4ed) 48%,
+    var(--student-surface, #fff)
+  );
+}
+
+body .k12-modal button:not(.secondary):not(.k12-modal-close) {
+  background: var(--student-action, #245f98);
+  border: 1px solid var(--student-action, #245f98);
+  color: #fff;
+}
+
+body .k12-modal button:not(.secondary):not(.k12-modal-close):hover:not(:disabled) {
+  background: var(--student-action-hover, #17456f);
+  border-color: var(--student-action-hover, #17456f);
+}
+
+body .k12-modal button.secondary:not(.k12-modal-close) {
+  background: var(--student-surface, #fff);
+  border: 1px solid var(--student-line, #dbe7ec);
+  color: var(--student-ink, #242d3a);
+}
+
+body .k12-modal button.secondary:not(.k12-modal-close):hover:not(:disabled) {
+  background: var(--student-soft, #f7f4ed);
+  border-color: var(--student-card-hover-line, var(--student-accent-line, #d7b366));
+  color: var(--student-ink, #242d3a);
+}
+
+.k12-modal :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--sl-focus, var(--student-action, #245f98));
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .k12-modal {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+
+  .k12-modal--lg {
+    width: calc(100% - 16px);
+    height: calc(100dvh - 24px);
+  }
+
+  .k12-modal-header {
+    padding: 14px 16px 12px;
+  }
+
+  .k12-modal-body {
+    padding: 14px 16px 16px;
+  }
+
+  .k12-modal-footer {
+    padding: 12px 16px;
+  }
+}

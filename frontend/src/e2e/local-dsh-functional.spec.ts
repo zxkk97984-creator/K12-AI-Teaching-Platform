@@ -293,15 +293,10 @@ test("CodeLab runs code and gets local AI feedback (CODE_FEEDBACK)", async ({ pa
   await expect(page.getByTestId("codelab-result-example")).toBeVisible({ timeout: 120_000 });
   await page.getByRole("button", { name: "提交判题", exact: true }).click();
   await expect(page.getByTestId("codelab-result-grade")).toBeVisible({ timeout: 120_000 });
-
-  const feedbackButton = page.getByRole("button", {
-    name: /请求 AI 建议|重试 AI 建议|建议已返回/,
+  await expect(page.locator(".codelab-feedback")).toHaveAttribute("data-feedback-source", "LOCAL", {
+    timeout: 240_000,
   });
-  await expect(feedbackButton).toBeVisible({ timeout: 30_000 });
-  if (!(await feedbackButton.innerText()).includes("建议已返回")) {
-    await feedbackButton.click();
-  }
-  await expect(page.getByText("来源：本地 DSH")).toBeVisible({ timeout: 240_000 });
+  await expect(page.getByTestId("codelab-dimensions")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("来源：Knodo")).toHaveCount(0);
   await page.screenshot({ path: `${evidence}/codelab/01-feedback.png`, fullPage: true });
 

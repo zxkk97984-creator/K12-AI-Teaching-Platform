@@ -1,0 +1,282 @@
+/* Sidebar refinement: compact rows, a quieter active state and a distinct
+   account card. Page styles keep owning the content area. */
+
+body .app-shell:not(.prototype-app) .app-sidebar {
+  overflow: hidden;
+  padding: 18px 12px 12px;
+  transition: width 180ms ease, min-width 180ms ease, padding 180ms ease;
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px 18px;
+}
+
+body .app-shell:not(.prototype-app) .app-brand {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  transition: opacity 160ms ease;
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-collapse {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--visual-muted, var(--sl-text-muted));
+  box-shadow: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-collapse:hover:not(:disabled) {
+  background: var(--visual-soft, var(--sl-primary-soft));
+  border-color: var(--visual-line, var(--sl-border-color));
+  color: var(--visual-ink, var(--sl-text));
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-collapse:focus-visible {
+  outline: 2px solid var(--sl-focus, var(--visual-accent-line));
+  outline-offset: 2px;
+}
+
+body .app-shell:not(.prototype-app) .app-brand:hover {
+  opacity: 0.9;
+}
+
+body .app-shell:not(.prototype-app) .app-brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  box-shadow: 0 2px 8px rgba(42, 34, 22, 0.08);
+}
+
+body .app-shell:not(.prototype-app) .app-brand-mark .brand-symbol {
+  width: 36px;
+  height: 36px;
+}
+
+body .app-shell:not(.prototype-app) .app-brand-copy strong {
+  font-size: 18px;
+}
+
+body .app-shell:not(.prototype-app) .app-brand-copy small {
+  font-size: 11px;
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--visual-line, var(--sl-border-color)) transparent;
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-nav a,
+body .app-shell:not(.prototype-app) .app-sidebar-secondary a {
+  min-height: 40px;
+  padding: 8px 11px;
+  gap: 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+body .app-shell:not(.prototype-app) :is(.app-sidebar-nav, .app-sidebar-secondary) a svg {
+  width: 18px;
+  height: 18px;
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-nav a:hover,
+body .app-shell:not(.prototype-app) .app-sidebar-secondary a:hover {
+  background: var(--visual-soft, var(--sl-primary-soft));
+  color: var(--sl-text);
+}
+
+body .app-shell[data-student-visual] .app-sidebar-nav a.active {
+  background: var(--visual-selected, var(--sl-primary-soft));
+  background: color-mix(in srgb, var(--visual-selected, var(--sl-primary-soft)) 76%, var(--visual-surface, #fff));
+  color: var(--visual-accent-ink, var(--sl-primary-ink));
+  font-weight: 600;
+  box-shadow:
+    inset 3px 0 0 var(--visual-accent-line, var(--sl-primary-ink)),
+    0 1px 3px rgba(42, 34, 22, 0.04);
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-secondary {
+  flex: none;
+  gap: 4px;
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--visual-line, var(--sl-border-color));
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-user {
+  flex: none;
+  margin-top: 12px;
+  padding: 9px 10px;
+  gap: 9px;
+  border: 1px solid var(--visual-line, var(--sl-border-color));
+  border-radius: 12px;
+  background: var(--visual-surface, var(--sl-surface));
+  box-shadow: 0 1px 3px rgba(42, 34, 22, 0.035);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-user:hover {
+  border-color: var(--visual-accent-line, var(--sl-border-color));
+  background: var(--visual-soft, var(--sl-primary-soft));
+  box-shadow: 0 4px 12px rgba(42, 34, 22, 0.06);
+}
+
+body .app-shell:not(.prototype-app) .app-user-copy strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body .app-shell:not(.prototype-app) .app-user-copy small {
+  font-size: 11px;
+}
+
+body .app-shell:not(.prototype-app) .account-avatar--sidebar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+body .app-shell:not(.prototype-app) .app-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 11px;
+}
+
+body .app-shell:not(.prototype-app) .app-sidebar-nav a:focus-visible,
+body .app-shell:not(.prototype-app) .app-sidebar-secondary a:focus-visible,
+body .app-shell:not(.prototype-app) .app-sidebar-user:focus-visible {
+  outline: 2px solid var(--sl-focus, var(--visual-accent-line));
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] {
+    --k12-sidebar: 68px;
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar {
+    padding: 14px 8px 12px;
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 0 0 14px;
+    border-bottom: 1px solid color-mix(in srgb, var(--visual-line, var(--sl-border-color)) 75%, transparent);
+    margin-bottom: 10px;
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-brand {
+    flex: none;
+    justify-content: center;
+    padding: 2px;
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-collapse {
+    width: 36px;
+    height: 32px;
+    min-width: 36px;
+    min-height: 32px;
+    border-color: var(--visual-line, var(--sl-border-color));
+    background: var(--visual-surface, var(--sl-surface));
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-brand-copy,
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-nav a > span,
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-secondary a > span,
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-user-copy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-nav {
+    padding-right: 0;
+    justify-items: center;
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-nav a,
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-secondary a {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    min-height: 42px;
+    padding: 0;
+    gap: 0;
+    margin-inline: auto;
+  }
+
+  body .app-shell[data-student-visual][data-sidebar-collapsed="true"] .app-sidebar-nav a.active {
+    box-shadow: 0 1px 4px rgba(42, 34, 22, 0.08);
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-secondary {
+    justify-items: center;
+  }
+
+  body .app-shell:not(.prototype-app)[data-sidebar-collapsed="true"] .app-sidebar-user {
+    position: relative;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    padding: 6px;
+    gap: 0;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  body .app-shell:not(.prototype-app) .app-sidebar {
+    padding: 18px 12px 12px;
+  }
+
+  body .app-shell:not(.prototype-app) .app-sidebar-top {
+    padding-bottom: 16px;
+  }
+
+  body .app-shell:not(.prototype-app) .app-sidebar-collapse {
+    display: none;
+  }
+
+  body .app-shell:not(.prototype-app) .app-sidebar-nav a,
+  body .app-shell:not(.prototype-app) .app-sidebar-secondary a {
+    min-height: 44px;
+  }
+}

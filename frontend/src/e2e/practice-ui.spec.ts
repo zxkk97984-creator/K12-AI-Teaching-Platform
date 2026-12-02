@@ -378,3 +378,65 @@ test("junior practice keeps challenges and leaves chapter generation to the comp
   expect(requests.filter(item => /quiz-sessions|interactive\/sessions/.test(item))).toEqual([]);
   expect(creates).toBe(0); expect(generations).toBe(0);
 });
+
+test("history shows persisted active and failed quiz generation jobs with retry", async ({ page }) => {
+  await setup(page, "JUNIOR");
+  let retried = false;
+  await page.route("**/api/v1/quiz-generation-jobs", async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        json: {
+          items: [
+            {
+              id: "job-hist-run",
+              status: "RUNNING",
+              chapter_id: "chapter-ui",
+              request_summary: { chapter_id: "chapter-ui", topic: "让机器学会分类", count: 5, generated_count: 3 },
+              quiz_session_id: null,
+              error_code: null,
+            },
+            {
+              id: "job-hist-fail",
+              status: retried ? "RUNNING" : "FAILED",
+              chapter_id: "chapter-2",
+              request_summary: { chapter_id: "chapter-2", topic: "温度转换器", count: 6, generated_count: 4 },
+              quiz_session_id: null,
+              error_code: retried ? null : "BATCH_TIMEOUT",
+              error_detail: retried ? null : "第 2 批生成超时",
+            },
+          ],
+          total: 2,
+        },
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.route("**/api/v1/quiz-generation-jobs/job-hist-fail/retry", async (route) => {
+    retried = true;
+    await route.fulfill({
+      status: 202,
+      json: {
+        job: {
+          id: "job-hist-fail",
+          status: "RUNNING",
+          chapter_id: "chapter-2",
+          request_summary: { chapter_id: "chapter-2", topic: "温度转换器", count: 6, generated_count: 4 },
+          quiz_session_id: null,
+          error_code: null,
+        },
+      },
+    });
+  });
+
+  await page.goto("/history");
+  const panel = page.getByTestId("history-generation-jobs");
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("让机器学会分类");
+  await expect(panel).toContainText("已生成 3／5 题");
+  await expect(panel).toContainText("温度转换器");
+  await expect(panel).toContainText("已保留 4/6 题");
+  await panel.getByRole("button", { name: "继续补齐剩余题目" }).click();
+  await expect.poll(() => retried).toBe(true);
+});

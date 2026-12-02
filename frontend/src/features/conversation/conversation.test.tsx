@@ -276,16 +276,57 @@ describe("ConversationPage", () => {
     await waitFor(() => expect(api.createTurn).toHaveBeenCalled());
 
     const handlers = vi.mocked(api.subscribeRun).mock.calls.at(-1)?.[1];
-    handlers?.onUpdate({ ...runWith("RUNNING"), draft_markdown: "未验证的课程答案" });
+    act(() => handlers?.onUpdate({ ...runWith("RUNNING"), draft_markdown: "正在流式讲解这一章" }));
     await waitFor(() => expect(screen.getByTestId("run-status").textContent).toContain("正在生成"));
-    expect(screen.queryByTestId("streaming-message")).toBeNull();
-    handlers?.onUpdate(runWith("SUCCEEDED", card));
+    expect(screen.getByTestId("streaming-message").textContent).toContain("正在流式讲解这一章");
+    act(() => handlers?.onUpdate(runWith("SUCCEEDED", card)));
     await waitFor(() =>
       expect(vi.mocked(api.getSession).mock.calls.length).toBeGreaterThanOrEqual(2),
     );
     await waitFor(() => expect(screen.queryByTestId("run-status")).toBeNull());
+    expect(screen.queryByTestId("streaming-message")).toBeNull();
     expect(screen.getByTestId("assistant-card")).toBeTruthy();
     expect(screen.queryByTestId("cancel-run")).toBeNull();
+  });
+
+  it("hides provisional prose on /practice routes and shows a single-line status instead", async () => {
+    vi.mocked(api.createTurn).mockResolvedValue({ run: runWith("QUEUED") });
+    const freeDetail: SessionDetail = { ...detail, chapter_id: null, chapter_title: null, conversation_type: "FREE" };
+    vi.mocked(api.getSession).mockResolvedValue(freeDetail);
+    window.history.replaceState({}, "", "/practice");
+    render(<ConversationPage search={`?session=${summary.id}`} />);
+    await screen.findByLabelText("想对老师说什么");
+
+    fireEvent.change(screen.getByLabelText("想对老师说什么"), { target: { value: "这题怎么想" } });
+    fireEvent.click(screen.getByTestId("send-turn"));
+    await waitFor(() => expect(api.subscribeRun).toHaveBeenCalledOnce());
+    const handlers = vi.mocked(api.subscribeRun).mock.calls[0][1];
+    act(() => handlers.onUpdate({
+      ...runWith("RUNNING"),
+      draft_markdown: "不应提前显示的草稿",
+      progress_label: "正在结合练习内容核对并整理回答…",
+    }));
+
+    expect(screen.getByTestId("streaming-message").textContent).not.toContain("不应提前显示的草稿");
+    expect(screen.getByTestId("streaming-status").textContent).toContain("正在结合练习内容核对并整理回答");
+  });
+
+  it("streams replies in companion views outside /conversations", async () => {
+    vi.mocked(api.createTurn).mockResolvedValue({ run: runWith("QUEUED") });
+    const freeDetail: SessionDetail = { ...detail, chapter_id: null, chapter_title: null, conversation_type: "FREE" };
+    vi.mocked(api.getSession).mockResolvedValue(freeDetail);
+    window.history.replaceState({}, "", "/workbench");
+    render(<ConversationPage search={`?session=${summary.id}`} />);
+    await screen.findByLabelText("想对老师说什么");
+
+    fireEvent.change(screen.getByLabelText("想对老师说什么"), { target: { value: "解释变量" } });
+    fireEvent.click(screen.getByTestId("send-turn"));
+    await waitFor(() => expect(api.subscribeRun).toHaveBeenCalledOnce());
+    const handlers = vi.mocked(api.subscribeRun).mock.calls[0][1];
+    act(() => handlers.onUpdate({ ...runWith("RUNNING"), progress_label: "正在为你梳理引导思路…" }));
+    expect(screen.getByTestId("streaming-status").textContent).toContain("正在为你梳理引导思路");
+    act(() => handlers.onUpdate({ ...runWith("RUNNING"), draft_markdown: "变量就像贴了标签的盒子。" }));
+    expect(screen.getByTestId("streaming-message").textContent).toContain("变量就像贴了标签的盒子");
   });
 
   it("hands off a streamed answer to the final card without a blank or duplicate", async () => {
