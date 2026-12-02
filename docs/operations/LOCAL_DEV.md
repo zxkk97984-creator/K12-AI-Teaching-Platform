@@ -1,6 +1,6 @@
 # 本地运行与开发
 
-更新日期：2026-10-05。本文按 `k12`、`scripts/`、`compose.yaml` 和测试配置编写。
+更新日期：2026-12-02。本文对应 Linux 的 `./k12` 入口。Windows 命令见 [Windows 本地运行](LOCAL_DEV_WINDOWS.md)。
 命令默认从仓库根目录执行；精确依赖版本以锁文件为准。
 
 ## 首次配置与启动
@@ -21,9 +21,7 @@
 有既有 Compose 数据库容器时复用其密码；发现已有数据卷却无法恢复凭据时停止。
 随后安装锁定依赖、构建前端、启动开发/测试数据库、执行迁移和幂等导入。
 
-新配置默认 `GATEWAY_MODE=fixture`。真实 Knodo 使用本机 PAT 与 `/admin/ai` 保存的目标和路由，
-见[Knodo 接入](../integrations/knodo/DEPLOYMENT_GUIDE.md)。不要把密钥写进文档、截图或提交。
-`KNODO_MAX_REQUESTS=0` 表示本地不限次数，正数才启用持久化调用上限。
+新配置使用 `GATEWAY_MODE=fixture`，可复现合成教学和题稿流程。比赛的实际模型链路通过 Windows 本地 Agent 演示。Knodo 的历史接入与独立回退配置见[接入说明](../integrations/knodo/DEPLOYMENT_GUIDE.md)。
 
 | 服务 | 默认地址 |
 | --- | --- |
@@ -35,8 +33,7 @@
 
 ## 日常运行与日志
 
-> 本地 DSH Agent 服务（`local-agent`）本轮只在 Windows 宿主机入口中启动和验证；Linux `./k12` 入口未接入，
-> 相关 agent 路由应保持 Knodo 或 fixture。见 [Windows 运行说明](LOCAL_DEV_WINDOWS.md)。
+Linux 的 `./k12 start` 和 `./k12 dev` 启动应用与 worker。本地 DSH Agent 的自动安装与启动由 [Windows 入口](LOCAL_DEV_WINDOWS.md#首次配置与启动)提供。
 
 ```bash
 ./k12 dev                      # 宿主机 API/Vite，前台；Ctrl-C 退出
@@ -58,11 +55,9 @@
 
 ## 课程、视频与互动内容
 
-开发模式下，`setup` 导入既有课程、合成示例、20 门导入讲义、六本原创教材、CodeLab 题库和内置互动内容。
-具体批次以 `k12` 的导入列表为准；素材扩充需随对应内容源及导入脚本一起交付，不能仅靠文档使旧 checkout 获得新内容。
+开发模式下，`setup` 导入既有课程、合成示例、20 门导入讲义、六本原创教材、AI 通识课程、CodeLab 题库和两个互动包。互动包为 [AI 探索工坊](../../curriculum/interactive/ai-playgrounds-v1/README.md)和 [AI 素养互动工坊](../../curriculum/interactive/ai-literacy-studio-v1/README.md)。
 生产模式不执行合成/导入讲义/原创教材及内置互动的演示初始化。
-十二份自动播放样例和视频必须按[样例说明](../../k12-autoplay-examples-v1/README.md)、
-[视频说明](../../curriculum/videos/ai-literacy-v1/README.md)显式导入，`setup` 不包含这两步。
+视频与自动播放样例按[视频导入说明](../../curriculum/videos/ai-literacy-v1/README.md)和[样例说明](../../k12-autoplay-examples-v1/README.md)显式导入。
 
 原创教材维护源在 `curriculum/source/original/original-books-v1/`，72 个源章节映射为 96 个学段版本。
 已有环境可迁移并幂等导入，保留现有账号、课程版本和阅读历史：
@@ -122,7 +117,7 @@ AI 建议只在有效正式结果后提供，不改变成绩。宿主机代码�
 
 `check` 强制 `APP_ENV=test`、`GATEWAY_MODE=fixture` 并校验测试库地址，
 执行协议、四份 OpenAPI/TypeScript 同步、后端 pytest/Ruff、前端单测/类型/构建及 Knodo 资产检查。
-pytest 会清理隔离测试表；同一测试库的 pytest、业务浏览器和真实 Knodo 验证必须串行，不能使用开发库。
+先准备隔离测试库。pytest 会清理隔离测试表，共用该库的后端、业务浏览器和真实调用验证必须串行。Agent 单测与 DSH 校验见[离线检查](../../platform/dsh/README.md#离线检查)。
 
 ```bash
 . ./scripts/load-runtime-env.sh
@@ -191,7 +186,7 @@ Playwright 指向独立前端；详细开关以该测试文件为准。资源上
 公开介绍入口为 `/` 或 `/about`，登录入口为 `/login`；介绍页内的界面演示不产生学习数据。
 登录后的学生入口为 `/workbench`，管理员入口为 `/admin/resources`，首次设置为 `/onboarding`，旧 `/home` 保留跳转。
 四学段演示可切换专用账号的具体年级并新建会话；已有聊天保留教师快照。
-`/admin/ai` 的教师、路由与能力共用草稿，“保存全部配置”才提交服务器；远端模型、提示词及 Skill 仍需在 Knodo 配置。
+`/admin/ai` 的教师、路由与能力共用草稿，点击“保存全部配置”后提交。本地 DSH 路由关联 Agent 角色和资产修订，历史远端配置见 [Knodo 接入说明](../integrations/knodo/DEPLOYMENT_GUIDE.md)。
 `/growth` 的自动整理和聊天召回可分别关闭，更正和遗忘由本地验证；删除聊天默认保留已提炼记忆。
 
 所有浏览器截图、日志与 JSON 报告写在 `frontend/test-results/`，不提交。

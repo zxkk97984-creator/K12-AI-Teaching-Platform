@@ -41,7 +41,7 @@ audio/prompt-1.mp3
 }
 ```
 
-用途固定为 `LESSON`、`GAME`、`EXPERIMENT`。管理端选择的学段和用途必须与 ZIP 清单一致；清单不会覆盖管理员已经选择的值。版本号由服务端分配。场景 ID、问题 ID 在每个版本中必须唯一。每个场景最多一个 `SCENE_ENTER` 自动问题，其他可标成 `MANUAL`；活动结束后的问题用 `ACTIVITY_COMPLETE`。音频可放入 ZIP，或在尚未发布的版本中单独上传 MP3、OGG、WAV。没有音频时，播放器优先使用可用的普通话声音；声音下拉框按普通话、粤语及其他声音分组，手动选择按账号保存在当前浏览器。默认不会自动选择粤语；没有普通话或记住的声音不可用时明确提示，保留文字。绑定音频的段落使用课件音频，声音选择不可修改该音频的音色。
+用途固定为 `LESSON`、`GAME`、`EXPERIMENT`。管理端选择的学段和用途必须与 ZIP 清单一致；清单不会覆盖管理员已经选择的值。版本号由服务端分配。场景 ID、问题 ID 在每个版本中必须唯一。每个场景最多一个 `SCENE_ENTER` 自动问题，其他可标成 `MANUAL`；活动结束后的问题用 `ACTIVITY_COMPLETE`。音频可放入 ZIP，或在尚未发布的版本中单独上传 MP3、OGG、WAV。无绑定音频时，平台按权限请求 DeepSeek TTS，音色选择按账号保存在当前浏览器。TTS 未配置或播放失败时保留文字与提示。绑定音频的段落播放课件音轨，音色由文件确定。
 
 ## SDK
 
@@ -99,7 +99,7 @@ audio/prompt-1.mp3
 
 学生点击“开始学习”或“继续学习”后，本环节的 `SCENE_ENTER` 讲解自动播放一次；此动作仅开启当前工作区朗读，不修改全局语音偏好，也不开启麦克风。静音时跳过声音，没有预设进入讲解时不自动播放。面板切换、专注模式和页面重绘不重复触发。系统 Chrome／Edge 需要有可用中文声音；没有声音或播放失败时保留字幕并给出提示。
 `K12.narration.onState(listener)` 接收 `{status, prompt_id, subtitle}`，状态为 idle/loading/speaking/paused/ended/unavailable/error；
-HTML 可在 speaking 时强调当前画面。桌宠说话状态跟随真实语音事件，固定台词不调用 Knodo 生成。
+HTML 可在 `speaking` 时强调当前画面。桌宠说话状态跟随播放器事件，朗读文本取自课件已登记的固定台词。
 
 AI 认图片支持一键自动演示，开始或继续学习后从当前环节连续播放；二进制卡片也可点击“自动播放”。每段先展示对应画面，再朗读，收到本段 `ended` 后停留片刻进入下一段，语速调整自然影响该段停留时间。暂停、打开教师或隐藏页面会停止推进，继续时重播当前段。没有可用声音、音频失败或静音时，明确提示并按字幕阅读时间播放。演示结束保留最后画面，不自动完成课程；“自己试一试”恢复手动实验状态。自动演示的样例操作不写入检查点。
 
@@ -120,7 +120,7 @@ uv run --project backend --locked python -m app.scripts.import_learning_activiti
 
 重复导入沿用已存在的版本和管理员修改的台词；此命令不导入其他互动资源。
 
-## 四学段 AI 探索工坊
+## AI 探索工坊
 
 `curriculum/interactive/ai-playgrounds-v1/` 提供 15 份原创离线素材：小学高段、初中与高中各 3 个趣味游戏，
 初中与高中各 3 个互动实验（小学低段旧版 3 款已下线并由工坊新版 5 款替代）。游戏分别围绕二进制、
@@ -135,13 +135,10 @@ SDK 恢复关卡和输入、记录比较、重试保存与明确完成，不新�
 
 ## AI 素养互动工坊
 
-`curriculum/interactive/ai-literacy-studio-v1/` 提供 40 份原创离线内容：四学段各 5 个趣味游戏、
-5 个互动实验（小学低段为 5 款定制交互体验，旧版 20 份 HTML 动画已由课程视频替代并下线）。所有内容绑定《人工智能通识课》的章节，章节页会显示“看一看，动一动”；
-`/activities` 与 `/practice` 按学段展示对应内容（`/animations` 由同批视频讲解承接）。
+`curriculum/interactive/ai-literacy-studio-v1/` 提供 40 份原创离线内容，四学段各有 5 款游戏和 5 个实验。小学低段包括涂鸦猜猜乐、AI 垃圾分类小卫士、动物猜猜树、隐私防御盾和语音小管家。具体标题与绑定以包内清单为准。
+工坊按《人工智能通识课》章节绑定，学生可从章节的“看一看，动一动”或 `/activities` 打开相应内容。`/practice` 在小学列出游戏，在初高中列出游戏与实验。旧版 20 份 HTML 讲解从工坊清单移除，课程视频按[视频导入说明](../../curriculum/videos/ai-literacy-v1/README.md)登记。
 
-讲解包注册 `playback_steps`，由宿主自动播放并记录“已看完”；游戏需要完成三关，实验至少记录两次
-不同设置的观察，完成都需学生明确点击。课件只使用本地合成数据和预设教学模型，不连接外部服务，
-不冒充正式题目成绩。内容保持 `UNREVIEWED / DRAFT` 与 `local_demo_visible=true`，仅作本地比赛演示。
+游戏与实验按各包的完成条件保存进度，并由学生确认完成。工坊使用本地合成教学数据和预设模型，保留 `UNREVIEWED / DRAFT` 与 `local_demo_visible=true`。活动结果与正式练习成绩分别记录。
 
 构建与检查：
 
@@ -149,6 +146,13 @@ SDK 恢复关卡和输入、记录比较、重试保存与明确完成，不新�
 python curriculum/interactive/ai-literacy-studio-v1/source/build.py
 python curriculum/interactive/ai-literacy-studio-v1/source/build.py --check
 python curriculum/interactive/ai-literacy-studio-v1/tests/validate_catalogue.py
+```
+
+Windows 可用 `uv run --project backend --locked python` 替代上述 `python`。探索工坊的 Node 模型测试从 Python 读取 JSON，在 Windows 使用以下命令保证 Python 可执行文件和 UTF-8 输出。
+
+```powershell
+$env:PYTHONUTF8 = "1"
+uv run --project backend --locked node --test curriculum/interactive/ai-playgrounds-v1/tests/models.test.cjs
 ```
 
 `./k12 setup` 会自动导入本批；已有环境只补充这一批时，按
@@ -169,8 +173,8 @@ python curriculum/interactive/ai-literacy-studio-v1/tests/validate_catalogue.py
 
 底层消息沿用 `k12-interactive-v1`，新增 `workspace_ready`、`activity_state`、`command_result`；宿主下发 `workspace_command`、`workspace_state`。消息校验当前窗口、不透明源、实例、会话、版本及数据结构，保留原 sandbox 和 CSP。不要向 iframe 发送账号凭据。原 SDK 接口和 manifest 格式不变。
 
-问老师复用平台教师会话与草稿，桌宠可以自由拖动并记住位置，弹窗随桌宠重新定位；右侧讲解不再同时渲染聊天。发送前保存当前操作，后端从学生自己的活动读取实验状态，并标注为课件上报数据；它不是 runner 的执行验证。系统声音不可用或音频失败时仍可阅读文字和操作课件。声音与语速调整在下次播放生效；没有可靠时间戳时只使用段落级状态。
+问老师复用平台教师会话与草稿，桌宠可以自由拖动并记住位置，弹窗随桌宠重新定位；右侧讲解不再同时渲染聊天。发送前保存当前操作，后端从学生自己的活动读取实验状态，并标注为课件上报数据；它不是 runner 的执行验证。语音不可用或音频失败时仍可阅读文字和操作课件。声音与语速调整在下次播放生效；没有可靠时间戳时只使用段落级状态。
 
 本机升级内置课件可使用 `python -m app.scripts.import_learning_activities --upgrade-from <已备份的旧课件源目录>`，运行前加载本机配置与项目 Python 路径。升级仅接管匹配内置模板的资源，保留当前清单编辑和音频，并创建、启用新版本；自定义脚本或结构不兼容时跳过。旧锁定文档和进行中的活动继续使用原版本，重新开始才切换新版。
 
-浏览器回归运行 `./scripts/test-learning-browser.sh`，可附加 Playwright 参数筛选场景。场景覆盖以当前 `frontend/src/e2e` 为准，结果以当次日志为准。测试音频为本地 WAV，媒体事件不代替真人听声；fixture 问答不代表真实 Knodo 返回。截图与报告写入 `frontend/test-results/learning-content-browser/`，旧记录已归档。
+浏览器回归运行 `./scripts/test-learning-browser.sh`，可附加 Playwright 参数筛选场景。场景覆盖以当前 `frontend/src/e2e` 为准，结果以当次日志为准。测试音频为本地 WAV，媒体事件不代替真人听声；该脚本的教师问答使用 fixture。截图与报告写入 `frontend/test-results/learning-content-browser/`，旧记录已归档。

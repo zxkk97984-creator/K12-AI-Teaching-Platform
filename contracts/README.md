@@ -30,7 +30,7 @@ python3 scripts/package-knodo.py verify
 - 学生题组选择 1–20 题；每次 Designer 的 `quiz_spec` 和响应只能包含 1–5 题。`backend/app/modules/assessment/batches.py` 保存已校验批次并合并，全部完成后开放作答，重试只补未完成批次。业务 HTTP 字段 `ordinary_question_count` 的 20 题上限不能与模型单次 Schema 的 5 题上限混用。
 - 四学段运行策略来自 `backend/app/modules/learning/policy.py`。`platform/knodo/stage-policy.json` 是资产风格参考，其中默认题量不驱动运行上限。
 - 原创教材固定自测通过章节版本的单题参考答案接口按需读取，不生成在线成绩；AI 题稿答案、解析、提示和 CodeLab 隐藏用例留在私有服务端路径，按业务权限提供反馈。
-- `QUIZ_DRAFT` 可使用真实 Knodo；`LESSON_PACKAGE_DRAFT` 的业务任务目前仅开放 fixture。Schema 和路由存在不代表真实功能已开放。记忆提取使用独立 `MEMORY_EXTRACT`，原生 observation/recall 尚未接入。
+- 比赛配置把 `QUIZ_DRAFT`、`LESSON_PACKAGE_DRAFT` 与 `MEMORY_EXTRACT` 路由到本地 DSH。教学包入口检查可用的 local 或 fixture Designer，草稿经人工审校后发布。
 
 ## 身份 HTTP OpenAPI
 
@@ -43,7 +43,7 @@ python3 scripts/package-knodo.py verify
 `openapi.admin.json` 包含教学管理及 `/api/v1/admin/ai/` 注册表、远端核验、协议探测和提示词模板。配置保存与个人记忆修改使用版本冲突检查，管理接口不返回 PAT，也不默认开放学生记忆正文。`./k12 check` 核对四份 OpenAPI 与生成 TypeScript，不另建手写 DTO。
 
 
-四份 OpenAPI 由当前 FastAPI 运行时导出。`/learning/lookup-target` 同时被 content 和 learning 导出模块收录，不是两套不同业务接口。`./k12 check` 临时导出四份 JSON 和 TypeScript 并逐字节比较；它只在实际执行成功时证明同步，历史日志不证明后续源码同步。生成/作答和配置写入还需登录、CSRF、版本或幂等校验；普通 GET 保持只读。
+四份 OpenAPI 子集由 FastAPI 导出模块维护。`/api/v1/learning/lookup-target` 与 `/api/v1/learning/galaxy` 由 content 和 learning 同时收录；两份产物均应与运行时一致。`./k12 check` 临时导出 JSON，重新生成 TypeScript 后比较受版本控制的文件。当前同步结果见[代码卫生审计](../docs/operations/CODE_HYGIENE.md#验证结果)。
 
 ## 常用 HTTP 入口与边界
 
@@ -81,4 +81,4 @@ for spec in identity content learning admin; do
 done
 ```
 
-`frontend/package.json` 的 `generate:identity` 仅生成 identity 类型，其余三个模块使用上面的同一生成器。正式修改接口时将输出写回对应 `contracts/openapi.*.json` 与 `frontend/src/shared/types/generated/*.ts`，随后运行 `./k12 check`；不要手工修补生成类型来掩盖不同步。
+`frontend/package.json` 的 `generate:identity` 仅生成 identity 类型，其余三个模块使用上面的同一生成器。修改接口时，将导出器和类型生成器的输出作为同一笔变更更新到 `contracts/openapi.*.json` 与 `frontend/src/shared/types/generated/*.ts`。然后运行对应平台的 `k12 check`。

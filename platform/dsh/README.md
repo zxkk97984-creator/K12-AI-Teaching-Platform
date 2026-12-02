@@ -1,7 +1,7 @@
 # platform/dsh —— K12 本地 Agent 资产与运行配置
 
 本目录是 K12 的 DSH（DeepSeek Harness）资产的**版本控制源**，同时保存学生运行时的受限
-Profile 模板。它和 `platform/knodo/` 并存：迁移期 Knodo 资产继续可用，DSH 侧负责本地执行。
+Profile 模板。比赛的模型调用经 `local-agent` 执行，`platform/knodo/` 保留历史回退与打包资产。
 
 ## 目录
 
@@ -66,15 +66,18 @@ SDK 不支持按调用选择 Preset，因此 local-agent 在每次调用前：
 3. 生成一次性 role patch（覆盖 `system-prompt.personaPrefix`），连同受限 profile 通过 `patches=()` 传给 SDK；
 4. 模型只返回一个 JSON 对象，local-agent 做 JSON Schema 与业务语义校验后才交给 K12。
 
-提示词文件全部登记 sha256；改动后运行：
+### 离线检查
 
-```powershell
-uv run --project local-agent python platform\dsh\scripts\manifest_hashes.py --write
-uv run --project local-agent python platform\dsh\scripts\manifest_hashes.py --check
+在仓库根目录运行。仓库主检查 `k12 check` 与这两项分开执行。
+
+```bash
+uv run --project local-agent --locked pytest local-agent/tests
+uv run --project local-agent --locked python platform/dsh/scripts/manifest_hashes.py --check
 ```
 
-`asset_revision` 是 K12 注册表里本地 Agent 的目标版本，修改资产后同时提升它，并用
-`backend/app/scripts/configure_local_agent.py apply` 重新登记路由。
+测试默认跳过需真实模型的用例。Windows 临时目录权限问题见 [Windows 检查说明](../../docs/operations/LOCAL_DEV_WINDOWS.md#检查)，真实模型验证入口见[本机启动](../../docs/operations/LOCAL_DEV_WINDOWS.md#首次配置与启动)。
+
+可信提示词或 Profile 资产变更后，先用 `manifest_hashes.py --write` 刷新登记，再用 `--check` 校验。资产变更应提升 `asset_revision`，随后在已加载私有配置的环境中执行 `uv run --project backend --locked python -m app.scripts.configure_local_agent apply`，重新登记路由。
 
 ## 学生运行时 Profile
 

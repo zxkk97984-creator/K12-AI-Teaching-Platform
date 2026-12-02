@@ -1,6 +1,6 @@
 # 霜铃 K12 多模态人工智能通识教学助手项目报告
 
-更新日期：2026 年 10 月 5 日。对应赛题：中国移动杯第二届浙江省大学生人工智能竞赛，JBGS-2026-02「多模态 K12 人工智能通识课教学助手对话智能体」。作品名为“霜铃 K12 人工智能教学平台”。本稿按当前源码核对；功能说明与当次测试结果分别表述，不用旧文档、旧服务状态或历史通过数证明当前能力。
+更新日期：2026 年 12 月 2 日。对应赛题：中国移动杯第二届浙江省大学生人工智能竞赛，JBGS-2026-02「多模态 K12 人工智能通识课教学助手对话智能体」。作品名为“霜铃 K12 人工智能教学平台”。本稿按当前源码核对；功能说明与当次测试结果分别表述，不用旧文档、旧服务状态或历史通过数证明当前能力。
 
 ## 1 项目目标与实现概况
 
@@ -8,7 +8,7 @@
 
 公开入口 `/` 与 `/about` 展示产品介绍，四学段切换和五类功能画面为标注的本地界面演示，不调用模型或写入学习记录。`/login` 使用真实会话与 CSRF 认证；登录后按管理员、已完成设置的学生、首次设置学生分别进入 `/admin/resources`、`/workbench`、`/onboarding`，旧 `/home` 保留学习首页跳转。
 
-项目已实现可运行的本地原型。React 提供学生与管理界面，FastAPI 和 PostgreSQL 负责身份、课程、记录和判分，Knodo 承担教学回复、题目草稿和记忆提取，独立 Docker runner 执行学生代码。多模态能力主要通过自然语言问答、动画与互动实验、在线编程、生成式练习共同呈现。赛题要求六种方式至少实现三种；现阶段具备多种方式，但实时绘本生成及视频生成尚未实现。
+项目已实现可运行的本地原型。React 提供学生与管理界面，FastAPI 和 PostgreSQL 负责身份、课程、记录和判分，本机 `local-agent` 经 DSH 执行教学回复、题目和教学包草稿、记忆提取，独立 Docker runner 执行学生代码。多模态能力主要通过自然语言问答、动画与互动实验、在线编程、生成式练习共同呈现。赛题要求六种方式至少实现三种；现阶段具备多种方式，但实时绘本生成及视频生成尚未实现。
 
 本轮核对依据源码、依赖锁文件、课程源、构建脚本及测试配置。验证方式见第 8 节。[演示脚本](DEMO_SCRIPT.md)按现行入口组织现场操作。
 
@@ -18,20 +18,20 @@
 | --- | --- | --- |
 | 四学段选择与适配 | 一年级至高三映射四学段，筛选课程与内容，选择教师、题量、题型和难度上限 | 界面与业务策略已实现；教学质量需结合样例评估 |
 | 学生提问及教师引导 | 自由对话、章节上下文、桌宠讲解、题量选择和作答反馈 | 当前由学生打开教师并发送；旧主动开场和五阶段服务保留，但常规入口已跳转 |
-| 对话问答 | 三位学段教师、历史会话、页面上下文、桌宠、只读查询卡片 | 真实模式依赖 Knodo，失败和过期结果有明确状态 |
-| 多模态教学材料 | 教材、讲义、Word、PPT、视频和互动包的管理与访问接口 | 视频源有 9 个文件，清单定义 12 条学段登记；实际发布与可见性取决于数据库状态 |
-| 动画与互动实验 | 四份内置 HTML 课件、十二份自动播放讲解，以及 AI 素养互动工坊 60 个配套包（四学段各 5 个讲解、5 个游戏、5 个实验） | 预制离线 HTML，非每轮实时生成；AI 素养配套包与自动播放样例按导入流程登记，小学实验在「动画与实验」页单独展示 |
-| 绘本生成 | 两本小学示例绘本，段落续读与教师提问 | 阅读已实现，按 AI 知识点实时生成尚未实现 |
+| 对话问答 | 三位学段教师、历史会话、页面上下文、桌宠、只读查询卡片 | 当前比赛使用本地 DSH，失败和过期任务有明确状态 |
+| 多模态教学材料 | 教材、讲义、Word、PPT、视频和互动包的管理与访问接口 | 两批视频源分别为 9 个文件和 12 条登记、19 个文件和 26 条登记。可见性由实际导入和发布状态决定 |
+| 动画与互动实验 | AI 素养互动工坊 40 个离线包，AI 探索工坊 15 个离线包，另有十二份自动播放课件样例 | 两个工坊随开发初始化导入，视频和自动播放课件按需导入 |
+| 绘本生成 | 预置绘本提供配音、续读与教师提问 | 按 AI 知识点实时生成尚未实现 |
 | 编程环境 | 初高中各 16 道题（共 32 道）、代码框架、编辑、草稿、示例、可信判题和 AI 建议 | 成绩来自可信用例，公开示例和 AI 建议不计分；新增 20 道为项目原创题，按项目作者人工确认登记 |
 | 游戏化练习与题组 | `/practice` 小学展示 `GAME`，初高中展示 `GAME` 与 `EXPERIMENT`；`/activities` 四学段均可查看讲解与实验；桌宠生成并批改题组 | 活动结果与正式题组成绩分别记录；题组可选 1–20 题，每批最多 5 题，历史在 `/history` |
 | 个性化学习路径 | 学习证据、错题、兴趣和下一步推荐规则；新修订加入首页卡片与对应题目链接 | 本地规则与相关回归用例已实现；未作教学效果评测 |
-| 原型部署与报告 | 本机启动、API、Knodo 和 runner 说明及本报告 | 本机原型与历史验证不代表公网持续服务或学习效果评测 |
+| 原型部署与报告 | 本机启动、API、本地 DSH 和 runner 说明及本报告 | 本机原型与历史验证不代表公网持续服务或学习效果评测 |
 
 ## 3 系统架构与助手分工
 
 系统采用模块化单体后端，四学段复用账号、课程版本和学习记录。浏览器请求先经过登录、CSRF、身份与归属检查，再进入业务模块。需要调用模型时，后端选择目标助手、构造可信上下文、调用网关并校验响应；正式业务写入和成绩计算留在本地服务。
 
-后端为 Python 3.12、FastAPI、Pydantic 2、SQLAlchemy 2、asyncpg、Alembic 和 PostgreSQL 16；前端为 React 19、TypeScript 5、Vite 7、React Router 7，Python 编辑器使用 CodeMirror 6。版本依据为 `backend/pyproject.toml`、`backend/uv.lock`、`frontend/package.json`、`frontend/package-lock.json` 与 `compose.yaml`。常规 `start` 使用 Compose 中的 API、教学 worker、记忆 worker 和 Nginx；`dev` 与 `start --with-runner` 使用宿主机 API/Vite，后者在后台运行并启用独立 runner。
+后端为 Python 3.12、FastAPI、Pydantic 2、SQLAlchemy 2、asyncpg、Alembic 和 PostgreSQL 16；前端为 React 19、TypeScript 5、Vite 7、React Router 7，Python 编辑器使用 CodeMirror 6。版本依据为 `backend/pyproject.toml`、`backend/uv.lock`、`frontend/package.json`、`frontend/package-lock.json` 与 `compose.yaml`。Linux 的常规 `start` 使用 Compose。比赛演示通过 Windows 宿主机启动 API、Vite preview、记忆 worker 和本地 Agent。CodeLab 启用独立宿主机 runner。
 
 ```mermaid
 flowchart TD
@@ -39,14 +39,14 @@ flowchart TD
     Admin[管理界面] --> Registry[教师与能力注册表]
     Registry --> API
     API --> Context[课程版本 页面上下文 学习证据 相关记忆]
-    Context --> Tutor[Knodo 小学 初中 高中教师]
+    Context --> Tutor[本地 DSH 小学 初中 高中教师]
     Tutor --> Validate[协议 来源 动作与任务版本校验]
     Validate --> Store[回复和学习事件落库]
     Store --> Queue[持久化记忆任务]
-    Queue --> Extract[Knodo 内部记忆助手]
+    Queue --> Extract[本地 DSH 记忆助手]
     Extract --> Memory[本地来源验证 合并 更正 遗忘]
     Memory --> Context
-    API --> Designer[Knodo Designer 题目草稿]
+    API --> Designer[本地 DSH Designer 草稿]
     Designer --> Quiz[题目校验 作答与确定性批改]
     API --> Runner[Docker runner 可信执行]
     Store --> DB[(PostgreSQL)]
@@ -63,7 +63,7 @@ flowchart TD
 | Designer | 固定章节版本或教师回复的结构化题目草稿 | 来源、题型、题量、答案结构、评分和题目快照 |
 | 内部记忆助手 | 学生明确陈述的结构化提取 | 来源核验、账号隔离、更正优先及遗忘抑制 |
 
-五个助手由后端按任务选择，不自行互相派工。教师、路由和能力定义保存于版本化注册表；新会话保存教师快照，改绑不将已有会话静默切换到另一教师。Knodo 的提示词、模型和 Skill 在远端配置，本地资产构建、远端绑定及实际调用分别验证。
+五个助手由后端按任务选择，不自行互相派工。教师、路由和能力定义保存于版本化注册表；新会话保存教师快照，改绑不将已有会话静默切换到另一教师。本地 DSH 路由关联角色和资产修订，学生 Agent 使用独立 HOME 与受限 Profile。Knodo 资产保留历史回退用途。[DSH 资产与运行配置](../../platform/dsh/README.md)
 
 当前已经接入 `COURSE_SEARCH`、`WRONG_QUESTIONS`、`LEARNING_PROGRESS` 三类本地查询。教师提出受限计划，后端按当前账号和学段执行只读查询，再把结果交回教师简短解释。每轮最多三类查询，只执行一批；后续不递归扩展查询。结果卡片由本地生成，包含查询时间和可授权解析的目标，点击时重新核验权限。模型不获得任意 SQL、数据库连接或业务写入权限。
 
@@ -81,9 +81,9 @@ flowchart TD
 | AI 辅助原创专题教材 | 六本、72 个源章节、96 个学段版本；正文 311,590 个汉字 | 小学两本供低段与高段阅读，初中和高中各两本，每本十二章 |
 | 原创教材固定自测 | 432 道题、72 份答案文件 | 按题展开答案与解析，不产生在线成绩或错题记录 |
 | AI 通识课（移植框架） | 1 门、16 章、48 个知识点；正文约 6.1 万汉字 | 四学段各 4 章，框架改编自 Datawhale 中小学 AI 通识课（CC BY-NC-SA 4.0），正文原创改写；仅本地演示可见 |
-| AI 素养互动工坊 | 60 个离线包：四学段各 5 个讲解、5 个游戏、5 个实验 | 按 AI 通识课章节绑定；合成教学数据、未人工教学审校；`setup` 自动导入 |
+| AI 素养互动工坊 | 40 个离线包，四学段各 5 款游戏和 5 个实验 | 按 AI 通识课章节绑定，合成数据保留未人工教学审校标记，`setup` 自动导入 |
 | CodeLab 题库 | 32 道 Python 题（初高中各 16 道） | 20 道项目原创题按项目作者人工确认登记；正式判分走 runner 可信用例 |
-| 内置教材与绘本 | 三本内置教材、五本示例绘本（两本公版改写 + 三本原创 AI 主题） | 预置内容，段落、插图与提问由固定版本提供 |
+| 内置教材与绘本 | 三本内置教材，当前绘本源清单含八本逐页配音绘本 | 按学段呈现插图、续读、配音与提问 |
 | 合成课堂样例 | 四学段演示课程及测试题稿 | 用于离线演示和隔离测试，明确标记 fixture |
 
 以上数字表示源内容包规模，某个账号实际可见数量由年级和发布状态决定。导入讲义是按主题整理的材料，不等于参考出版物的全文。原创教材标注为 AI 辅助、未经人工教学审校；结构和答案隔离检查通过不等于全部内容已经专家确认。AI 通识课的上游只提供课程大纲，正文为原创改写，上游许可与使用范围记录在包内 `source/upstream.json`。
@@ -104,7 +104,7 @@ flowchart TD
 
 章节教学和出题从后端正文构建 `knowledge_context`，每项包含 `source_id`、`revision`、`locator` 和文本。当前最多八项来源；没有独立来源块时使用章节版本，正文有长度上限。模型引用必须属于本轮来源集合，资源或动画目标也必须来自授权集合。
 
-无课程自由对话可使用远端教师已有知识，但不能宣称已经检索某本本地教材。当前没有将六本教材全部正文自动上传 Knodo，也没有统一向量知识检索。远端课堂包、章节上下文、本地课程查询是三条路径，答辩按实际调用介绍。
+自由对话使用教师模型和本轮允许的上下文。涉及本地教材时通过章节上下文和受限查询获取可验证材料。本地知识查询与教师文本生成使用不同的业务步骤。
 
 实现依据：[教学上下文](../../backend/app/modules/teaching/context.py)、[响应校验](../../backend/app/modules/teaching/validation.py)、[参考答案接口](../../backend/app/modules/content/textbook_answers.py)、[Knodo 资产边界](../../platform/knodo/README.md)。
 
@@ -112,7 +112,7 @@ flowchart TD
 
 ### 5.1 教学调用顺序与失败处理
 
-问题提交后，后端先写入带幂等标识的任务，再在短事务之外调用 Knodo。教学 Worker 读取会话、章节版本、页面快照和学生相关信息，解析教师快照，构造请求并调用教师。返回结果经过 Schema、任务版本、来源、动作和当前记忆版本检查后，才成为正式回复。
+问题提交后，后端先写入带幂等标识的任务，再在短事务之外通过网关调用本地 Agent。教学 Worker 读取会话、章节版本、页面快照和学生相关信息，解析教师快照，构造请求并调用教师。返回结果经过 Schema、任务版本、来源、动作和当前记忆版本检查后，才成为正式回复。
 
 网页通过 SSE 和任务查询显示生成状态及可用草稿。刷新重读原任务，不重复发起模型调用。失败、取消、上下文过期和保存冲突有终态；迟到的旧结果不能覆盖更正或遗忘后的上下文。模型等待不占用数据库长事务。
 
@@ -151,7 +151,7 @@ flowchart TD
 
 提交答案后整理证据并更新建议；推荐更新失败不撤销已经保存的答案。首页“接下来学什么”和 `/learn/next` 使用同一建议，题目链接携带本人练习会话及题目位置，访问时仍检查登录与归属。重复提交不重复计数，重复整理复用快照，恢复已有输入时重新启用对应快照。GET 保持只读，历史未整理记录通过显式“更新建议”补齐。
 
-可用隔离 API/PostgreSQL 与浏览器复验“答错—首页建议—打开原题—重练答对—建议更新—刷新保持”；fixture 场景和真实 Knodo 查询分别执行，结果以当次日志为准。`/learn` 仍跳转 `/study`，推荐详情使用 `/learn/next`。
+可用隔离 API/PostgreSQL 与浏览器复验“答错—首页建议—打开原题—重练答对—建议更新—刷新保持”；fixture 场景和真实本地 DSH 教学分别执行，结果以当次日志为准。`/learn` 仍跳转 `/study`，推荐详情使用 `/learn/next`。
 
 实现依据：[决策](../../backend/app/modules/recommendation/decision.py)、[首页](../../frontend/src/features/workbench/WorkbenchShell.tsx)、[跳转](../../frontend/src/features/learning-next/types.ts)。
 
@@ -159,23 +159,23 @@ flowchart TD
 
 ### 6.1 动画和互动实验
 
-动画以离线 HTML、SVG、Canvas 和 JavaScript 将规则转为可观察变化。四份内置 HTML 课件覆盖 AI 认图片、二进制卡片、条件与循环、二分查找；按清单分别为两份 `LESSON` 和两份 `EXPERIMENT`。另外四学段各三份自动播放讲解均为 `LESSON`。水果分类游戏通过贴标签、补充样例、纠正标签展示样例学习、多样性和标签质量。
+互动包用离线 HTML、SVG、Canvas 和 JavaScript 展示规则变化。两个工坊提供学段适配的游戏和实验，课程讲解按视频清单独立导入。旧 HTML 案例保留为点选导入的演示或兼容测试素材。
 
 内容包的 `k12-interactive-v1` 清单描述学段、用途、场景、台词和知识点。导入器检查路径、素材和执行范围，宿主用受限 iframe 与消息桥接入场景、预设台词、检查点和提问。不执行包内构建命令，不加载外部 CDN 脚本。
 
 自动播放等待朗读结束或字幕阅读时间后推进，可暂停、重播、静音和手动实验。无声音时保留字幕并提示。实验参数在后端确认保存后恢复；“已看完”仍可继续实验，不等于掌握。小游戏自报分数属于活动结果，正式练习由服务器评分。
 
-制作入口：[内容规范](../operations/INTERACTIVE_CONTENT.md)、[内置互动源](../../curriculum/interactive/computing-ai-v1/)、[十二课件源](../../k12-autoplay-examples-v1/README.md)。
+制作与导入入口见[内容规范](../operations/INTERACTIVE_CONTENT.md)、[AI 素养互动工坊](../../curriculum/interactive/ai-literacy-studio-v1/README.md)和[十二课件源](../../k12-autoplay-examples-v1/README.md)。
 
 ### 6.2 教材、文档、视频和绘本
 
 教材支持目录、正文、字号、专注阅读和朗读。“问问老师”提交发送时的可验证页面上下文。Word、PPT 和视频经后台登记、上传与授权提供预览或下载，赛题允许上传现有材料。新增的《人工智能通识课》按学段显示 4 章，覆盖基本概念、数据与感知、算法与模型、伦理与安全、跨学科实践五条主线；章节页显示来源、版本和教学目标，可直接用于阅读续学与教师提问。
 
-语音输入使用浏览器 SpeechRecognition，识别结果先进入可编辑草稿，由学生确认发送；输出使用浏览器 speechSynthesis 或课件包内音频。输入、输出及自动朗读分别配置，语音能力取决于浏览器声音和麦克风权限。当前没有独立服务端 ASR/TTS；不可用时保留文本输入和字幕。
+语音输入使用浏览器 SpeechRecognition，识别结果进入可编辑草稿。经授权的教师回复、章节和课件台词由后端调用 DeepSeek TTS，已绑定音轨的课件和配音绘本播放预置音频。输入、输出和自动朗读分别配置，缺少声源时保留文字。
 
-源码保存 9 个 MP4，视频清单为小学低段、高段、初中、高中各定义 3 条登记，共 12 条；小学两档共享同一批文件。资源状态由导入与管理流程决定，不从文件数量推断数据库登记、发布或播放结果。新环境需显式执行[视频导入](../../curriculum/videos/ai-literacy-v1/README.md)和[十二课件导入](../../k12-autoplay-examples-v1/README.md)。
+视频目录的两批素材分别为 9 个文件与 12 条学段登记、19 个文件与 26 条学段登记。实际可见性由导入与资源状态决定。[视频导入](../../curriculum/videos/ai-literacy-v1/README.md)
 
-绘本为五本预置内容：两本公版改写示例（《乌鸦喝水》《龟兔赛跑》）和三本原创 AI 主题绘本（《小满的魔法相册》分类与标签、《会认花的机器人》数据与训练、《算法也会偏心吗》数据偏见与公平）。三本原创绘本每本 5 页，阅读器支持逐页插图、续读和提问；插图与故事为本项目原创，未复制外部绘本图文。来源、续读与提问都已接通，仍没有把 AI 知识点实时编排为绘本的链路。
+[绘本源清单](../../curriculum/source/synthetic/k12-demo-v1/student-content.json)登记八本逐页配音绘本，包含《小满的魔法相册》《会认花的机器人》《算法也会偏心吗》等。阅读器支持逐页插图、续读、音频播放和提问。现有内容为固定版本。
 
 ### 6.3 题目生成与批改
 
@@ -183,7 +183,7 @@ flowchart TD
 
 前端获得作答字段，答案、解析和提示由服务端接口控制。单选、判断和排序确定性判分，作答、事件、错题关联和状态在同一短事务保存，重放不重复计分。教材固定自测是答案阅读，不属于在线判分。
 
-目前生成由学生点击或发送出题要求触发，题量选择、作答与反馈留在同一消息流；专注题组和旧生成任务链接保留，`/history` 回看各轮题组。讲解后自动准备练习尚未实现。`LESSON_PACKAGE_DRAFT` 教学包只开放 fixture，真实模式返回未开放状态，常规导航已隐藏新建课程编排入口。
+目前生成由学生点击或发送出题要求触发，题量选择、作答与反馈留在同一消息流；专注题组和旧生成任务链接保留，`/history` 回看各轮题组。讲解后自动准备练习尚未实现。管理端教学包入口读取网关状态。可用的 local 或 fixture Designer 执行 `LESSON_PACKAGE_DRAFT`，草稿需经人审和发布。
 
 实现依据：[材料构造](../../backend/app/modules/assessment/specs.py)、[生成](../../backend/app/modules/assessment/service.py)、[作答评分](../../backend/app/modules/assessment/quiz_service.py)、[教学包限制](../../backend/app/jobs/authoring_worker.py)。
 
@@ -214,25 +214,25 @@ CodeLab 提供说明、函数框架、Python 编辑器、草稿、公开示例�
 
 | 验证方式 | 入口 | 能证明的范围 |
 | --- | --- | --- |
-| 协议、后端、前端、构建和资产 | `./k12 check` | 当前版本的隔离测试库与 fixture 回归；不调用真实模型 |
+| 协议、后端、前端、构建和资产 | Windows `.\k12.ps1 check`，Linux `./k12 check` | 在隔离测试库使用 fixture 执行主项目检查 |
 | 合成 UI | `QA_WEB_PORT=15175 QA_ISOLATED=1 npm run test:e2e:ui --prefix frontend` | 当前前端布局、交互和 API 拦截场景 |
 | 学习业务浏览器 | `./scripts/test-learning-browser.sh` | 隔离 API/PostgreSQL，教师与题稿为 fixture |
 | 十二课件结构与算法 | `backend/.venv/bin/python k12-autoplay-examples-v1/source/verify.py` | 构建包、清单、算法及平台解析器；先执行样例构建 |
-| AI 素养工坊与项目题 | `python curriculum/interactive/ai-literacy-studio-v1/source/build.py --check`、`pytest backend/tests/test_ai_literacy_studio.py backend/tests/test_project_code_tasks.py` | 60 个包的结构、章节绑定、四学段目录、导入幂等；20 道项目题参考解与 8 条可信用例 |
-| 小学实验入口 | `pytest frontend/src/features/interactive/InteractiveCatalogPage.test.tsx` | 小学「动画与实验」显示讲解、游戏和实验三个标签 |
+| AI 素养工坊与项目题 | `python curriculum/interactive/ai-literacy-studio-v1/source/build.py --check`，后端相关 pytest | 40 个包的结构、章节绑定与导入，以及项目题评分 |
+| 小学实验入口 | `npm --prefix frontend test -- src/features/interactive/InteractiveCatalogPage.test.tsx` | 小学「动画与实验」分类入口 |
 | 真实代码执行 | `./scripts/runner-live-test.sh` | Docker 执行和可信结果边界 |
-| 真实教师与记忆 | `./scripts/knodo-live-test.sh` | 配置目标的实际调用及本地隔离业务；远端产生合成对话 |
+| 真实教师、题稿与记忆 | `scripts/local-agent-live-test.py`、`scripts/local-agent-quiz-e2e.py`、`scripts/local-agent-memory-e2e.py` | 对已配置的本地 Agent 与模型提供方进行实际业务验证 |
 | 真人语音 | 当前浏览器试读、录音、编辑草稿后发送 | 当次浏览器声音和麦克风能力；不能由合成事件替代 |
 
-此前 2026-10-05 清理任务留下的日志 `frontend/test-results/cleanup-20261005/local-check.log` 记录：协议 41 项、后端 602 项通过/11 项按条件跳过、前端 348 项通过，OpenAPI/类型、Ruff、构建和 Knodo 资产通过。模式为隔离测试库与 fixture，跳过真实 Knodo 和 Docker/runner 前提相关用例。日志未记录对应 Git 提交，且工作区之后有素材改动；这些数字是历史记录，本次文档维护未重跑该完整检查。
+此前 2026-10-05 清理任务留下的日志 `frontend/test-results/cleanup-20261005/local-check.log` 记录：协议 41 项、后端 602 项通过/11 项按条件跳过、前端 348 项通过，OpenAPI/类型、Ruff、构建和 Knodo 资产通过。模式为隔离测试库与 fixture，跳过真实 Knodo 和 Docker/runner 前提相关用例。日志未记录对应 Git 提交，且工作区之后有素材改动；这些数字是 2026-10-05 的历史记录。
 
-同一历史批次还保留三项合成 UI 通过的 `browser-report.json`、视口截图，以及样例静态、教材、视频和资产日志。这些本机证据不入 Git，首次克隆不会获得它们；本次没有重跑浏览器业务、真实模型、Docker 执行或真人语音，不能以该批次推断当前结果。本次文档检查记录另存 `frontend/test-results/documentation-audit-20261005/`，具体执行范围以目录内日志为准。
+同一历史批次还保留三项合成 UI 通过的 `browser-report.json`、视口截图，以及样例静态、教材、视频和资产日志。这些本机证据不入 Git，首次克隆不会获得它们；该批次的浏览器与模型覆盖以当时日志为准。对应文档检查记录另存 `frontend/test-results/documentation-audit-20261005/`，具体执行范围以目录内日志为准。
 
-2026-11-30 本轮新增内容的实际检查：协议 41 项通过；AI 素养工坊、项目编程题、CodeLab 与互动导入相关后端 45 项通过、1 项因未配置真实 runner 跳过；前端 362 项通过；工坊 60 个包构建与目录校验通过；Ruff、TypeScript 类型检查和生产构建通过。浏览器用小学低段与初中合成账号验证了 `/activities` 三个标签、章节“看一看，动一动”、编程题列表与工作区、网格游戏和滑块实验的保存。`k12 check` 的后端全量运行到 92% 时后台进程被终止，未取得最终总结，因此不把剩余部分写成通过；新增内容另用上述定向测试覆盖。截图写入 `frontend/test-results/studio-*.png`，不提交。
+2026-11-30 的历史检查记录：协议 41 项通过；AI 素养工坊、项目编程题、CodeLab 与互动导入相关后端 45 项通过、1 项因未配置真实 runner 跳过；前端 362 项通过；工坊 60 个包构建与目录校验通过；Ruff、TypeScript 类型检查和生产构建通过。浏览器用小学低段与初中合成账号验证了 `/activities` 三个标签、章节“看一看，动一动”、编程题列表与工作区、网格游戏和滑块实验的保存。`k12 check` 的后端全量运行到 92% 时后台进程被终止，未取得最终总结，因此不把剩余部分写成通过；新增内容另用上述定向测试覆盖。截图写入 `frontend/test-results/studio-*.png`，不提交。
 
-本次文档维护实际执行：41 项契约测试、12 项介绍页/登录页组件测试、四份 OpenAPI 与生成 TypeScript 比较、Knodo build/verify/selftest、本机 doctor、文档链接/锚点与 Bash 语法检查，以及教材源只读结构核验。对应记录为上述目录的 `contracts.log`、`public-pages-tests.log`、`openapi.log`、`knodo-*.log`、`doctor.log`、`document-checks.json` 和 `books-verify.log`。范围是文档、协议与资产一致性，未重新运行完整 `./k12 check`。
+2026-10-05 的文档维护记录包含：41 项契约测试、12 项介绍页/登录页组件测试、四份 OpenAPI 与生成 TypeScript 比较、Knodo build/verify/selftest、本机 doctor、文档链接/锚点与 Bash 语法检查，以及教材源只读结构核验。对应记录为上述目录的 `contracts.log`、`public-pages-tests.log`、`openapi.log`、`knodo-*.log`、`doctor.log`、`document-checks.json` 和 `books-verify.log`。范围是文档、协议与资产一致性，未重新运行完整 `./k12 check`。
 
-各入口分别执行，共用隔离测试库的检查必须串行。浏览器记录写入 `frontend/test-results/`，
+2026-12-02 的主检查阻断点、各项单独复验和清理顺序见[代码卫生审计](../operations/CODE_HYGIENE.md#验证结果)。各入口分别执行，共用隔离测试库的检查必须串行。浏览器记录写入 `frontend/test-results/`，
 提交材料时选择当次需要的日志和截图，并注明日期、源码版本、运行模式、失败及跳过项。
 计数和通过结论应从实际输出取得；未执行的项目不得填成通过。
 
@@ -241,19 +241,18 @@ CodeLab 提供说明、函数框架、Python 编辑器、草稿、公开示例�
 
 ## 9 部署集成与复现
 
-浏览器页面接入 FastAPI，后端读取仓库外配置和数据库注册表，经网关对接 Knodo。runner 为独立本机服务，学生仅通过业务 API 访问。迁移、课程导入和存储沿用启动链。
+浏览器接入 FastAPI。后端读取仓库外配置和数据库注册表，经网关调用本机 Agent。runner 在宿主机运行，学生通过受控业务 API 提交任务。
 
-```bash
-./k12 setup                    # 首次配置、迁移和内容导入
-./k12 start --build            # 构建并启动
-./k12 status                   # 查看状态
-./k12 setup --with-runner      # 首次准备执行环境
-./k12 restart --with-runner    # 切换至带 runner 的编程演示
-./k12 check                    # 隔离库完整检查
-./scripts/knodo-live-test.sh   # 单独执行真实教师与记忆验收
+```powershell
+.\k12.ps1 setup                     # 首次配置、迁移和内容导入
+.\k12.ps1 start --build             # 构建并启动
+.\k12.ps1 status                    # 查看状态
+.\k12.ps1 setup --with-runner       # 首次准备执行环境
+.\k12.ps1 restart --with-runner     # 启用编程执行
+.\k12.ps1 check                     # 隔离库 fixture 检查
 ```
 
-完整检查与真实验收分别运行，共享同一隔离库的测试不能并行。互动内容可嵌入离线包，业务 API 可供受控页面对接。当前验证为本机原型，公网发布不在本次工作内。详细说明：[本地开发](../operations/LOCAL_DEV.md)、[Knodo](../integrations/knodo/DEPLOYMENT_GUIDE.md)、[runner](../operations/RUNNER_T24.md)。
+完整检查、真实模型和真实 Docker 分别验收，共用同一隔离库的测试串行运行。Linux 与 Windows 启动和检查的区别见[本地开发](../operations/LOCAL_DEV.md)和 [Windows 运行](../operations/LOCAL_DEV_WINDOWS.md)，模型与 runner 配置见[本地 DSH](../../platform/dsh/README.md)和 [runner](../operations/RUNNER_T24.md)。
 
 ## 10 项目特点与后续工作
 

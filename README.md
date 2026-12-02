@@ -7,54 +7,42 @@
 DSH 资产与受限 Profile 在 `platform/dsh`，执行服务在 `local-agent`，Knodo 历史资产在 `platform/knodo`。
 精确依赖版本以 `backend/uv.lock`、`local-agent/uv.lock` 和 `frontend/package-lock.json` 为准。
 
-本文于 2026-11-30 按当前源码核对。功能说明不代表本机服务或远端模型已经逐项通过验收。
+运行验证以当前日志为准，核对结果见项目导航中的审计报告。
 源码仓库为 [K12-AI-Teaching-Platform](https://github.com/zxkk97984-creator/K12-AI-Teaching-Platform)；
 素材许可按来源清单记录，公开可见不等于授予开放许可证。
 
 ## 启动
 
-从项目根目录运行：
+### Windows 本机演示
 
-```bash
-./k12 setup           # 首次配置、依赖安装、迁移和课程导入
-./k12 start --build   # 按当前源码构建并启动 Compose 应用
-./k12 status
-./k12 stop           # 停止应用，保留数据库和运行数据
-```
-
-Windows 使用同一份配置和数据的 PowerShell 入口（cmd 中可写 `k12 setup`）：
+在项目根目录执行。cmd 中将 `.\k12.ps1` 替换为 `k12.cmd`。
 
 ```powershell
-.\k12.ps1 setup
-.\k12.ps1 start            # 默认构建前端，并用 vite preview 托管构建版
-.\k12.ps1 dev              # 开发：API + Vite 开发服务器（热更新）
+.\k12.ps1 setup           # 首次配置、安装依赖、迁移和导入课程
+.\k12.ps1 start --build   # 从当前源码构建，后台运行 API 和 Vite preview
 .\k12.ps1 status
-.\k12.ps1 stop
+.\k12.ps1 stop            # 停止应用，保留数据库和运行数据
 ```
 
-Windows 上 API、前端和 worker 在宿主机运行（`start` 托管构建版，`dev` 使用 Vite 开发服务器），
-PostgreSQL 仍由 Compose 提供；差异和注意事项见
-[Windows 运行说明](docs/operations/LOCAL_DEV_WINDOWS.md)。
+日常开发用 `.\k12.ps1 dev` 启动 Vite 热更新。`start` 优先使用现有构建，需要刷新时用 `.\k12.ps1 restart --build`。
+编程演示先运行 `.\k12.ps1 setup --with-runner` 准备镜像，再运行 `.\k12.ps1 restart --with-runner`。
+应用在宿主机运行，PostgreSQL 由 Compose 提供。详见 [Windows 本地运行](docs/operations/LOCAL_DEV_WINDOWS.md)。
 
-前端：<http://127.0.0.1:15173>；API：<http://127.0.0.1:18081>。
-本机配置在 `~/.config/k12/runtime.env`，模板为
-[config/runtime.env.example](config/runtime.env.example)。已有配置和数据库凭据会保留。
-新配置默认 `GATEWAY_MODE=fixture`；本机演示配置使用 `GATEWAY_MODE=local`，由 `local-agent` 执行。
-真实 Knodo 使用本机凭据和 `/admin/ai` 保存的助手与路由。
-修改配置后运行 `./k12 restart`，修改源码后使用 `./k12 restart --build`。
-
-日常开发运行 `./k12 dev`。编程执行另需 Docker runner：
+### Linux 本地开发
 
 ```bash
-./k12 setup --with-runner
-./k12 restart --with-runner
+./k12 setup
+./k12 start --build
+./k12 status
+./k12 stop
 ```
 
-`start` 使用 Compose API、教学 worker、记忆 worker 和 Nginx；`dev` 及
-`start --with-runner` 使用宿主机 API/Vite，后者在后台运行并启用回环 runner。
-Windows 上 `start` 默认构建并由 `vite preview` 托管 `dist`（首屏更快，适合演示），
-`dev` 使用 Vite 开发服务器；修改前端代码后演示前运行 `.\k12.ps1 restart` 重新构建。
-配置、日志、内容导入与测试见[本地运行说明](docs/operations/LOCAL_DEV.md)。
+常规 `start` 使用 Compose 中的 API、教学 worker、记忆 worker 和 Nginx。`./k12 dev` 使用宿主机 API 和 Vite。
+启用 CodeLab 时先运行 `./k12 setup --with-runner`，再运行 `./k12 restart --with-runner`。详见[本地运行说明](docs/operations/LOCAL_DEV.md)。
+
+默认前端为 <http://127.0.0.1:15173>，API 为 <http://127.0.0.1:18081>。
+运行配置默认保存在用户目录的 `.config/k12/runtime.env`，模板见 [runtime.env.example](config/runtime.env.example)。
+首次创建的配置使用 `GATEWAY_MODE=fixture`。当前 Windows 比赛演示配置使用 `GATEWAY_MODE=local`。已有配置和数据库凭据会保留。
 
 ## 本地 Agent（DSH）
 
@@ -63,22 +51,22 @@ Windows 上 `start` 默认构建并由 `vite preview` 托管 `dist`（首屏更�
 模型凭据只在本机私有运行配置或受支持的凭据层中，不进入仓库。
 
 - 资产与受限 Profile：`platform/dsh/`（`manifest.json`、`prompts/`、`skills/`、`runtime-profile/`）。
-- 执行服务：`local-agent/`（私有 HTTP v1，默认 `127.0.0.1:18082`，由 `k12.ps1 start` 一起启动）。
+- 执行服务位于 `local-agent/`。Windows 启动脚本按私有配置拉起服务，默认地址为 `127.0.0.1:18082`。
 - 当前**完全本地**执行：`GATEWAY_MODE=local`，五个操作（四学段 `TEACH_TURN` / `CODE_FEEDBACK`、Designer
   `QUIZ_DRAFT` / `LESSON_PACKAGE_DRAFT`、Memory `MEMORY_EXTRACT`）全部路由到本机 DSH Agent；Knodo 地址
   保持不可达，仅保留为回退参考，不参与运行。
 - 路由：`/admin/ai` 中助手可选择 `Knodo 远端` 或 `本地 DSH`，并显示本地角色键与资产修订；本地执行无需远端探针。
 - 架构与迁移记录：`docs/agent-architecture/`。
-- 本地检查：`uv run --project local-agent pytest local-agent/tests`、`uv run --project local-agent python platform/dsh/scripts/manifest_hashes.py --check`。
+- Agent 单测和资产哈希需要独立运行。命令见 [DSH 资产与验证](platform/dsh/README.md#离线检查)。
 
 ```powershell
-.\k12.ps1 start            # API、构建版前端、worker、memory-worker、local-agent
+.\k12.ps1 start --build    # API、构建版前端、记忆 worker，以及按配置启动的 local-agent
 .\k12.ps1 status           # 含“本地 Agent：健康”
 .\k12.ps1 logs local-agent
-python scripts\local-agent-live-test.py --replay --cancel --json   # 教学：经原对话入口的端到端验收
-python scripts\local-agent-quiz-e2e.py --json                      # 出题：Designer QUIZ_DRAFT 端到端
-python scripts\local-agent-memory-e2e.py --json                    # 记忆：MEMORY_EXTRACT 端到端
-npm --prefix frontend run test:e2e:local-dsh                       # 浏览器：真实登录/对话/出题/记忆/设置/管理端
+uv run --project backend --locked python scripts\local-agent-live-test.py --replay --cancel --json
+uv run --project backend --locked python scripts\local-agent-quiz-e2e.py --json
+uv run --project backend --locked python scripts\local-agent-memory-e2e.py --json
+npm.cmd --prefix frontend run test:e2e:local-dsh   # 浏览器：真实登录、对话、出题和记忆
 ```
 
 ## 功能入口
@@ -104,57 +92,35 @@ npm --prefix frontend run test:e2e:local-dsh                       # 浏览器�
 | `/growth` | 自动记忆、来源与可信度、更正、遗忘、整理开关；顶部“记忆分层”显示五层计数；独立的手写 Markdown 和版本恢复 |
 | `/settings` | 年级、昵称、头像、教师风格、语音和桌宠；浏览器声音、语速和桌宠显示偏好按账号保存在本机 |
 | `/admin/ai`、`/admin/resources`、`/admin/resources/interactive` | 教师/路由/能力配置与“上下文观测”；资料上传、审核、发布；互动包导入与版本管理 |
-| `/admin/authoring` | 教学编任务：新建草稿、查看状态、取消/重试、人工审校与发布；任务详情可由 `?job=…` 恢复 |
+| `/admin/authoring` | 管理端教学包：具备可用的本地或 fixture Designer 时可创建草稿、查看状态、取消和重试。人工审校后发布，任务详情可由 `?job=…` 恢复 |
 
 章节提问和 AI 出题从桌宠或对话进入。四学段均支持每组 1–20 题，Designer 每批最多 5 题；
 未指定题数时桌宠先显示选择卡，全部批次校验成功后开放作答，重试只补未成功批次。
-旧章节课堂、章节练习和练习历史链接保留兼容跳转；
-`/admin/authoring` 支持新建草稿任务、取消/重试、人工审校与发布；`?job=…` 直接恢复任务详情。
+旧章节课堂、章节练习和练习历史链接保留兼容跳转。
 接口字段与生成类型见[业务契约](contracts/README.md)；运行中的完整 API 文档在开发模式的 `http://127.0.0.1:18081/docs`，四份仓库 OpenAPI 是按模块导出的子集。
 
 ## 内容与能力边界
 
-- `setup` 导入现有课程源、合成示例、20 门导入讲义、六本原创教材、16 章 AI 素养课程、32 道 CodeLab 题、五份原有互动内容及 [18 份 AI 探索工坊素材](curriculum/interactive/ai-playgrounds-v1/README.md)。工坊为四学段各新增 3 个趣味游戏，初高中各新增 3 个互动实验，支持关卡和参数保存、恢复与明确完成；保留合成数据和未审校标记，不上报正式练习成绩。
-- AI 素养互动工坊的 60 个配套包（四学段各 15 个：5 个讲解、5 个游戏、5 个实验）位于 `curriculum/interactive/ai-literacy-studio-v1/`，已按 AI 素养课程章节绑定；`setup` 与互动内容导入流程会自动导入，重复导入复用相同版本。
+- `setup` 在开发环境导入课程、合成示例、20 门讲义、六本原创教材、16 章 AI 通识课和 32 道 CodeLab 题。[AI 探索工坊](curriculum/interactive/ai-playgrounds-v1/README.md)提供 15 份离线内容，含高段、初中和高中小游戏，以及初高中互动实验。
+- [AI 素养互动工坊](curriculum/interactive/ai-literacy-studio-v1/README.md)提供 40 个离线包，四学段各有 5 款游戏和 5 个实验。初始化会导入，重复导入复用相同版本。课程视频承接原 AI 素养 HTML 讲解。
 - 六本原创教材的维护源为 `curriculum/source/original/original-books-v1/`：72 个源章节、96 个学段版本、432 道固定自测题。固定自测只展开答案与解析，不在线判分；答案经后端授权单题接口读取，不放入正文或前端静态包。
-- [9 支视频](curriculum/videos/ai-literacy-v1/README.md)按清单登记为四学段共 12 条资源；[十二份自动播放样例](k12-autoplay-examples-v1/README.md)先构建再显式导入。`setup` 不自动导入这两批内容。文件存在、资源登记和学生可见性分别核对。
+- [AI 素养视频与新版课程视频](curriculum/videos/ai-literacy-v1/README.md)和[十二份自动播放样例](k12-autoplay-examples-v1/README.md)按各自流程显式导入。可见范围取决于资源登记、版本和发布状态。
 - 教学回复、题目草稿、教学包和记忆提取全部走本机 DSH；Knodo 仅保留为历史回退参考。绘本与 HTML 课件为预置内容，没有实时绘本或视频生成链路。
 - 教师只读查询由后端按学生身份执行并生成卡片，模型不能任意写业务数据。个人记忆由本地 PostgreSQL 保存、校验与受限召回，没有向量检索或 Knodo 原生 observation/recall 适配器。
 - CodeLab 公开示例不计分；正式判题使用服务端可信用例与 70 分制。AI 建议绑定运行 ID 和代码哈希，不改变成绩；runner 未就绪时显示环境不可用。
-- 语音使用浏览器 SpeechRecognition、speechSynthesis 或包内音频，没有服务端 ASR/TTS。识别结果进入可编辑草稿，手动发送；自动朗读 AI 新回复默认关闭，可用性取决于声音和麦克风权限。
+- 语音输入由浏览器 SpeechRecognition 转为可编辑草稿。章节、AI 回复和互动台词通过后端按权限使用 DeepSeek TTS，绑定音轨的课件播放课件音频。TTS 读取私有配置中的 `DEEPSEEK_TTS_API_KEY`。自动朗读新回复默认关闭。
 - 学习建议是可检查的本地规则。阅读时间、课件“已看完”和活动自报分数不等同于掌握或正式成绩；比赛原型和自动化测试不证明教学效果。
 
 ## 检查
 
-Knodo ZIP 不入 Git，首次克隆或修改资产后先重建；完整检查使用隔离测试库和 fixture：
+`./k12 check` 或 Windows 的 `.\k12.ps1 check` 使用隔离测试库和 fixture，执行协议、OpenAPI 和生成类型、后端 pytest 与 Ruff、前端单测和构建，以及 Knodo 资产校验。首次克隆先按运行指南准备测试库和 Knodo ZIP。
 
-```bash
-python3 scripts/package-knodo.py build
-python3 k12-autoplay-examples-v1/source/build.py
-./k12 check
-```
+- [Windows 检查命令](docs/operations/LOCAL_DEV_WINDOWS.md#检查)
+- [Linux 检查命令](docs/operations/LOCAL_DEV.md#测试与结果范围)
+- [本地 Agent 测试与 DSH 哈希校验](platform/dsh/README.md#离线检查)
+- [代码卫生审计与当前结果](docs/operations/CODE_HYGIENE.md#验证结果)
 
-可按范围单独运行：
-
-```bash
-python3 contracts/test_contracts.py -v
-npm test --prefix frontend
-npm run typecheck --prefix frontend
-npm run build --prefix frontend
-python3 scripts/package-knodo.py verify
-QA_WEB_PORT=15175 QA_ISOLATED=1 npm run test:e2e:ui --prefix frontend
-```
-
-Windows 上完整检查为 `.\k12.ps1 check`，范围命令把 `python3` 换成
-`uv run --project backend --locked python`（见 [Windows 运行说明](docs/operations/LOCAL_DEV_WINDOWS.md#检查)）。
-
-单独运行后端 pytest 前加载私有配置并设置项目导入路径；pytest 只使用经过校验的隔离测试库，示例见[运行说明](docs/operations/LOCAL_DEV.md#测试与结果范围)。
-
-真实 Knodo、本机 DSH 和 Docker 执行分别使用 `./scripts/knodo-live-test.sh`、`scripts/local-agent-*.py`、
-`./scripts/runner-live-test.sh`；前提与结果范围见[运行说明](docs/operations/LOCAL_DEV.md)。共用测试库的检查必须串行。
-`k12 check` 使用隔离测试库和 fixture 网关，不调用本机模型；DSH 检查命令见上一节。
-浏览器截图和日志写入 `frontend/test-results/`，不提交。旧截图、一次性验收与重复接收包已移出工作树备份，
-当前结果以当次日志为准。
+真实模型、浏览器、语音和 Docker runner 分别验收。共用隔离测试库的检查必须串行。浏览器截图与报告保存在 `frontend/test-results/`。
 
 ## 项目导航
 
@@ -169,7 +135,7 @@ Windows 上完整检查为 `.\k12.ps1 check`，范围命令把 `python3` 换成
 | `runner`、`scripts` | 沙箱执行与开发工具；`scripts/windows` 为 Windows 入口 |
 | `evals` | 合成教学用例、评分维度与离线结构检查，不调用模型 |
 
-[开发指引](AGENTS.md) · [运行说明](docs/operations/LOCAL_DEV.md) ·
+[开发指引](AGENTS.md) · [代码卫生审计与清理计划](docs/operations/CODE_HYGIENE.md) · [运行说明](docs/operations/LOCAL_DEV.md) ·
 [Windows 运行说明](docs/operations/LOCAL_DEV_WINDOWS.md) ·
 [互动内容](docs/operations/INTERACTIVE_CONTENT.md) · [浏览器回归](docs/acceptance/ui-reuse/README.md) ·
 [本地 DSH](platform/dsh/README.md) · [AI 素养课程](curriculum/source/imported/ai-literacy-k12-v1/README.md) ·
