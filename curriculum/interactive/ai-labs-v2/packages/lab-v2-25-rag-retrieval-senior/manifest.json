@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-25-rag-retrieval-senior",
+  "title": "RAG 检索增强生成实验室",
+  "purpose": "EXPERIMENT",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "面对最新校园资料，对比“闭卷纯大模型”与“开卷 RAG 检索增强生成”的回答准确性，体验如何抑制幻觉。",
+  "knowledge_points": [
+    "RAG 检索增强生成",
+    "知识库检索",
+    "幻觉抑制"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "RAG 检索增强生成实验室",
+      "summary": "面对最新校园资料，对比“闭卷纯大模型”与“开卷 RAG 检索增强生成”的回答准确性，体验如何抑制幻觉。"
+    }
+  ],
+  "prompts": []
+}

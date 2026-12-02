@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-23-word-embeddings-senior",
+  "title": "词向量（Word Embeddings）语义空间",
+  "purpose": "EXPERIMENT",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "在二维语义坐标空间中亲手执行词向量加减运算，直观验证“国王 - 男人 + 女人 ≈ 王后”的几何规律。",
+  "knowledge_points": [
+    "词向量",
+    "语义空间",
+    "向量类比运算"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "词向量（Word Embeddings）语义空间",
+      "summary": "在二维语义坐标空间中亲手执行词向量加减运算，直观验证“国王 - 男人 + 女人 ≈ 王后”的几何规律。"
+    }
+  ],
+  "prompts": []
+}

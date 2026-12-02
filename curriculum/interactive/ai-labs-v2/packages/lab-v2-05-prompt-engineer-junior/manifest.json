@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-05-prompt-engineer-junior",
+  "title": "提示词工程师四步对比实验室",
+  "purpose": "EXPERIMENT",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "拼装角色、任务、背景受众与格式限制四块积木，实时对比模糊提问与结构化提问的评分及 AI 输出质量。",
+  "knowledge_points": [
+    "提示词工程",
+    "结构化表达",
+    "大语言模型交互"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "提示词工程师四步对比实验室",
+      "summary": "拼装角色、任务、背景受众与格式限制四块积木，实时对比模糊提问与结构化提问的评分及 AI 输出质量。"
+    }
+  ],
+  "prompts": []
+}

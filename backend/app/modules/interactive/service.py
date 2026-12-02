@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -457,7 +457,11 @@ async def catalog(
                 Resource.kind == "INTERACTIVE",
                 Resource.active_interactive_revision_id.is_not(None),
             )
-            .order_by(Resource.created_at.desc())
+            .order_by(
+                case((Resource.stable_slug.like("lab-v2-%"), 0), else_=1),
+                case((Resource.stable_slug.like("lab-v2-%"), Resource.stable_slug), else_=""),
+                Resource.created_at.desc(),
+            )
         )
     )
     sessions = list(
@@ -479,15 +483,34 @@ async def catalog(
             )
         ):
             links.setdefault(link.resource_id, []).append(str(link.chapter_revision_id))
-    for resource in rows:
-        if purpose and resource.interactive_purpose != purpose:
-            continue
-        version = await db.scalar(
-            select(InteractiveRevision).where(
-                InteractiveRevision.id == resource.active_interactive_revision_id
-            )
+    filtered_rows = [
+        resource for resource in rows if not purpose or resource.interactive_purpose == purpose
+    ]
+    revision_ids = {
+        revision_id
+        for resource in filtered_rows
+        for revision_id in (
+            resource.active_interactive_revision_id,
+            latest[resource.id].revision_id if resource.id in latest else None,
         )
-        if version is None or not store_for(settings).exists(version.document_storage_key):
+        if revision_id is not None
+    }
+    revisions: dict[uuid.UUID, InteractiveRevision] = {}
+    if revision_ids:
+        revisions = {
+            row.id: row
+            for row in await db.scalars(
+                select(InteractiveRevision).where(InteractiveRevision.id.in_(revision_ids))
+            )
+        }
+    store = store_for(settings)
+    for resource in filtered_rows:
+        version = (
+            revisions.get(resource.active_interactive_revision_id)
+            if resource.active_interactive_revision_id
+            else None
+        )
+        if version is None or not store.exists(version.document_storage_key):
             continue
         if (
             q
@@ -499,6 +522,7 @@ async def catalog(
         ):
             continue
         activity = latest.get(resource.id)
+        activity_revision = revisions.get(activity.revision_id) if activity else None
         items.append(
             {
                 "id": str(resource.id),
@@ -521,14 +545,7 @@ async def catalog(
                     activity
                     and activity.status == "ACTIVE"
                     and "CHECKPOINTS"
-                    in (
-                        await db.scalar(
-                            select(InteractiveRevision.capabilities).where(
-                                InteractiveRevision.id == activity.revision_id
-                            )
-                        )
-                        or []
-                    )
+                    in (activity_revision.capabilities if activity_revision else [])
                     and activity.base_revision > 0
                 ),
                 "viewed_at": activity.viewed_at.isoformat()

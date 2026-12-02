@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-04-recommendation-bubble-junior",
+  "title": "推荐算法与信息茧房模拟器",
+  "purpose": "EXPERIMENT",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "通过点赞或划走模拟短视频浏览，观察个人兴趣画像与信息茧房指数变化，调节探索多样性体验如何打破茧房。",
+  "knowledge_points": [
+    "推荐算法",
+    "兴趣画像",
+    "信息茧房"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "推荐算法与信息茧房模拟器",
+      "summary": "通过点赞或划走模拟短视频浏览，观察个人兴趣画像与信息茧房指数变化，调节探索多样性体验如何打破茧房。"
+    }
+  ],
+  "prompts": []
+}

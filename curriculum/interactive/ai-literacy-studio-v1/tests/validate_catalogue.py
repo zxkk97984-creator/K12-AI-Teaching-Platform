@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "source"))
 
-from catalogue import ACTIVITIES  # noqa: E402
+from catalogue import ACTIVITIES
 
 
 def validate() -> list[str]:
@@ -20,7 +20,12 @@ def validate() -> list[str]:
         if key in keys:
             errors.append(f"duplicate key: {key}")
         keys.add(key)
-        if activity["stage"] not in {"PRIMARY_LOWER", "PRIMARY_UPPER", "JUNIOR", "SENIOR"}:
+        if activity["stage"] not in {
+            "PRIMARY_LOWER",
+            "PRIMARY_UPPER",
+            "JUNIOR",
+            "SENIOR",
+        }:
             errors.append(f"{key}: unknown stage")
         if activity["purpose"] not in {"LESSON", "GAME", "EXPERIMENT"}:
             errors.append(f"{key}: unknown purpose")
@@ -37,7 +42,13 @@ def validate() -> list[str]:
         elif activity["purpose"] == "GAME":
             if len(activity["rounds"]) != 3:
                 errors.append(f"{key}: game needs exactly 3 rounds")
-            if activity.get("mode") not in {"choice", "multi", "order", "match", "grid"}:
+            if activity.get("mode") not in {
+                "choice",
+                "multi",
+                "order",
+                "match",
+                "grid",
+            }:
                 errors.append(f"{key}: unknown game mode")
             for index, round_ in enumerate(activity["rounds"]):
                 mode = round_.get("mode")
@@ -64,7 +75,9 @@ def validate() -> list[str]:
                     if len(round_["target"]) != round_["rows"] * round_["cols"]:
                         errors.append(f"{label}: grid target has the wrong size")
                     if not set(round_["target"]) <= palette:
-                        errors.append(f"{label}: grid target uses an unknown palette id")
+                        errors.append(
+                            f"{label}: grid target uses an unknown palette id"
+                        )
                 else:
                     errors.append(f"{label}: unknown round mode")
         else:

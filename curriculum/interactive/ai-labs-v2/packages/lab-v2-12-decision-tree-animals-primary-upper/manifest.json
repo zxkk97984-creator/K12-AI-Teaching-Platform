@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-12-decision-tree-animals-primary-upper",
+  "title": "决策树猜动物游戏",
+  "purpose": "EXPERIMENT",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "默选 8 种动物之一，回答 AI 提出的“是 / 否”特征问题，观察决策树如何在 3 步内锁定答案。",
+  "knowledge_points": [
+    "决策树",
+    "二分筛选",
+    "逻辑判断"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "决策树猜动物游戏",
+      "summary": "默选 8 种动物之一，回答 AI 提出的“是 / 否”特征问题，观察决策树如何在 3 步内锁定答案。"
+    }
+  ],
+  "prompts": []
+}

@@ -1,0 +1,232 @@
+{
+  "items": [
+    {
+      "folder": "packages/lab-v2-01-voice-wave-primary-lower",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-v2-01-voice-wave-primary-upper",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-v2-01-voice-wave-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-02-autonomous-lidar-primary-lower",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-v2-02-autonomous-lidar-primary-upper",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-v2-02-autonomous-lidar-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-03-smart-home-rules-primary-lower",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-v2-03-smart-home-rules-primary-upper",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-v2-03-smart-home-rules-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-04-recommendation-bubble-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-05-prompt-engineer-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-05-prompt-engineer-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-06-convolution-edge-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-06-convolution-edge-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-07-transformer-attention-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-08-data-bias-fairness-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-09-q-learning-maze-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-10-diffusion-denoise-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-11-garbage-classify-primary-lower",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-v2-11-garbage-classify-primary-upper",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-v2-12-decision-tree-animals-primary-lower",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-v2-12-decision-tree-animals-primary-upper",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-v2-13-robot-vacuum-path-primary-lower",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-v2-13-robot-vacuum-path-primary-upper",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-v2-14-rgb-color-lab-primary-lower",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-v2-14-rgb-color-lab-primary-upper",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-v2-15-ai-privacy-detective-primary-lower",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-lower",
+      "stage": "PRIMARY_LOWER"
+    },
+    {
+      "folder": "packages/lab-v2-15-ai-privacy-detective-primary-upper",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-upper",
+      "stage": "PRIMARY_UPPER"
+    },
+    {
+      "folder": "packages/lab-v2-16-knn-classifier-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-17-sentiment-analysis-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-18-ai-hallucination-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-19-naive-bayes-spam-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-20-kmeans-clustering-junior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-03-junior",
+      "stage": "JUNIOR"
+    },
+    {
+      "folder": "packages/lab-v2-21-gradient-descent-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-22-overfitting-poly-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-23-word-embeddings-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-24-activation-functions-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    },
+    {
+      "folder": "packages/lab-v2-25-rag-retrieval-senior",
+      "course_slug": "ai-literacy-k12",
+      "chapter_slug": "ch-02-senior",
+      "stage": "SENIOR"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": "k12-interactive-v1",
   "content_key": "lab-junior-bias",
-  "title": "样例多样性实验：颜色会误导模型吗",
+  "title": "补充样例实验：颜色线索会误导吗",
   "purpose": "EXPERIMENT",
   "stage": "JUNIOR",
   "subject": "人工智能通识",

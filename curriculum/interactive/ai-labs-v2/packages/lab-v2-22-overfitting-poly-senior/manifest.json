@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-22-overfitting-poly-senior",
+  "title": "欠拟合与过拟合多项式回归",
+  "purpose": "EXPERIMENT",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "拖动多项式阶数 d（1 次直线到 9 次曲线），实时观察训练集与测试集误差曲线变化，理解泛化能力。",
+  "knowledge_points": [
+    "欠拟合与过拟合",
+    "多项式回归",
+    "泛化误差"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "欠拟合与过拟合多项式回归",
+      "summary": "拖动多项式阶数 d（1 次直线到 9 次曲线），实时观察训练集与测试集误差曲线变化，理解泛化能力。"
+    }
+  ],
+  "prompts": []
+}

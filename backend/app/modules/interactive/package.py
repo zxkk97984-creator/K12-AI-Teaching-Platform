@@ -259,6 +259,22 @@ def _rewrite_css(css: str, *, base: str, files: dict[str, bytes]) -> str:
     return tinycss2.serialize(nodes)
 
 
+def _rewrite_inline_style(css: str, *, base: str, files: dict[str, bytes]) -> str:
+    nodes = tinycss2.parse_declaration_list(css, skip_comments=False, skip_whitespace=False)
+    for node in nodes:
+        if node.type == "at-rule" and node.lower_at_keyword == "import":
+            raise PackageError("INTERACTIVE_CSS_IMPORT", "CSS @import 请合并到本地样式文件")
+        if node.type == "error":
+            raise PackageError("INTERACTIVE_CSS_INVALID", "CSS 语法无效")
+        if hasattr(node, "value") and isinstance(node.value, list):
+            _css_values(node.value, base=base, files=files)
+        if hasattr(node, "content") and isinstance(node.content, list):
+            _css_values(node.content, base=base, files=files)
+        if hasattr(node, "prelude") and isinstance(node.prelude, list):
+            _css_values(node.prelude, base=base, files=files)
+    return tinycss2.serialize(nodes)
+
+
 def build_document(files: dict[str, bytes], manifest: Manifest, bridge: str) -> str:
     try:
         source = files[manifest.entry].decode("utf-8")
@@ -313,7 +329,7 @@ def build_document(files: dict[str, bytes], manifest: Manifest, bridge: str) -> 
         if tag.get("srcset"):
             raise PackageError("INTERACTIVE_SRCSET", "请将 srcset 素材改为单个 src")
         if tag.get("style"):
-            tag["style"] = _rewrite_css(str(tag["style"]), base=base, files=files)
+            tag["style"] = _rewrite_inline_style(str(tag["style"]), base=base, files=files)
         if tag.name == "style" and tag.string:
             tag.string = _rewrite_css(str(tag.string), base=base, files=files)
     policy = soup.new_tag("meta", attrs={"http-equiv": "Content-Security-Policy", "content": CSP})

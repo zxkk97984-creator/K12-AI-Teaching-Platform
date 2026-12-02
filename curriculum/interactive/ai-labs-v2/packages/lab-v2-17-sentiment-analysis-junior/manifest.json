@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-17-sentiment-analysis-junior",
+  "title": "中文情感分析实验室",
+  "purpose": "EXPERIMENT",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "输入或切换真实中文评论，观察 AI 如何识别褒义词、贬义词与否定反转词并实时计算情感倾向得分。",
+  "knowledge_points": [
+    "自然语言处理",
+    "情感分析",
+    "否定词反转"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "中文情感分析实验室",
+      "summary": "输入或切换真实中文评论，观察 AI 如何识别褒义词、贬义词与否定反转词并实时计算情感倾向得分。"
+    }
+  ],
+  "prompts": []
+}

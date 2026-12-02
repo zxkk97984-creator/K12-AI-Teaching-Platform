@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-15-ai-privacy-detective-primary-lower",
+  "title": "AI 安全与隐私保护小侦探",
+  "purpose": "EXPERIMENT",
+  "stage": "PRIMARY_LOWER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "审查准备发送给 AI 聊天软件的真实对话场景，辨别个人隐私风险，学会安全脱敏提问。",
+  "knowledge_points": [
+    "隐私保护",
+    "AI 安全素养",
+    "信息脱敏"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "AI 安全与隐私保护小侦探",
+      "summary": "审查准备发送给 AI 聊天软件的真实对话场景，辨别个人隐私风险，学会安全脱敏提问。"
+    }
+  ],
+  "prompts": []
+}

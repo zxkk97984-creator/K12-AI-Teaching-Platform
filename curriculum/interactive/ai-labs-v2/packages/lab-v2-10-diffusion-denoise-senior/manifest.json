@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-10-diffusion-denoise-senior",
+  "title": "扩散模型（Diffusion）加噪与去噪实验室",
+  "purpose": "EXPERIMENT",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "拖动时间步滑块观察前向加噪过程，再运行逆向去噪，亲眼见证扩散模型从随机噪点逐步雕刻出清晰图像。",
+  "knowledge_points": [
+    "生成式 AI",
+    "扩散模型",
+    "前向加噪与逆向去噪"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "扩散模型（Diffusion）加噪与去噪实验室",
+      "summary": "拖动时间步滑块观察前向加噪过程，再运行逆向去噪，亲眼见证扩散模型从随机噪点逐步雕刻出清晰图像。"
+    }
+  ],
+  "prompts": []
+}

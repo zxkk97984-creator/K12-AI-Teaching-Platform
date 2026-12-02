@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
 <rect width="640" height="360" fill="#fff2d8"/><circle cx="532" cy="70" r="75" fill="#fff" opacity=".5"/>
 <g font-family="sans-serif" fill="#805c20"><text x="38" y="52" font-size="16">霜铃 · 初中 · 人工智能通识</text>
-<text x="38" y="112" font-size="27" font-weight="700">样例多样性实验：颜色会误导模型吗</text>
+<text x="38" y="112" font-size="27" font-weight="700">补充样例实验：颜色线索会误导吗</text>
 <text x="38" y="154" font-size="21">experiment</text>
 <text x="38" y="316" font-size="15">互动实验 · 改变设置与对照</text></g>
 <path d="M58 252h220" stroke="#805c20" stroke-opacity=".2" stroke-width="2"/>

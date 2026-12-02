@@ -73,14 +73,23 @@ async def admin_interactive_overview(
             .limit(200)
         )
     )
+    revision_ids = [
+        resource.active_interactive_revision_id
+        for resource in resources
+        if resource.active_interactive_revision_id
+    ]
+    revisions: dict[uuid.UUID, InteractiveRevision] = {}
+    if revision_ids:
+        revisions = {
+            row.id: row
+            for row in await db.scalars(
+                select(InteractiveRevision).where(InteractiveRevision.id.in_(revision_ids))
+            )
+        }
     items: list[dict[str, Any]] = []
     for resource in resources:
         revision = (
-            await db.scalar(
-                select(InteractiveRevision).where(
-                    InteractiveRevision.id == resource.active_interactive_revision_id
-                )
-            )
+            revisions.get(resource.active_interactive_revision_id)
             if resource.active_interactive_revision_id
             else None
         )

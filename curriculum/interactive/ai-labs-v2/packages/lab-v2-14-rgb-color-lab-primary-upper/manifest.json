@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-14-rgb-color-lab-primary-upper",
+  "title": "RGB 三原色数字色彩实验室",
+  "purpose": "EXPERIMENT",
+  "stage": "PRIMARY_UPPER",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "拖动红、绿、蓝三原色 0–255 数值滑块观察色光混合规律，并用自定义数字颜色在像素画板上创作。",
+  "knowledge_points": [
+    "RGB 三原色",
+    "像素编码",
+    "数字图像基础"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "RGB 三原色数字色彩实验室",
+      "summary": "拖动红、绿、蓝三原色 0–255 数值滑块观察色光混合规律，并用自定义数字颜色在像素画板上创作。"
+    }
+  ],
+  "prompts": []
+}

@@ -98,10 +98,14 @@
     fresh.inputs = fresh.inputs.map((_, index) => cleanInput(index, raw.inputs?.[index]));
     fresh.brush = typeof raw.brush === 'string' ? raw.brush : fresh.brush;
     fresh.value = isLab
-      ? Math.round(
-          num(raw.value, C.lab.param.min, C.lab.param.max, C.lab.param.default) /
-            C.lab.param.step,
-        ) * C.lab.param.step
+      ? Number(
+          (
+            Math.round(
+              num(raw.value, C.lab.param.min, C.lab.param.max, C.lab.param.default) /
+                C.lab.param.step,
+            ) * C.lab.param.step
+          ).toFixed(2),
+        )
       : null;
     fresh.history = Array.isArray(raw.history)
       ? raw.history
@@ -537,9 +541,13 @@
     if (slider) {
       slider.oninput = () => {
         const param = C.lab.param;
-        state.value =
-          Math.round(num(slider.valueAsNumber, param.min, param.max, param.default) / param.step) *
-          param.step;
+        state.value = Number(
+          (
+            Math.round(
+              num(slider.valueAsNumber, param.min, param.max, param.default) / param.step,
+            ) * param.step
+          ).toFixed(2),
+        );
         $('lab-value').textContent = String(state.value);
         $('lab-output').innerHTML = renderRow(currentRow());
       };

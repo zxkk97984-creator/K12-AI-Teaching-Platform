@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-24-activation-functions-senior",
+  "title": "神经网络激活函数与梯度消失",
+  "purpose": "EXPERIMENT",
+  "stage": "SENIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "对比 Sigmoid、Tanh、ReLU 与 Leaky ReLU 的输出曲线和导数曲线，直观理解深层网络中的梯度消失问题。",
+  "knowledge_points": [
+    "激活函数",
+    "导数与反向传播",
+    "梯度消失"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "神经网络激活函数与梯度消失",
+      "summary": "对比 Sigmoid、Tanh、ReLU 与 Leaky ReLU 的输出曲线和导数曲线，直观理解深层网络中的梯度消失问题。"
+    }
+  ],
+  "prompts": []
+}

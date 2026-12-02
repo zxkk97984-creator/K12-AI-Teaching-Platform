@@ -2,6 +2,56 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>采样率实验：声音保真度</title>
 <style>:root{--ink:#293545;--muted:#526473;--line:#dbe4e9;--accent:#2167b3;--soft:#e7f1fa;--paper:#f9fcff;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper);font-size:16px;line-height:1.7}*{box-sizing:border-box;min-width:0}body{margin:0;padding:clamp(16px,3vw,32px)}button,input,select{font:inherit}button{min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}button:hover{background:var(--soft);border-color:var(--accent);color:var(--ink);transform:translateY(-1px)}button[aria-pressed=true],button[aria-current=step]{background:var(--soft);border-color:var(--accent);color:var(--ink);font-weight:650}button:disabled{opacity:.55;cursor:not-allowed;transform:none}.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.primary:hover{background:var(--accent);color:#fff;filter:brightness(.93)}:is(button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1{font-size:clamp(24px,3vw,34px);line-height:1.5}h2{font-size:22px;line-height:1.6}h3{font-size:18px}header{display:flex;gap:24px;align-items:center;justify-content:space-between;margin:0 auto 20px;max-width:1060px}header p{font-size:14px;color:var(--muted);margin-top:8px}.eyebrow{display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:8px}.brand-art{width:84px;height:84px;flex:none}.shell{max-width:1060px;margin:auto}.scenes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.scenes button{font-size:13px;flex:1}.task{display:flex;align-items:start;justify-content:space-between;gap:20px;padding:20px 24px;border:1px solid var(--line);border-radius:14px;background:#fff}.task p{font-size:14px;color:var(--muted);margin-top:8px}.badge{flex:none;padding:5px 12px;border-radius:8px;background:var(--soft);font-size:13px;color:var(--accent)}.board{margin-top:18px;padding:24px;border:1px solid var(--line);border-radius:14px;background:#fff}.board-intro{color:var(--muted);font-size:14px;margin-bottom:20px}.cluster{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.stack{display:grid;gap:12px}.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.tokens{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding:24px 12px;border-radius:12px;background:var(--soft);margin-bottom:20px}.glyph{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px}.glyph svg{width:52px;height:52px}.choices{justify-content:center}.choices button{padding:12px 20px;display:flex;align-items:center;gap:10px}.choices .glyph{width:36px;height:36px}.choices svg{width:30px;height:30px}.card-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.data-card{padding:18px 12px;border:1px solid var(--line);border-radius:10px;text-align:center}.data-card .glyph{margin-bottom:10px}.data-card p{font-size:13px;color:var(--muted);margin-bottom:12px}.data-card button{display:block;width:100%;padding:8px;margin-top:8px;font-size:13px}.route-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:auto}.route-cell{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:var(--soft);font-size:26px;border:1px solid var(--line)}.route-cell.wall{background:#e7e7e5}.route-cell.visited{border-color:var(--accent);background:#fff4d2}.command-strip{min-height:58px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px;margin-top:12px;background:var(--soft);border-radius:8px}.command-strip span{padding:2px 8px;background:#fff;border-radius:5px}.hint{color:var(--muted);font-size:13px}.controls{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}.feedback{min-height:34px;margin-top:18px;padding:12px;border-left:3px solid var(--accent);background:var(--soft);font-size:14px}.feedback:empty{display:none}.summary{padding:24px;background:var(--soft);border-radius:12px}.summary ul{padding-left:22px}.summary p{margin-top:12px;font-size:14px}.summary .cluster{margin-top:20px}.stat{display:grid;gap:3px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff}.stat strong{font-size:22px;color:var(--accent)}.stat span{font-size:12px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:16px}.sliders{display:grid;gap:18px}.sliders label{display:grid;gap:8px;font-size:14px}.sliders input{width:100%;accent-color:var(--accent);min-height:36px}.sliders output{font-weight:650;color:var(--accent)}.plot{width:100%;height:auto;display:block;background:#fafafa;border:1px solid var(--line);border-radius:10px}.plot text{font-family:inherit;font-size:11px}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}.legend span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--accent)}.legend span:nth-child(2)::before{background:#ac5946}.table-wrap{width:100%;overflow-x:auto;margin-top:16px}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-weight:600;color:var(--muted)}.rank-list{display:grid;gap:10px;padding:0;list-style:none}.rank-list li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border:1px solid var(--line);border-radius:8px}.rank-list li strong{font-size:14px}.rank-list li small{color:var(--muted)}.bits button{display:grid;gap:4px;min-width:64px;font-size:20px}.bits button small{font-size:12px;color:var(--muted)}.model-buttons button{font-size:13px}.checks{display:grid;gap:8px;list-style:none;padding:0;margin-top:16px}.checks li{display:flex;gap:10px;padding:8px 12px;background:#fff;border-radius:8px;font-size:14px}.note{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.9}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.toolbar small{font-size:12px;color:var(--muted)}.toolbar .cluster{justify-content:end}.error{color:#a32f27;background:#fff2ee;border-radius:8px;margin-top:12px;font-size:13px;padding:10px}.error:empty{display:none}[hidden]{display:none!important}.embedded header,.embedded .scenes,.embedded #ask{display:none}body.embedded{padding:16px}.embedded .board{margin-top:12px}.source-note{margin-top:16px;font-size:11px;color:var(--muted)}@media(max-width:700px){.two-col{grid-template-columns:minmax(0,1fr)}.board{padding:18px}.task{padding:16px}.task h2{font-size:19px}.task{flex-wrap:wrap}.card-list{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{align-items:start;flex-direction:column}.toolbar .cluster{justify-content:start}.scenes button{flex:1 1 40%}.brand-art{width:56px;height:56px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:8px}.stat strong{font-size:18px}.command-strip{gap:5px}.route-cell{font-size:22px}}@media(max-width:380px){.card-list{grid-template-columns:minmax(0,1fr)}.board{padding:16px}.choices button{padding:10px 14px}.tokens{gap:8px;padding:16px 8px}.glyph{width:48px;height:48px}.glyph svg{width:40px;height:40px}.bits button{min-width:48px;padding:8px}.toolbar button{font-size:13px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
+/* AI literacy studio: lesson visuals and generic interaction primitives. */
+.pixel-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px;max-width:420px;margin:16px auto;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.pixel-cell{display:grid;place-items:center;aspect-ratio:1;min-height:34px;border-radius:6px;font-size:11px;color:var(--ink);border:1px solid rgba(41,53,69,.08);overflow:hidden}
+.paint-cell{cursor:pointer;min-height:40px;font-size:12px}
+.palette{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:12px}
+.palette button{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}
+.swatch{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid rgba(41,53,69,.18)}
+.match-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.match-grid .data-card{text-align:left}
+.match-grid .data-card .cluster{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.match-grid .data-card button{width:auto;margin:0;font-size:12px;padding:8px 6px}
+.number-input{display:grid;gap:8px;max-width:280px;font-size:14px}
+.number-input input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+.lab-slider{display:grid;gap:8px;font-size:14px;margin-block:12px}
+.lab-slider input{width:100%;accent-color:var(--accent);min-height:36px}
+.lab-slider output{font-weight:700;color:var(--accent)}
+.lab-output{margin-block:14px}
+.row-hot{background:var(--soft)}
+.lesson-visual{padding:8px 0 16px}
+.flow-list{display:grid;gap:10px;padding:0;margin:0;list-style:none;counter-reset:flow}
+.flow-list li{display:grid;gap:3px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.flow-list li strong{font-size:14px}
+.flow-list li span{font-size:13px;color:var(--muted)}
+.flow-hot{border-color:var(--accent)!important;background:#fff8e0!important;box-shadow:0 0 0 2px rgba(33,103,179,.12)}
+.timeline li{padding-left:18px;border-left:3px solid var(--soft)}
+.compare-card{padding:16px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.compare-card h4{margin:0 0 10px;font-size:15px;color:var(--accent)}
+.compare-card ul{margin:0;padding-left:20px;font-size:13px;line-height:1.9}
+.network-view{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:16px;background:var(--soft);border-radius:12px}
+.network-layer{display:grid;gap:8px}
+.network-node{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;text-align:center}
+.network-arrow{color:var(--accent);font-size:20px}
+.token-hot{background:#fff3c4;border-color:var(--accent);font-weight:650}
+.bar-chart{display:grid;gap:8px;margin-block:12px}
+.bar-row{display:grid;grid-template-columns:minmax(70px,1fr) minmax(120px,2fr) 54px;align-items:center;gap:10px;font-size:13px}
+.bar-track{height:18px;border-radius:9px;background:var(--soft);overflow:hidden}
+.bar-track i{display:block;height:100%;border-radius:9px}
+.bar-row strong{text-align:right;color:var(--accent)}
+.chat-view{display:grid;gap:10px;margin-block:12px}
+.chat-bubble{max-width:88%;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13px}
+.chat-bubble strong{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.chat-user{margin-left:auto;background:var(--soft)}
+.chat-tool{background:#fff8e0}
+.retrieval-view{display:grid;gap:10px;margin-block:12px}
+.retrieval-view .data-card{text-align:left}
+.retrieval-view .data-card small{color:var(--accent)}
+.tokens .badge{min-height:34px;display:inline-flex;align-items:center}
+.lesson-text{font-size:15px}
+@media(max-width:700px){.bar-row{grid-template-columns:minmax(60px,1fr) minmax(80px,2fr) 44px}.match-grid{grid-template-columns:1fr}.pixel-cell{min-height:26px;font-size:10px}}
+
 :root{--accent:#2b5e94;--soft:#e7f1fa;}</style></head><body>
 <header><div><span class="eyebrow">霜铃 · 小学高段 · 互动实验</span>
 <h1>采样率实验：声音保真度</h1><p>改变采样率，比较声音细节的保留程度。</p></div><svg class="brand-art" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="var(--soft)"/><path d="M50 15v12" stroke="var(--accent)" stroke-width="3"/><circle cx="50" cy="12" r="5" fill="#e5bc64"/><rect x="20" y="27" width="60" height="49" rx="16" fill="#fff" stroke="var(--accent)" stroke-width="3"/><circle cx="37" cy="48" r="5" fill="var(--accent)"/><circle cx="63" cy="48" r="5" fill="var(--accent)"/><path d="M38 63q12 10 24 0M30 80v9m40-9v9" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg></header>
@@ -118,10 +168,14 @@
     fresh.inputs = fresh.inputs.map((_, index) => cleanInput(index, raw.inputs?.[index]));
     fresh.brush = typeof raw.brush === 'string' ? raw.brush : fresh.brush;
     fresh.value = isLab
-      ? Math.round(
-          num(raw.value, C.lab.param.min, C.lab.param.max, C.lab.param.default) /
-            C.lab.param.step,
-        ) * C.lab.param.step
+      ? Number(
+          (
+            Math.round(
+              num(raw.value, C.lab.param.min, C.lab.param.max, C.lab.param.default) /
+                C.lab.param.step,
+            ) * C.lab.param.step
+          ).toFixed(2),
+        )
       : null;
     fresh.history = Array.isArray(raw.history)
       ? raw.history
@@ -557,9 +611,13 @@
     if (slider) {
       slider.oninput = () => {
         const param = C.lab.param;
-        state.value =
-          Math.round(num(slider.valueAsNumber, param.min, param.max, param.default) / param.step) *
-          param.step;
+        state.value = Number(
+          (
+            Math.round(
+              num(slider.valueAsNumber, param.min, param.max, param.default) / param.step,
+            ) * param.step
+          ).toFixed(2),
+        );
         $('lab-value').textContent = String(state.value);
         $('lab-output').innerHTML = renderRow(currentRow());
       };

@@ -1,0 +1,25 @@
+{
+  "schema_version": "k12-interactive-v1",
+  "content_key": "lab-v2-18-ai-hallucination-junior",
+  "title": "AI 幻觉排雷实验室",
+  "purpose": "EXPERIMENT",
+  "stage": "JUNIOR",
+  "subject": "人工智能通识",
+  "entry": "index.html",
+  "cover": "assets/cover.svg",
+  "summary": "审阅大模型生成的科普段落，揪出混入其中的编造事实，训练事实核验与批判性思维能力。",
+  "knowledge_points": [
+    "AI 幻觉",
+    "事实核验",
+    "批判性思维"
+  ],
+  "capabilities": [],
+  "scenes": [
+    {
+      "id": "main",
+      "title": "AI 幻觉排雷实验室",
+      "summary": "审阅大模型生成的科普段落，揪出混入其中的编造事实，训练事实核验与批判性思维能力。"
+    }
+  ],
+  "prompts": []
+}
