@@ -1,14 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import { login } from "../../features/identity/api";
+import { getDemoLoginAccounts, login } from "../../features/identity/api";
 import { navigate } from "../../features/identity/session";
 import type { AuthResponse } from "../../features/identity/types";
 import { LoginPage } from "./LoginPage";
 
-vi.mock("../../features/identity/api", () => ({ login: vi.fn() }));
+vi.mock("../../features/identity/api", () => ({ getDemoLoginAccounts: vi.fn(), login: vi.fn() }));
 vi.mock("../../features/identity/session", () => ({ navigate: vi.fn() }));
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getDemoLoginAccounts).mockResolvedValue([]);
+});
 afterEach(cleanup);
 function mount() { render(<MemoryRouter><LoginPage /></MemoryRouter>); }
 function fill() {
@@ -18,6 +21,32 @@ function fill() {
 function submit() { fireEvent.submit(screen.getByRole("button", { name: "登录并继续" }).closest("form")!); }
 
 describe("login form and existing identity flow", () => {
+  it("fills both fields and submits one real login when a demo stage is picked", async () => {
+    const account = { username: "demo-upper", password: "sample-only", stage: "PRIMARY_UPPER", grade: 5 } as const;
+    vi.mocked(getDemoLoginAccounts).mockResolvedValue([account]);
+    let finish!: (response: AuthResponse) => void;
+    vi.mocked(login).mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    mount();
+    const demo = await screen.findByRole("button", { name: /小学高段.*五年级/ });
+    fireEvent.click(demo);
+    fireEvent.click(demo);
+    expect((screen.getByLabelText("用户名") as HTMLInputElement).value).toBe(account.username);
+    expect((screen.getByLabelText("密码", { exact: true }) as HTMLInputElement).value).toBe(account.password);
+    expect(login).toHaveBeenCalledTimes(1);
+    expect(login).toHaveBeenCalledWith({ username: account.username, password: account.password });
+    await act(async () => finish({ user: { role: "student" }, profile: { onboarding_completed: true } } as AuthResponse));
+    expect(navigate).toHaveBeenCalledWith("/workbench");
+  });
+
+  it("leaves the normal form usable if the demo catalog is unavailable", async () => {
+    vi.mocked(getDemoLoginAccounts).mockRejectedValue(new Error("服务暂时不可用"));
+    vi.mocked(login).mockResolvedValue({ user: { role: "student" }, profile: null } as AuthResponse);
+    mount(); fill(); submit();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/onboarding"));
+    expect(screen.queryByRole("region", { name: "演示账号" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it.each([
     ["admin", true, "/admin/resources"],
     ["student", true, "/workbench"],

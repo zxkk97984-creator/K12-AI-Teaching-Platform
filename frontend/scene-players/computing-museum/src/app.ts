@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Engine, type QualityLevel } from './core/Engine';
+import { Engine, type QualityPreference } from './core/Engine';
 import { CollisionWorld } from './core/Collision';
 import { ProgressManager, type ProgressEvent } from './core/ProgressManager';
 import { AudioManager } from './core/AudioManager';
@@ -95,6 +95,9 @@ export class MuseumApp {
   private targetBgColor = new THREE.Color(0x070b12);
   private targetFogNear = 17;
   private targetFogFar = 88;
+  private readonly exhibitBounds = new Map<Exhibit, THREE.Sphere>();
+  private readonly viewFrustum = new THREE.Frustum();
+  private readonly viewProjection = new THREE.Matrix4();
 
   constructor(canvas: HTMLCanvasElement, readonly defaultTier: TierLevel, storageKey: string) {
     this.canvas = canvas;
@@ -153,6 +156,7 @@ export class MuseumApp {
       this.reportLoading('正在布置六大历史展区…', 0.52);
       await nextFrame();
       this.buildZones();
+      if (this.engine.tablet) this.prepareExhibitBounds();
       mark('zones:done');
 
       this.reportLoading('最后的检查：互动装置与灯光…', 0.94);
@@ -165,6 +169,7 @@ export class MuseumApp {
       this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw, 0);
       this.player.syncCamera();
       this.setAtmosphereTarget(null);
+      this.environment.setViewLighting();
       this.engine.warmUp();
       this.reportLoading('请进，探索者。', 1);
       await narratorReady;
@@ -189,6 +194,7 @@ export class MuseumApp {
 
   dispose(): void {
     this.disposed = true;
+    window.removeEventListener('resize', this.resizeFocusView);
     this.cinema.dispose();
     this.ui.dispose();
     this.progress.flush();
@@ -291,7 +297,9 @@ export class MuseumApp {
         this.engine.renderOnce();
         this.engine.start();
         await this.ui.fadeIn(260);
-        if (!this.disposed) this.ui.toast('使用 W A S D 移动，靠近展品按 E 互动', 'info', '欢迎来到计算机文明探索馆');
+        if (!this.disposed) this.ui.toast(this.player.touch.active
+          ? '左手拖摇杆移动，右手划动画面转向。靠近展品后点「进入互动」。'
+          : '使用 W A S D 移动，靠近展品按 E 互动', 'info', '欢迎来到计算机文明探索馆');
       }
     } catch (err) {
       console.error('[app] 进入场馆失败', err);
@@ -399,12 +407,18 @@ export class MuseumApp {
   /* 覆盖层                                                                 */
   /* ====================================================================== */
 
-  /** 聚焦时把投影中心向右偏移半个侧栏宽，使展品出现在左侧可视区域中央 */
+  /** 桌面聚焦机位以实验栏左边的净宽为准，保留展台和两侧的操作部件。 */
   private applyFocusViewOffset(): void {
     const w = window.innerWidth;
-    const dock = this.ui.getFocusDockWidth();
-    this.viewOffsetTarget = this.cinema.isActive || w < 900 || dock <= 0 ? 0 : dock * 0.5;
+    this.viewOffsetTarget = this.cinema.isActive || w <= 900 ? 0 : (w - this.ui.getFocusSceneWidth()) / 2;
   }
+
+  private resizeFocusView = (): void => {
+    if (!this.focusController.active) return;
+    this.applyFocusViewOffset();
+    this.viewOffsetCurrent = this.viewOffsetTarget;
+    this.setFocusProjection();
+  };
 
   /** 退出聚焦时平滑恢复完整画面 */
   private clearFocusViewOffset(): void {
@@ -413,33 +427,31 @@ export class MuseumApp {
 
   /** 每帧平滑过渡投影偏移，避免进出聚焦时画面横向跳动 */
   private updateFocusViewOffset(dt: number): void {
-    if (Math.abs(this.viewOffsetTarget - this.viewOffsetCurrent) < 0.02) {
-      if (this.viewOffsetTarget === 0 && this.viewOffsetCurrent !== 0) {
-        this.viewOffsetCurrent = 0;
-        this.camera.clearViewOffset();
-        this.camera.updateProjectionMatrix();
-      }
-      return;
-    }
-    const t = 1 - Math.exp(-10 * dt);
-    this.viewOffsetCurrent += (this.viewOffsetTarget - this.viewOffsetCurrent) * t;
-    if (this.viewOffsetTarget === 0 && Math.abs(this.viewOffsetCurrent) < 0.6) {
-      this.viewOffsetCurrent = 0;
+    if (this.viewOffsetCurrent === this.viewOffsetTarget) return;
+    this.viewOffsetCurrent = THREE.MathUtils.damp(this.viewOffsetCurrent, this.viewOffsetTarget, 10, dt);
+    if (Math.abs(this.viewOffsetCurrent - this.viewOffsetTarget) < 0.1) this.viewOffsetCurrent = this.viewOffsetTarget;
+    this.setFocusProjection();
+  }
+
+  private setFocusProjection(): void {
+    if (this.viewOffsetCurrent === 0) {
+      this.camera.zoom = 1;
       this.camera.clearViewOffset();
-      this.camera.updateProjectionMatrix();
       return;
     }
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    // The exhibit poses are composed for a landscape view. Fit the same
+    // framing inside a narrower work area without moving the camera into a wall.
+    const sceneWidth = Math.max(1, w - this.viewOffsetCurrent * 2);
+    this.camera.zoom = Math.min(1, sceneWidth / Math.min(w, h * 4 / 3));
     this.camera.setViewOffset(w, h, this.viewOffsetCurrent, 0, w, h);
-    this.camera.updateProjectionMatrix();
   }
 
   private resetFocusViewOffset(): void {
     this.viewOffsetCurrent = 0;
     this.viewOffsetTarget = 0;
-    this.camera.clearViewOffset();
-    this.camera.updateProjectionMatrix();
+    this.setFocusProjection();
   }
 
   private openOverlay(
@@ -713,10 +725,12 @@ export class MuseumApp {
     if (!muted) this.audio.click();
   }
 
-  setQuality(level: QualityLevel): void {
+  setQuality(level: QualityPreference): void {
     this.engine.setQuality(level);
     this.ui.toast(
-      level === 'high' ? '已切换到高质量渲染' : level === 'balanced' ? '已切换到均衡画质' : '已切换到性能优先',
+      level === 'auto' ? '已开启自动画质' :
+        level === 'high' ? '已切换到高质量渲染' :
+          level === 'balanced' ? '已切换到均衡画质' : '已切换到流畅画质',
       'info',
     );
     try {
@@ -757,6 +771,7 @@ export class MuseumApp {
   /* ====================================================================== */
 
   private bindEvents(): void {
+    window.addEventListener('resize', this.resizeFocusView);
     document.addEventListener('keydown', this.onKeyDown);
     document.addEventListener('keyup', this.onKeyUp);
     this.canvas.addEventListener('click', this.onCanvasClick);
@@ -775,10 +790,6 @@ export class MuseumApp {
         }
       }
     });
-    const savedQuality = localStorage.getItem('ccm.museum.quality') as QualityLevel | null;
-    if (savedQuality === 'high' || savedQuality === 'balanced' || savedQuality === 'performance') {
-      this.engine.setQuality(savedQuality);
-    }
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
@@ -921,13 +932,33 @@ export class MuseumApp {
   private viewOffsetCurrent = 0;
   private viewOffsetTarget = 0;
 
+  private prepareExhibitBounds(): void {
+    for (const exhibit of this.registry) {
+      const box = new THREE.Box3().setFromObject(exhibit.group);
+      if (box.isEmpty()) continue;
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      sphere.radius += 2; // Include the model's local animation and recent camera motion.
+      this.exhibitBounds.set(exhibit, sphere);
+    }
+  }
+
   private update = (dt: number, elapsed: number, frameSeconds: number): void => {
     if (this.cinema.isPaused) return;
     if (this.cinema.isActive) dt = Math.min(frameSeconds, 0.35);
     this.updateFocusViewOffset(dt);
     this.focusController.update(dt);
     this.player.update(dt);
+    if (this.exhibitBounds.size > 0) {
+      this.camera.updateMatrixWorld();
+      this.viewProjection.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+      this.viewFrustum.setFromProjectionMatrix(this.viewProjection);
+    }
     for (const exhibit of this.registry) {
+      const bounds = this.exhibitBounds.get(exhibit);
+      if (bounds) {
+        exhibit.group.visible = exhibit.active || this.viewFrustum.intersectsSphere(bounds);
+        if (!exhibit.group.visible) continue;
+      }
       try {
         exhibit.update(dt, elapsed);
       } catch (err) {

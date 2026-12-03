@@ -16,6 +16,7 @@ from app.modules.identity.avatar import (
     remove_avatar,
     save_avatar,
 )
+from app.modules.identity.demo import list_quick_login_students
 from app.modules.identity.dependencies import (
     SessionContext,
     csrf_dependency,
@@ -28,6 +29,7 @@ from app.modules.identity.schemas import (
     AdminStatus,
     AuthResponse,
     CsrfResponse,
+    DemoLoginAccount,
     LoginRequest,
     MeResponse,
     PreferencesDTO,
@@ -137,6 +139,16 @@ async def csrf_token(request: Request, response: Response) -> CsrfResponse:
     _set_csrf_cookie(response, token, settings)
     _no_store(response)
     return CsrfResponse(csrf_token=token)
+
+
+@router.get("/auth/demo-accounts", response_model=list[DemoLoginAccount])
+async def demo_accounts(
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_session),
+) -> list[DemoLoginAccount]:
+    _no_store(response)
+    return await list_quick_login_students(db, _settings(request))
 
 
 @router.post("/auth/login", response_model=AuthResponse, dependencies=[Depends(csrf_dependency)])

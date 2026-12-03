@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export type QualityLevel = 'high' | 'balanced' | 'performance';
+export type QualityPreference = QualityLevel | 'auto';
 
 export interface EngineStats {
   fps: number;
@@ -15,6 +16,9 @@ export interface EngineStats {
   geometries: number;
   textures: number;
   quality: QualityLevel;
+  pixelRatio: number;
+  bloom: boolean;
+  shadows: boolean;
 }
 
 type UpdateFn = (dt: number, elapsed: number, frameSeconds: number) => void;
@@ -28,6 +32,7 @@ export class Engine {
   readonly camera: THREE.PerspectiveCamera;
   readonly timer = new THREE.Timer();
   readonly canvas: HTMLCanvasElement;
+  readonly tablet = window.matchMedia('(any-pointer: coarse), (pointer: coarse)').matches;
 
   private updates = new Set<UpdateFn>();
   private running = false;
@@ -36,23 +41,26 @@ export class Engine {
   private contextLost = false;
   private environmentTarget: THREE.WebGLRenderTarget | null = null;
   private composer: EffectComposer | null = null;
-  private bloomPass: UnrealBloomPass | null = null;
   private elapsed = 0;
-  private quality: QualityLevel = 'high';
+  private quality: QualityLevel;
   private sampleFrames = 0;
   private sampleSeconds = 0;
   private currentFps = 60;
   private avgFps = 60;
-  private automaticQuality = true;
+  private preference: QualityPreference;
+  private slowWindows = 0;
   onQualityChange: ((q: QualityLevel) => void) | null = null;
   onContextLost: (() => void) | null = null;
   onContextRestored: (() => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
+    this.preference = this.loadQualityPreference();
+    this.quality = this.preference === 'auto' ? this.defaultQuality : this.preference;
+    document.documentElement.classList.toggle('tablet-rendering', this.tablet);
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !this.tablet,
       powerPreference: 'high-performance',
       alpha: false,
       stencil: false,
@@ -72,7 +80,6 @@ export class Engine {
     this.applyQuality();
     this.timer.connect(document);
     this.setupEnvironment();
-    this.setupPostProcessing();
     this.bindEvents();
     this.renderFrame();
   }
@@ -84,7 +91,9 @@ export class Engine {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const envScene = new RoomEnvironment();
     try {
-      this.environmentTarget = pmrem.fromScene(envScene, 0.06);
+      this.environmentTarget = pmrem.fromScene(envScene, 0.06, 0.1, 100, {
+        size: this.tablet ? 64 : 256,
+      });
       this.scene.environment = this.environmentTarget.texture;
       this.scene.environmentIntensity = 0.62;
     } catch (err) {
@@ -96,13 +105,10 @@ export class Engine {
   }
 
   private setupPostProcessing(): void {
-    this.disposePostProcessing();
-    const w = Math.max(1, window.innerWidth);
-    const h = Math.max(1, window.innerHeight);
+    const { width: w, height: h } = this.renderer.getSize(new THREE.Vector2());
+    let composer: EffectComposer | null = null;
     try {
-      const composer = new EffectComposer(this.renderer);
-      composer.setPixelRatio(this.pixelRatioForQuality());
-      composer.setSize(w, h);
+      composer = new EffectComposer(this.renderer);
       const renderPass = new RenderPass(this.scene, this.camera);
       const bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.36, 0.5, 1.55);
       const outputPass = new OutputPass();
@@ -110,31 +116,24 @@ export class Engine {
       composer.addPass(bloomPass);
       composer.addPass(outputPass);
       this.composer = composer;
-      this.bloomPass = bloomPass;
     } catch (err) {
       console.warn('[engine] 后处理管线初始化失败，回退直出渲染', err);
-      this.disposePostProcessing();
+      composer?.passes.forEach((pass) => pass.dispose());
+      composer?.dispose();
     }
   }
 
   private disposePostProcessing(): void {
-    if (this.bloomPass) {
-      this.bloomPass.dispose();
-      this.bloomPass = null;
-    }
     if (this.composer) {
+      this.composer.passes.forEach((pass) => pass.dispose());
       this.composer.dispose();
       this.composer = null;
     }
   }
 
-  private useBloom(): boolean {
-    return this.quality === 'high' && this.composer !== null;
-  }
-
   private renderFrame(): void {
-    if (this.useBloom()) {
-      this.composer!.render();
+    if (this.composer) {
+      this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);
     }
@@ -157,11 +156,12 @@ export class Engine {
 
   private handleContextRestored = (): void => {
     this.contextLost = false;
+    this.disposePostProcessing();
     this.applyQuality();
     this.setupEnvironment();
-    this.setupPostProcessing();
     this.sampleFrames = 0;
     this.sampleSeconds = 0;
+    this.slowWindows = 0;
     this.timer.reset();
     if (this.running) this.rafId = requestAnimationFrame(this.tick);
     console.warn('[engine] WebGL 上下文恢复');
@@ -174,20 +174,23 @@ export class Engine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (!this.contextLost) {
-      const pr = this.pixelRatioForQuality();
+      const pr = this.pixelRatioForQuality(w, h);
       this.renderer.setDrawingBufferSize(w, h, pr);
       if (this.composer) {
         this.composer.setPixelRatio(pr);
         this.composer.setSize(w, h);
       }
-      if (this.bloomPass) {
-        this.bloomPass.resolution.set(w, h);
-      }
     }
   };
 
-  private pixelRatioForQuality(): number {
+  private pixelRatioForQuality(width: number, height: number): number {
     const dpr = window.devicePixelRatio || 1;
+    if (this.tablet) {
+      // Keep the canvas at least one backing pixel per CSS pixel on a tablet.
+      const limit = { high: 1.5, balanced: 1.25, performance: 1 }[this.quality];
+      const pixelBudget = Math.sqrt(1_500_000 / (width * height));
+      return Math.max(1, Math.min(dpr, limit, pixelBudget));
+    }
     switch (this.quality) {
       case 'high':
         return Math.min(dpr, 1.75);
@@ -198,9 +201,22 @@ export class Engine {
     }
   }
 
-  setQuality(level: QualityLevel): void {
-    this.automaticQuality = false;
-    this.changeQuality(level);
+  private get defaultQuality(): QualityLevel {
+    return this.tablet ? 'balanced' : 'high';
+  }
+
+  private loadQualityPreference(): QualityPreference {
+    try {
+      const value = localStorage.getItem('ccm.museum.quality');
+      if (value === 'high' || value === 'balanced' || value === 'performance') return value;
+    } catch { /* browser storage is optional */ }
+    return 'auto';
+  }
+
+  setQuality(preference: QualityPreference): void {
+    this.preference = preference;
+    this.slowWindows = 0;
+    this.changeQuality(preference === 'auto' ? this.defaultQuality : preference);
   }
 
   private changeQuality(level: QualityLevel): void {
@@ -211,13 +227,19 @@ export class Engine {
   }
 
   private applyQuality(): void {
-    this.renderer.shadowMap.enabled = this.quality !== 'performance';
-    this.renderer.shadowMap.type = this.quality === 'performance' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled = !this.tablet && this.quality !== 'performance';
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (this.quality !== 'high') this.disposePostProcessing();
     this.handleResize();
+    if (!this.tablet && this.quality === 'high' && !this.composer) this.setupPostProcessing();
   }
 
   getQuality(): QualityLevel {
     return this.quality;
+  }
+
+  getQualityPreference(): QualityPreference {
+    return this.preference;
   }
 
   setRenderingEnabled(enabled: boolean): void {
@@ -245,10 +267,11 @@ export class Engine {
     this.rafId = 0;
   }
 
-  private tick = (): void => {
+  private tick = (now: number): void => {
     if (!this.running || this.contextLost) return;
     this.rafId = requestAnimationFrame(this.tick);
-    this.timer.update();
+    if (document.hidden) return;
+    this.timer.update(now);
     const frameSeconds = this.timer.getDelta();
     if (frameSeconds <= 0) return;
     const dt = Math.min(0.1, frameSeconds);
@@ -270,15 +293,19 @@ export class Engine {
 
   private measureFps(dt: number): void {
     this.sampleFrames++;
-    this.sampleSeconds += dt;
+    this.sampleSeconds += Math.min(dt, 1);
     if (this.sampleSeconds < 2) return;
     this.currentFps = 1 / dt;
     this.avgFps = this.sampleFrames / this.sampleSeconds;
     this.sampleFrames = 0;
     this.sampleSeconds = 0;
-    if (this.automaticQuality && this.quality === 'high' && this.avgFps < 36) {
+    if (this.preference !== 'auto') return;
+    if (this.tablet) {
+      this.slowWindows = this.avgFps < 30 ? this.slowWindows + 1 : 0;
+      if (this.quality === 'balanced' && this.slowWindows >= 2) this.changeQuality('performance');
+    } else if (this.quality === 'high' && this.avgFps < 36) {
       this.changeQuality('balanced');
-    } else if (this.automaticQuality && this.quality === 'balanced' && this.avgFps < 28) {
+    } else if (this.quality === 'balanced' && this.avgFps < 28) {
       this.changeQuality('performance');
     }
   }
@@ -293,6 +320,9 @@ export class Engine {
       geometries: info.memory.geometries,
       textures: info.memory.textures,
       quality: this.quality,
+      pixelRatio: this.renderer.getPixelRatio(),
+      bloom: this.composer !== null,
+      shadows: this.renderer.shadowMap.enabled,
     };
   }
 

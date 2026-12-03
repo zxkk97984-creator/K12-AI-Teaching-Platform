@@ -170,6 +170,9 @@ body {
   left: 0;
   pointer-events: auto;
   display: inline-flex;
+  visibility: hidden;
+  width: max-content;
+  max-width: 252px;
   align-items: center;
   gap: 6px;
   padding: 4px 11px;
@@ -181,13 +184,17 @@ body {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  white-space: nowrap;
+  line-height: 1.4;
+  text-align: start;
   box-shadow:
     0 6px 20px rgba(0, 4, 14, 0.52),
     inset 0 1px 0 rgba(214, 238, 255, 0.14);
   will-change: transform, opacity;
   transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
+
+.star-tag-title { min-width: 0; overflow-wrap: anywhere; }
+.star-tag.is-distant { color: #d4e1f0; background-color: #101b2b; }
 
 .star-tag:hover {
   border-color: rgba(255, 224, 130, 0.88);
@@ -224,9 +231,13 @@ body {
   height: 7px;
   border-radius: 50%;
   flex: none;
+  background: var(--tag-dot);
+  box-shadow: 0 0 8px var(--tag-dot);
 }
 
 .star-tag-badge {
+  flex: none;
+  white-space: nowrap;
   padding: 1px 7px;
   border-radius: 999px;
   font-size: 10.5px;
@@ -254,6 +265,23 @@ body {
     0 16px 44px rgba(2, 6, 18, 0.58),
     0 0 0 1px rgba(91, 212, 255, 0.06),
     inset 0 1px 0 var(--panel-highlight);
+}
+
+@media (any-pointer: coarse), (pointer: coarse) {
+  :root {
+    --panel-bg: linear-gradient(160deg, #111d34, #090f1d);
+    --panel-solid: #0b1426;
+  }
+
+  .labels-layer .star-tag,
+  :is(.glass-panel, .brand-block, .mode-badge, .stat-strip, .pill-btn, .icon-btn, .ignite-banner) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .labels-layer .star-tag {
+    background: rgba(9, 17, 36, 0.94);
+    will-change: auto;
+  }
 }
 
 /* Top bar */
@@ -1409,6 +1437,15 @@ button:disabled {
   color: #ffe29e;
 }
 
+@media (min-width: 901px) {
+  .star-card, .legend-panel, .ignite-banner {
+    top: calc(var(--toolbar-bottom, 52px) + 10px);
+  }
+  .hud.has-star-card .legend-panel {
+    right: calc(16px + 374px + 12px);
+  }
+}
+
 @media (max-width: 780px) {
   .stat-strip {
     display: none;
@@ -1427,5 +1464,12 @@ button:disabled {
   }
   .timeline-label {
     min-width: 96px;
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .star-card {
+    top: auto;
+    max-height: min(56dvh, 640px);
   }
 }

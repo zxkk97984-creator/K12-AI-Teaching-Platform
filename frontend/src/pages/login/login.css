@@ -177,6 +177,92 @@
   color: var(--welcome-muted);
 }
 
+.od-login-demos {
+  margin-top: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--welcome-rule);
+}
+
+.od-login-demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 9px;
+}
+
+.od-login-demo-head h2 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.od-login-demo-head p {
+  margin: 0;
+  color: var(--welcome-muted);
+  font-size: 0.75rem;
+}
+
+.od-login-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.od-login-demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+  padding: 7px 10px;
+  border: 1px solid var(--welcome-rule-strong);
+  border-radius: 4px;
+  color: var(--welcome-indigo);
+  background: var(--welcome-paper-ground);
+  font: inherit;
+  text-align: left;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.od-login-demo:not(:disabled):hover {
+  border-color: var(--welcome-indigo);
+  background: var(--welcome-paper-page);
+}
+
+.od-login-demo:focus-visible {
+  outline: 2px solid var(--welcome-indigo);
+  outline-offset: 2px;
+}
+
+.od-login-demo:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.od-login-demo strong,
+.od-login-demo small {
+  display: block;
+  line-height: 1.35;
+}
+
+.od-login-demo strong {
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.od-login-demo small {
+  color: var(--welcome-muted);
+  font-size: 0.72rem;
+}
+
+.od-login-demo svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
 .od-login-panel form {
   display: grid;
   gap: 16px;

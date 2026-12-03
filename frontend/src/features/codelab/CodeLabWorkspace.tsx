@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { randomUUID } from "../../shared/ids";
 import { useBeforeUnload, useBlocker, useLocation, useNavigate, type BlockerFunction } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { ApiError } from "../identity/api";
@@ -430,7 +431,7 @@ export function CodeLabWorkspace({
         return;
       }
       const response = await createCodeRun(
-        task.task_id, task.revision, latestCode.current, crypto.randomUUID(),
+        task.task_id, task.revision, latestCode.current, randomUUID(),
         undefined, purpose, SCOPE,
       );
       updateRun(response.run);

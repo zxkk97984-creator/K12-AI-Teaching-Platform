@@ -737,7 +737,8 @@ class ENIACExhibit extends Exhibit {
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.font = `400 22px ${FONT_CN}`;
     ctx.fillText('21 + 34', canvas.width - 40, 230);
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,0.60)';
     ctx.font = `400 18px ${FONT_MONO}`;
     ctx.fillText('18000 TUBES · 150 kW · 5000 ADD/S', 40, 306);
     this.display.markDirty();

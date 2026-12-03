@@ -268,9 +268,14 @@ export class ShuanglingShip {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    this.trailGroup.add(new THREE.Points(this.trailPointsGeo, this.trailPointsMat));
+    const stardust = new THREE.Points(this.trailPointsGeo, this.trailPointsMat);
+    stardust.frustumCulled = false;
+    this.trailGroup.add(stardust);
 
     this.trailLineGeo = new THREE.BufferGeometry();
+    this.trailLineGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.trailMaxPoints * 3), 3)
+      .setUsage(THREE.DynamicDrawUsage));
+    this.trailLineGeo.setDrawRange(0, 0);
     this.trailLineMat = new THREE.LineBasicMaterial({
       color: 0x8beeff,
       transparent: true,
@@ -278,7 +283,9 @@ export class ShuanglingShip {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    this.trailGroup.add(new THREE.Line(this.trailLineGeo, this.trailLineMat));
+    const filament = new THREE.Line(this.trailLineGeo, this.trailLineMat);
+    filament.frustumCulled = false;
+    this.trailGroup.add(filament);
   }
 
   setSpeaking(active: boolean): void {
@@ -397,6 +404,7 @@ export class ShuanglingShip {
     const tailCol = new THREE.Color(0xffdc80);
     const c = new THREE.Color();
     const len = this.trailPoints.length;
+    const linePositions = this.trailLineGeo.getAttribute("position") as THREE.BufferAttribute;
 
     for (let i = 0; i < this.trailMaxPoints; i++) {
       if (i >= len) {
@@ -405,6 +413,7 @@ export class ShuanglingShip {
         continue;
       }
       const pt = this.trailPoints[i];
+      linePositions.setXYZ(i, pt.x, pt.y, pt.z);
       const frac = len > 1 ? i / (len - 1) : 1; // 0 = oldest tail, 1 = newest near skiff
       const jitterX = Math.sin(i * 1.9 + this.animElapsed * 2.4) * (1 - frac) * 0.14;
       const jitterY = Math.cos(i * 2.3 + this.animElapsed * 2.1) * (1 - frac) * 0.10;
@@ -428,7 +437,8 @@ export class ShuanglingShip {
     (this.trailPointsGeo.getAttribute("aSize") as THREE.BufferAttribute).needsUpdate = true;
 
     this.trailLineMat.opacity = this.flight ? 0.36 : 0.12;
-    this.trailLineGeo.setFromPoints(this.trailPoints);
+    linePositions.needsUpdate = true;
+    this.trailLineGeo.setDrawRange(0, len);
   }
 
   update(dt: number, elapsed: number): void {

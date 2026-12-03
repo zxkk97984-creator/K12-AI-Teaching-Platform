@@ -22,11 +22,13 @@ Set-Location -LiteralPath $K12Root
 $withRunner = $false
 $detach = $false
 $preview = $false
+$enableLan = $false
 foreach ($option in @($Options)) {
     switch ($option) {
         "--with-runner" { $withRunner = $true }
         "--detach" { $detach = $true }
         "--preview" { $preview = $true }
+        "--lan" { $enableLan = $true }
         { $_ -in @("-h", "--help") } {
             Write-Host "用法：k12.ps1 dev [--with-runner]"
             exit 0
@@ -103,6 +105,15 @@ Write-K12Step "执行数据库迁移（alembic upgrade head）"
 Invoke-K12UvPython -Arguments @("alembic", "-c", "alembic.ini", "upgrade", "head") `
     -WorkingDirectory (Join-Path $K12Root "backend") | Out-Null
 
+if ($env:APP_ENV -eq "development" -and $env:DEMO_QUICK_LOGIN_PASSWORD) {
+    $demoStatus = Invoke-K12UvPython -Arguments @("-m", "app.modules.identity.demo", "--quick-login") `
+        -WorkingDirectory (Join-Path $K12Root "backend") -AllowFailure
+    if ($demoStatus -ne 0) {
+        $env:DEMO_QUICK_LOGIN_PASSWORD = ""
+        Write-Warning "演示快捷账号准备失败，本次启动保留手动登录。"
+    }
+}
+
 # ------------------------------------------------------------------ runner
 
 $runnerToken = ""
@@ -142,6 +153,17 @@ $env:PYTHONPATH = "$K12Root;$backendDirectory"
 # "参数类型不匹配" (ArgumentException) from PSEnumerableBinder when @() wraps a
 # generic List[object] whose elements are PSCustomObjects.
 $script:Services = @()
+
+function Get-K12TabletAddress {
+    if (-not $preview -or (-not $enableLan -and $env:K12_TABLET_WIFI -ne "1")) { return }
+    if ($env:APP_ENV -eq "production" -or -not (Test-K12PortFree -Port 15273)) {
+        Write-Warning "平板 HTTP 演示需要本地开发配置和空闲端口 15273；电脑端继续启动。"
+        return
+    }
+    $address = Get-K12PrivateWifiAddress
+    if ($address) { return $address }
+    Write-Warning "平板入口需要一个已连接的 Wi-Fi 私网地址；电脑端继续启动。"
+}
 
 function Start-K12Service {
     param(
@@ -205,18 +227,34 @@ function Write-K12HostState {
         WithRunner = $withRunner
         Detached = $detach
         Preview = $preview
+        TabletOrigin = $tabletOrigin
         Services = @($script:Services | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Pid = $_.Pid } })
     }
     [System.IO.File]::WriteAllText($statePath, ($payload | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
 }
 
 $exitCode = 0
+$tabletOrigin = ""
 try {
+    $tabletAddress = Get-K12TabletAddress
+    if ($tabletAddress) {
+        $tabletOrigin = "http://${tabletAddress}:15273"
+        if (-not $env:ALLOWED_ORIGINS) { $env:ALLOWED_ORIGINS = "http://127.0.0.1:15173" }
+        $env:ALLOWED_ORIGINS = (@($env:ALLOWED_ORIGINS -split "," | Where-Object { $_ }) + $tabletOrigin |
+            Select-Object -Unique) -join ","
+    }
     Start-K12Service -Name "api" -FilePath $uv -ServiceArguments @(
         "run", "--project", $backendDirectory, "--locked",
         "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "18081", "--reload"
     )
     Start-K12Frontend
+    if ($tabletAddress) {
+        $node = Resolve-K12Executable -Name "node.exe" -Hint "安装 Node.js"
+        Start-K12Service -Name "tablet" -FilePath $node -ServiceArguments @(
+            "frontend/node_modules/vite/bin/vite.js", "preview", "frontend", "--host", $tabletAddress,
+            "--port", "15273", "--strictPort"
+        )
+    }
     if ($withRunner) {
         Start-K12Service -Name "worker" -FilePath $uv -ServiceArguments @(
             "run", "--project", $backendDirectory, "--locked", "python", "-m", "app.jobs.worker"
@@ -277,6 +315,13 @@ try {
             if (Test-Path -LiteralPath $stopFlag) { break }
             foreach ($service in @($script:Services)) {
                 if (-not (Test-K12ProcessAlive -ProcessId ([int]$service.Pid))) {
+                    if ($service.Name -eq "tablet") {
+                        Write-Warning "平板入口未运行；请检查 Wi-Fi 和 tablet.err.log。电脑端继续运行。"
+                        $script:Services = @($script:Services | Where-Object { $_.Name -ne "tablet" })
+                        $tabletOrigin = ""
+                        if ($detach) { Write-K12HostState }
+                        continue
+                    }
                     Write-K12Error "$($service.Name) 已退出（PID $($service.Pid)）。"
                     $exitCode = 1
                     break

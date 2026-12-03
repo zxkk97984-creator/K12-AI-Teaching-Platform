@@ -1,11 +1,24 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { login } from "../../features/identity/api";
+import { getDemoLoginAccounts, login } from "../../features/identity/api";
 import { navigate } from "../../features/identity/session";
+import {
+  gradeLabel,
+  type DemoLoginAccount,
+  type LoginRequest,
+  type Stage,
+} from "../../features/identity/types";
 import { preloadAppLayout, preloadPage } from "../../app/routing/pages";
 import { LoginBookplateArtwork, WelcomeBrand, WelcomeIcon } from "../welcome/WelcomeVisuals";
 import "../welcome/welcome-shared.css";
 import "./login.css";
+
+const demoStageNames: Record<Stage, string> = {
+  PRIMARY_LOWER: "小学低段",
+  PRIMARY_UPPER: "小学高段",
+  JUNIOR: "初中",
+  SENIOR: "高中",
+};
 
 export function LoginPage() {
   const [username, setUsername] = useState("");
@@ -14,6 +27,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
+  const [demoAccounts, setDemoAccounts] = useState<DemoLoginAccount[]>([]);
   const submitting = useRef(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
@@ -29,10 +43,19 @@ export function LoginPage() {
     };
   }, []);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  useEffect(() => {
+    const controller = new AbortController();
+    void getDemoLoginAccounts(controller.signal).then((accounts) => {
+      if (!controller.signal.aborted && accounts.length > 0) setDemoAccounts(accounts);
+    }).catch(() => {
+      // The regular login form also works with servers without demo accounts.
+    });
+    return () => controller.abort();
+  }, []);
+
+  async function submit(credentials: LoginRequest) {
     if (submitting.current) return;
-    if (!username.trim() || !password) {
+    if (!credentials.username.trim() || !credentials.password) {
       setError("请输入用户名和密码。");
       return;
     }
@@ -40,7 +63,7 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const result = await login({ username, password });
+      const result = await login(credentials);
       if (result.user.role === "admin") navigate("/admin/resources");
       else navigate(result.profile?.onboarding_completed ? "/workbench" : "/onboarding");
     } catch (reason) {
@@ -49,6 +72,15 @@ export function LoginPage() {
       submitting.current = false;
       setBusy(false);
     }
+  }
+
+  function signInWithDemo({ username, password }: DemoLoginAccount) {
+    if (submitting.current) return;
+    setUsername(username);
+    setPassword(password);
+    setShowPassword(false);
+    setCapsLock(false);
+    void submit({ username, password });
   }
 
   return (
@@ -107,6 +139,32 @@ export function LoginPage() {
           </div>
           <p className="od-login-subtitle">接着上次的发现，继续向前。</p>
 
+          {demoAccounts.length > 0 && (
+            <section className="od-login-demos" aria-labelledby="login-demo-title">
+              <div className="od-login-demo-head">
+                <h2 id="login-demo-title">演示账号</h2>
+                <p>点选学段立即登录</p>
+              </div>
+              <div className="od-login-demo-grid">
+                {demoAccounts.map((account) => (
+                  <button
+                    key={account.username}
+                    className="od-login-demo"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => signInWithDemo(account)}
+                  >
+                    <span>
+                      <strong>{demoStageNames[account.stage]}</strong>
+                      <small>{busy && username === account.username ? "正在登录…" : gradeLabel(account.grade)}</small>
+                    </span>
+                    <WelcomeIcon kind="arrow" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           <form
             method="post"
             noValidate
@@ -116,7 +174,10 @@ export function LoginPage() {
               preloadAppLayout();
               preloadPage("/workbench");
             }}
-            onSubmit={(event) => void submit(event)}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit({ username, password });
+            }}
           >
             {error && (
               <p id="login-error" className="od-login-error" role="alert" tabIndex={-1} ref={errorRef}>

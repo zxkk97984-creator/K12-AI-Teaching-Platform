@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { randomUUID } from "../../shared/ids";
 import { createLazyPage } from "../../app/routing/lazyPage";
 
 import { createCodeRun, getCodeRun } from "../codelab/api";
@@ -53,7 +54,7 @@ export function CodeQuestionCard({ question, quizId, value, onChange, onSubmitte
         taskId,
         revision,
         effectiveCode,
-        crypto.randomUUID(),
+        randomUUID(),
         undefined,
         purpose,
         { kind: "QUIZ", quiz_session_id: quizId, question_id: question.id },

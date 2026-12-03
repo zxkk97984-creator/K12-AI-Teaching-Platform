@@ -6,6 +6,7 @@ import {
 } from "../../shared/cache/readCache";
 import type {
   AuthResponse,
+  DemoLoginAccount,
   LoginRequest,
   MeResponse,
   PreferencesPatch,
@@ -110,6 +111,15 @@ export async function login(input: LoginRequest): Promise<AuthResponse> {
     { method: "POST", body: JSON.stringify(input) },
     { authenticated: false, mutation: true },
   );
+}
+
+export async function getDemoLoginAccounts(signal: AbortSignal): Promise<DemoLoginAccount[]> {
+  const accounts = await request<DemoLoginAccount[]>(
+    "/api/v1/auth/demo-accounts",
+    { signal, cache: "no-store" },
+    { authenticated: false },
+  );
+  return Array.isArray(accounts) ? accounts : [];
 }
 
 export async function logout(): Promise<void> {

@@ -54,7 +54,8 @@
             <div class="intro-foot">
               <span>建议使用 Chrome / Edge 最新版本</span>
               <span class="dot"></span>
-              <span>键盘 + 鼠标操作</span>
+              <span class="mouse-instruction">键盘 + 鼠标操作</span>
+              <span class="touch-instruction">左手摇杆移动 · 右手拖动转向</span>
               <span class="dot"></span>
               <span>进度自动保存</span>
             </div>
@@ -141,13 +142,14 @@
 
         <!-- ===================== 准星 / 交互提示 ===================== -->
         <div id="crosshair" class="crosshair hidden"><i></i></div>
-        <div id="prompt" class="prompt hidden">
-          <div class="prompt-key">E</div>
-          <div class="prompt-text">
+        <button type="button" id="prompt" class="prompt hidden">
+          <span class="prompt-key"><span class="mouse-instruction">E</span><span class="touch-instruction" aria-hidden="true">→</span></span>
+          <span class="prompt-text">
             <b id="prompt-title">展品</b>
             <span id="prompt-action">按 E 查看并互动</span>
-          </div>
-        </div>
+          </span>
+        </button>
+        <div id="walk-stick" role="group" aria-label="移动摇杆" hidden><span></span></div>
         <div id="facing" class="facing hidden"></div>
 
         <!-- ===================== 控制提示 / 小地图 ===================== -->
@@ -242,19 +244,19 @@
           </aside>
 
           <div class="focus-hint" id="focus-hint"></div>
-        </section>
 
-        <!-- ===================== 电脑屏幕放大（终端 / GUI） ===================== -->
-        <section id="screen-overlay" class="screen-overlay hidden">
-          <div class="screen-overlay-head">
-            <span class="screen-overlay-tag" id="screen-overlay-tag">IBM PC 5150 · 屏幕视图</span>
-            <button class="screen-overlay-close" id="screen-close">返回展品 <kbd>Esc</kbd></button>
-          </div>
-          <div class="crt-shell">
-            <div class="crt-inner" id="crt-screen"></div>
-            <div class="crt-scanlines"></div>
-          </div>
-          <div class="screen-overlay-note" id="screen-overlay-note">屏幕内容为历史机型交互模拟</div>
+          <!-- 电脑屏幕放大（终端 / GUI） -->
+          <section id="screen-overlay" class="screen-overlay hidden">
+            <div class="screen-overlay-head">
+              <span class="screen-overlay-tag" id="screen-overlay-tag">IBM PC 5150 · 屏幕视图</span>
+              <button class="screen-overlay-close" id="screen-close">返回展品 <kbd>Esc</kbd></button>
+            </div>
+            <div class="crt-shell">
+              <div class="crt-inner" id="crt-screen"></div>
+              <div class="crt-scanlines"></div>
+            </div>
+            <div class="screen-overlay-note" id="screen-overlay-note">屏幕内容为历史机型交互模拟</div>
+          </section>
         </section>
 
         <!-- ===================== 提示浮层 ===================== -->

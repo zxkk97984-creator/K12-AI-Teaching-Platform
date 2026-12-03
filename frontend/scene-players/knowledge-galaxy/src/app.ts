@@ -78,16 +78,12 @@ type CachedTutorReply = {
 
 type CachedLabelNode = {
   node: HTMLButtonElement;
-  dotEl: HTMLElement | null;
-  badgeEl: HTMLElement | null;
-  lastDisplay: string;
+  badge: HTMLSpanElement;
+  appearance: string;
+  width: number;
+  height: number;
   lastTransform: string;
-  lastOpacity: string;
-  lastDot: string;
-  lastClass: string;
-  lastBadgeText: string;
-  lastBadgeClass: string;
-  lastBadgeDisplay: string;
+  visible: boolean;
 };
 
 function formatShortDate(ms: number): string {
@@ -169,8 +165,9 @@ export class GalaxyApp {
   private lastIgnites: IgniteEvent[] = [];
   private timelinePlaying = false;
   private timelineProgress = 1; // 0..1
-  private pointerDownPos: { x: number; y: number } | null = null;
+  private nextLabelUpdate = 0;
   private readonly labelNodes = new Map<string, CachedLabelNode>();
+  private readonly toolbarResize: ResizeObserver;
   private disposed = false;
 
   // DOM references
@@ -252,6 +249,11 @@ export class GalaxyApp {
     this.theme = themeFor(audience);
     document.body.classList.add(this.theme.cssClass);
     this.hudTitleEl.textContent = this.theme.sceneTitle;
+    const toolbar = this.hudEl.querySelector<HTMLElement>(".hud-top")!;
+    this.toolbarResize = new ResizeObserver(() => {
+      this.hudEl.style.setProperty("--toolbar-bottom", `${Math.ceil(toolbar.getBoundingClientRect().bottom)}px`);
+    });
+    this.toolbarResize.observe(toolbar);
     this.hudStageEl.textContent = this.theme.stageBadge;
     this.companionNameEl.textContent = this.theme.companionName;
 
@@ -407,10 +409,11 @@ export class GalaxyApp {
       Math.max(layout.courses.length, 3),
       layout.outerRadius,
       this.textures,
+      this.engine.touch,
     );
     this.engine.scene.add(this.background.group);
 
-    this.starSystems = new GalaxyStarSystems(layout, this.theme, this.textures);
+    this.starSystems = new GalaxyStarSystems(layout, this.theme, this.textures, this.engine.touch);
     this.engine.scene.add(this.starSystems.group);
 
     // Position Shuangling near active forging star, recommended star, or first chapter
@@ -1417,76 +1420,68 @@ export class GalaxyApp {
     const width = this.canvas.clientWidth || window.innerWidth;
     const height = this.canvas.clientHeight || window.innerHeight;
     const labels = this.starSystems.projectLabels(this.engine.camera, width, height);
-    const activeIds = new Set<string>();
-
-    for (const item of labels) {
-      activeIds.add(item.id);
+    const candidates = labels.map((item) => {
       let cached = this.labelNodes.get(item.id);
       if (!cached) {
         cached = this.createLabelNode(item);
         this.labelNodes.set(item.id, cached);
         this.labelsLayerEl.appendChild(cached.node);
       }
-      if (!item.visible) {
-        if (cached.lastDisplay !== "none") {
-          cached.node.style.display = "none";
-          cached.lastDisplay = "none";
-        }
-        continue;
+      const appearance = [item.dotColor, item.visualKind, item.badgeTone, item.badgeText, item.dim].join("|");
+      if (appearance !== cached.appearance) {
+        cached.node.style.setProperty("--tag-dot", item.dotColor);
+        cached.node.classList.toggle("is-nebula", item.kind === "nebula");
+        cached.node.classList.toggle("is-mistake", item.visualKind === "MISTAKE");
+        cached.node.classList.toggle("is-recommended", item.badgeTone === "gold");
+        cached.node.classList.toggle("is-distant", item.dim);
+        cached.badge.textContent = item.badgeText ?? "";
+        cached.badge.className = `star-tag-badge tone-${item.badgeTone ?? "gold"}`;
+        cached.badge.hidden = !item.badgeText;
+        cached.appearance = appearance;
+        cached.width = 0;
       }
-      if (cached.lastDisplay !== "inline-flex") {
-        cached.node.style.display = "inline-flex";
-        cached.lastDisplay = "inline-flex";
-      }
-      const transform = `translate3d(${Math.round(item.x)}px, ${Math.round(item.y)}px, 0) translate(-50%, -100%)`;
-      if (cached.lastTransform !== transform) {
-        cached.node.style.transform = transform;
-        cached.lastTransform = transform;
-      }
-      const opacity = item.dim ? "0.52" : "0.96";
-      if (cached.lastOpacity !== opacity) {
-        cached.node.style.opacity = opacity;
-        cached.lastOpacity = opacity;
-      }
-      if (cached.dotEl && cached.lastDot !== item.dotColor) {
-        cached.dotEl.style.background = item.dotColor;
-        cached.dotEl.style.boxShadow = `0 0 8px ${item.dotColor}`;
-        cached.lastDot = item.dotColor;
-      }
-      const nextClass = `star-tag${item.kind === "nebula" ? " is-nebula" : ""}${
-        item.visualKind === "MISTAKE" ? " is-mistake" : ""
-      }${item.badgeTone === "gold" ? " is-recommended" : ""}`;
-      if (cached.lastClass !== nextClass) {
-        cached.node.className = nextClass;
-        cached.lastClass = nextClass;
-      }
-      if (cached.badgeEl) {
-        if (item.badgeText) {
-          if (cached.lastBadgeText !== item.badgeText) {
-            cached.badgeEl.textContent = item.badgeText;
-            cached.lastBadgeText = item.badgeText;
-          }
-          const nextBadgeClass = `star-tag-badge tone-${item.badgeTone ?? "gold"}`;
-          if (cached.lastBadgeClass !== nextBadgeClass) {
-            cached.badgeEl.className = nextBadgeClass;
-            cached.lastBadgeClass = nextBadgeClass;
-          }
-          if (cached.lastBadgeDisplay !== "inline") {
-            cached.badgeEl.style.display = "inline";
-            cached.lastBadgeDisplay = "inline";
-          }
-        } else if (cached.lastBadgeDisplay !== "none") {
-          cached.badgeEl.style.display = "none";
-          cached.lastBadgeDisplay = "none";
-        }
-      }
+      return { item, cached };
+    });
+
+    // Measure after all text and badges have been updated. Hidden labels keep
+    // their intrinsic dimensions without intercepting clicks on the canvas.
+    const occupied = Array.from(this.hudEl.children)
+      .filter((el) => el !== this.labelsLayerEl)
+      .map((el) => el.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0);
+    for (const { cached } of candidates) {
+      if (cached.width) continue;
+      cached.width = cached.node.offsetWidth;
+      cached.height = cached.node.offsetHeight;
     }
 
-    for (const [id, cached] of this.labelNodes.entries()) {
-      if (!activeIds.has(id)) {
-        cached.node.remove();
-        this.labelNodes.delete(id);
+    const visible = new Set<string>();
+    const maxLabels = this.selectedChapterId ? 10 : (this.layout?.chapters.length ?? 0) > 16 ? 9 : 11;
+    const gap = 6;
+    for (const { item, cached } of candidates) {
+      if (visible.size >= maxLabels) break;
+      const left = Math.round(Math.max(gap, Math.min(width - gap - cached.width, item.x - cached.width / 2)));
+      const above = Math.round(item.y - cached.height);
+      for (const top of [above, above - cached.height - gap]) {
+        const rect = new DOMRect(left, top, cached.width, cached.height);
+        if (rect.top < gap || rect.bottom > height - gap || rect.right > width - gap) continue;
+        if (occupied.some((r) => rect.left < r.right + gap && rect.right > r.left - gap &&
+          rect.top < r.bottom + gap && rect.bottom > r.top - gap)) continue;
+        const transform = `translate3d(${left}px, ${top}px, 0)`;
+        if (cached.lastTransform !== transform) {
+          cached.node.style.transform = transform;
+          cached.lastTransform = transform;
+        }
+        occupied.push(rect);
+        visible.add(item.id);
+        break;
       }
+    }
+    for (const [id, cached] of this.labelNodes) {
+      const show = visible.has(id);
+      if (cached.visible === show) continue;
+      cached.node.style.visibility = show ? "visible" : "hidden";
+      cached.visible = show;
     }
   }
 
@@ -1494,8 +1489,14 @@ export class GalaxyApp {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "star-tag";
-    const shortTitle = item.title.length > 13 ? `${item.title.slice(0, 12)}…` : item.title;
-    btn.innerHTML = `<span class="star-tag-dot" style="background:${item.dotColor};box-shadow:0 0 8px ${item.dotColor}"></span><span>${shortTitle}</span><span class="star-tag-badge" style="display:none"></span>`;
+    btn.title = item.title;
+    const dot = document.createElement("span");
+    dot.className = "star-tag-dot";
+    const title = document.createElement("span");
+    title.className = "star-tag-title";
+    title.textContent = item.title;
+    const badge = document.createElement("span");
+    btn.append(dot, title, badge);
     btn.addEventListener("pointerdown", (e) => {
       // Prevent Three.js canvas drag handlers from swallowing clicks on floating pills.
       e.stopPropagation();
@@ -1506,19 +1507,7 @@ export class GalaxyApp {
       if (item.kind === "chapter") this.focusChapter(item.targetId, true);
       else this.focusNebula(item.targetId);
     });
-    return {
-      node: btn,
-      dotEl: btn.firstElementChild as HTMLElement | null,
-      badgeEl: btn.querySelector<HTMLElement>(".star-tag-badge"),
-      lastDisplay: "",
-      lastTransform: "",
-      lastOpacity: "",
-      lastDot: item.dotColor,
-      lastClass: "star-tag",
-      lastBadgeText: "",
-      lastBadgeClass: "star-tag-badge",
-      lastBadgeDisplay: "none",
-    };
+    return { node: btn, badge, appearance: "", width: 0, height: 0, lastTransform: "", visible: false };
   }
 
   private guideToNextStep(): void {
@@ -1889,12 +1878,15 @@ export class GalaxyApp {
   };
 
   private bindCanvasEvents(): void {
+    let tap: { id: number; x: number; y: number } | null = null;
     this.canvas.addEventListener("pointerdown", (e) => {
       this.audio.unlock();
-      this.pointerDownPos = { x: e.clientX, y: e.clientY };
+      tap = e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
     });
 
     this.canvas.addEventListener("pointermove", (e) => {
+      if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap = null;
+      if (e.pointerType === "touch") return;
       const hit = this.pick(e.clientX, e.clientY);
       if (hit?.kind === "chapter" || hit?.kind === "moon") {
         this.starSystems?.setHoveredChapter(hit.chapterId);
@@ -1908,11 +1900,12 @@ export class GalaxyApp {
       }
     });
 
+    this.canvas.addEventListener("pointercancel", () => { tap = null; });
     this.canvas.addEventListener("pointerup", (e) => {
-      if (!this.pointerDownPos) return;
-      const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
-      this.pointerDownPos = null;
-      if (dist > 6) return;
+      if (!tap || tap.id !== e.pointerId) return;
+      const distance = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
+      tap = null;
+      if (distance > 6) return;
 
       const hit = this.pick(e.clientX, e.clientY);
       if (!hit) return;
@@ -1936,16 +1929,19 @@ export class GalaxyApp {
     this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.engine.camera);
     const hits = this.raycaster.intersectObjects(this.starSystems.hitMeshes, false);
-    if (!hits.length) return null;
-    return (hits[0].object.userData.hitTarget as HitTarget | undefined) ?? null;
+    const hit = hits.find(({ object }) => object.parent?.visible);
+    return (hit?.object.userData.hitTarget as HitTarget | undefined) ?? null;
   }
 
   private tick(dt: number, elapsed: number): void {
-    this.background?.update(elapsed);
+    this.background?.update(elapsed, this.engine.renderer.getPixelRatio());
     this.starSystems?.update(elapsed);
     this.shuangling.update(dt, elapsed);
     this.effects.update(dt, elapsed);
-    this.syncProjectedLabels();
+    if (!this.engine.touch || elapsed >= this.nextLabelUpdate) {
+      this.nextLabelUpdate = elapsed + 0.03;
+      this.syncProjectedLabels();
+    }
 
     if (this.timelinePlaying && this.layout && this.layout.milestones.length >= 2) {
       this.timelineProgress = Math.min(1, this.timelineProgress + dt * 0.14);
@@ -1963,6 +1959,10 @@ export class GalaxyApp {
         audience: this.audience,
         sampleMode: this.sampleMode,
         quality: this.engine.quality,
+        touch: this.engine.touch,
+        pixelRatio: this.engine.renderer.getPixelRatio(),
+        drawCalls: this.engine.renderer.info.render.calls,
+        triangles: this.engine.renderer.info.render.triangles,
         companionName: this.theme.companionName,
         courses: this.layout?.courses.length ?? 0,
         chapters: this.layout?.chapters.length ?? 0,
@@ -2017,6 +2017,7 @@ export class GalaxyApp {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.toolbarResize.disconnect();
     this.clearSampleForge();
     this.bridge.cancelTutor();
     this.bridge.stopSpeech();

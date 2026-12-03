@@ -36,7 +36,6 @@ export type ProjectedLabel = {
   x: number;
   y: number;
   priority: number;
-  visible: boolean;
   dim: boolean;
 };
 
@@ -184,12 +183,13 @@ type ConstellationSegment = {
   toId: string;
   line: THREE.Line;
   mat: THREE.LineBasicMaterial;
-  ribbon: THREE.Mesh;
-  ribbonMat: THREE.MeshBasicMaterial;
-  curve: THREE.CatmullRomCurve3;
-  pulseSprite: THREE.Sprite;
-  pulseTail: THREE.Sprite;
-  pulseOffset: number;
+  effects?: {
+    ribbon: THREE.Mesh<THREE.TubeGeometry, THREE.MeshBasicMaterial>;
+    curve: THREE.CatmullRomCurve3;
+    pulseSprite: THREE.Sprite;
+    pulseTail: THREE.Sprite;
+    pulseOffset: number;
+  };
 };
 
 type NebulaFilament = {
@@ -229,6 +229,8 @@ export class GalaxyStarSystems {
   private readonly hoverReticle: THREE.Mesh;
   private readonly hoverReticleMat: THREE.ShaderMaterial;
   private readonly projVec = new THREE.Vector3();
+  private readonly starGeometry: THREE.SphereGeometry;
+  private readonly focusGeometry: THREE.SphereGeometry;
 
   private selectedChapterId: string | null = null;
   private hoveredChapterId: string | null = null;
@@ -238,11 +240,13 @@ export class GalaxyStarSystems {
     private readonly layout: GalaxyLayout,
     _theme: GalaxyTheme,
     private readonly textures: StarTextures,
+    private readonly touch: boolean,
   ) {
-    const sphereGeo = new THREE.SphereGeometry(1, 40, 32);
-    const coronaGeo = new THREE.SphereGeometry(1, 28, 20);
-    const moonGeo = new THREE.SphereGeometry(1, 20, 16);
-    const hitGeo = new THREE.SphereGeometry(1, 12, 10);
+    this.starGeometry = new THREE.SphereGeometry(1, touch ? 18 : 40, touch ? 12 : 32);
+    this.focusGeometry = touch ? new THREE.SphereGeometry(1, 30, 22) : this.starGeometry;
+    const coronaGeo = new THREE.SphereGeometry(1, touch ? 18 : 28, touch ? 12 : 20);
+    const moonGeo = new THREE.SphereGeometry(1, touch ? 12 : 20, touch ? 9 : 16);
+    const hitGeo = new THREE.SphereGeometry(1, touch ? 10 : 12, touch ? 8 : 10);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     const shardGeo = new THREE.OctahedronGeometry(0.15, 0);
 
@@ -285,7 +289,7 @@ export class GalaxyStarSystems {
         seed,
         intensity: style.intensity,
       });
-      const starMesh = new THREE.Mesh(sphereGeo, starMat);
+      const starMesh = new THREE.Mesh(this.starGeometry, starMat);
       starMesh.scale.setScalar(placed.starRadius * style.starScale);
       chGroup.add(starMesh);
 
@@ -376,8 +380,9 @@ export class GalaxyStarSystems {
         roughness: 0.24,
         metalness: 0.58,
       });
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2;
+      const shardCount = touch ? 3 : 7;
+      for (let i = 0; i < shardCount; i++) {
+        const a = (i / shardCount) * Math.PI * 2;
         const dist = placed.starRadius * (1.58 + (i % 2) * 0.24);
         const shard = new THREE.Mesh(shardGeo, shardMat);
         shard.position.set(
@@ -389,7 +394,7 @@ export class GalaxyStarSystems {
         shard.scale.set(0.85, 1.35, 0.85);
         mistakeShards.add(shard);
 
-        if (i % 2 === 0) {
+        if (!touch && i % 2 === 0) {
           const ember = new THREE.Sprite(
             new THREE.SpriteMaterial({
               map: textures.sparkle,
@@ -629,7 +634,7 @@ export class GalaxyStarSystems {
         mid.y += 0.35;
 
         const curve = new THREE.CatmullRomCurve3([p0, mid, p2]);
-        const pts = curve.getPoints(36);
+        const pts = curve.getPoints(touch ? 12 : 36);
         const explored =
           chapterVisualKind(a.chapter, null) !== "UNEXPLORED" &&
           chapterVisualKind(b.chapter, null) !== "UNEXPLORED";
@@ -644,12 +649,15 @@ export class GalaxyStarSystems {
         });
         const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
         this.group.add(line);
+        const segment: ConstellationSegment = { fromId: a.chapter.chapter_id, toId: b.chapter.chapter_id, line, mat };
+        this.segments.push(segment);
+        if (touch) continue;
 
         // Luminous silky energy tube surrounding explored constellation segments
         const ribbonMat = new THREE.MeshBasicMaterial({
           color: course.color,
           transparent: true,
-          opacity: explored ? 0.16 : 0,
+          opacity: 0.16,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         });
@@ -686,18 +694,13 @@ export class GalaxyStarSystems {
         pulseTail.visible = explored;
         this.group.add(pulseTail);
 
-        this.segments.push({
-          fromId: a.chapter.chapter_id,
-          toId: b.chapter.chapter_id,
-          line,
-          mat,
+        segment.effects = {
           ribbon,
-          ribbonMat,
           curve,
           pulseSprite,
           pulseTail,
           pulseOffset: (i * 0.37 + course.armIndex * 0.23) % 1,
-        });
+        };
       }
     }
 
@@ -894,10 +897,14 @@ export class GalaxyStarSystems {
   }
 
   private syncChapterDetailVisibility(vis: ChapterVisual): void {
+    const dense = this.layout.chapters.length > 16;
     const id = vis.placed.chapter.chapter_id;
     const isFocused = id === this.selectedChapterId || id === this.hoveredChapterId;
-    const dense = this.layout.chapters.length > 16;
     const isExplored = vis.currentKind !== "UNEXPLORED";
+    if (this.touch) {
+      vis.starMesh.geometry = isFocused ? this.focusGeometry : this.starGeometry;
+      vis.coronaMesh.visible = isFocused || vis.placed.recommended;
+    }
 
     const showOrbits = isFocused || (!dense && (isExplored || vis.placed.recommended));
     const orbitOpacity = isFocused ? 0.34 : 0.14;
@@ -906,7 +913,7 @@ export class GalaxyStarSystems {
       (line.material as THREE.LineBasicMaterial).opacity = orbitOpacity;
     }
 
-    const showMoons = isFocused || !dense || isExplored || vis.placed.recommended;
+    const showMoons = isFocused || vis.placed.recommended || (!this.touch && (!dense || isExplored));
     for (const moon of vis.moons) {
       moon.mesh.visible = showMoons;
     }
@@ -977,17 +984,17 @@ export class GalaxyStarSystems {
       if (explored && fromVis) {
         seg.mat.color.setHex(fromVis.placed.armColor);
         seg.mat.opacity = 0.68;
-        seg.ribbonMat.color.setHex(fromVis.placed.armColor);
-        seg.ribbonMat.opacity = 0.16;
+        seg.effects?.ribbon.material.color.setHex(fromVis.placed.armColor);
       } else {
         const armTint = fromVis ? new THREE.Color(fromVis.placed.armColor) : new THREE.Color(0x52c7ff);
         seg.mat.color.copy(new THREE.Color(0x4b6285).lerp(armTint, 0.38));
         seg.mat.opacity = 0.26;
-        seg.ribbonMat.opacity = 0;
       }
-      seg.ribbon.visible = explored;
-      seg.pulseSprite.visible = explored;
-      seg.pulseTail.visible = explored;
+      if (seg.effects) {
+        seg.effects.ribbon.visible = explored;
+        seg.effects.pulseSprite.visible = explored;
+        seg.effects.pulseTail.visible = explored;
+      }
     }
   }
 
@@ -1057,7 +1064,6 @@ export class GalaxyStarSystems {
   projectLabels(camera: THREE.Camera, width: number, height: number): ProjectedLabel[] {
     const out: ProjectedLabel[] = [];
     const camPos = camera.position;
-    const dense = this.layout.chapters.length > 16;
 
     for (const vis of this.chapterVisuals.values()) {
       const ch = vis.placed.chapter;
@@ -1070,6 +1076,7 @@ export class GalaxyStarSystems {
       const x = (this.projVec.x * 0.5 + 0.5) * width;
       const y = (-this.projVec.y * 0.5 + 0.5) * height;
       const inBounds = x > 40 && x < width - 40 && y > 68 && y < height - 74;
+      if (!inFront || !inBounds || dist >= 145) continue;
       const isSelected = ch.chapter_id === this.selectedChapterId;
       const isHovered = ch.chapter_id === this.hoveredChapterId;
       const isArmAnchor = vis.placed.orderInCourse === 0;
@@ -1100,7 +1107,6 @@ export class GalaxyStarSystems {
         x,
         y,
         priority,
-        visible: inFront && inBounds && dist < 145,
         dim: !isSelected && !isHovered && !vis.placed.recommended && dist > 56,
       });
     }
@@ -1114,6 +1120,7 @@ export class GalaxyStarSystems {
       const x = (this.projVec.x * 0.5 + 0.5) * width;
       const y = (-this.projVec.y * 0.5 + 0.5) * height;
       const inBounds = x > 44 && x < width - 44 && y > 68 && y < height - 74;
+      if (!inFront || !inBounds || dist >= 135) continue;
       const hex = `#${neb.placed.color.toString(16).padStart(6, "0")}`;
       out.push({
         id: `neb:${neb.placed.interest.id}`,
@@ -1126,41 +1133,18 @@ export class GalaxyStarSystems {
         x,
         y,
         priority: neb.placed.highlighted ? 52 : 22 - dist * 0.1,
-        visible: inFront && inBounds && dist < 135,
         dim: dist > 78,
       });
     }
 
-    out.sort((a, b) => b.priority - a.priority);
-    const maxLabels = this.selectedChapterId ? 10 : dense ? 9 : 11;
-    const padX = dense ? 156 : 144;
-    const padY = dense ? 40 : 34;
-    const placedBoxes: Array<[number, number]> = [];
-    for (const label of out) {
-      if (!label.visible) continue;
-      const isMustShow = label.priority >= 70;
-      if (!isMustShow && placedBoxes.length >= maxLabels) {
-        label.visible = false;
-        continue;
-      }
-      const collides = placedBoxes.some(
-        ([px, py]) => Math.abs(px - label.x) < padX && Math.abs(py - label.y) < padY,
-      );
-      if (collides && !isMustShow) {
-        label.visible = false;
-      } else {
-        placedBoxes.push([label.x, label.y]);
-      }
-    }
-
-    return out;
+    return out.sort((a, b) => b.priority - a.priority);
   }
 
   update(elapsed: number): void {
     for (const vis of this.chapterVisuals.values()) {
       vis.starMesh.rotation.y = elapsed * 0.22 + vis.placed.orderInCourse;
       vis.starMat.uniforms.uTime.value = elapsed;
-      vis.coronaMat.uniforms.uTime.value = elapsed;
+      if (vis.coronaMesh.visible) vis.coronaMat.uniforms.uTime.value = elapsed;
 
       if (vis.currentKind === "MISTAKE") {
         const quake = 1 + Math.sin(elapsed * 6.8) * 0.045;
@@ -1190,6 +1174,7 @@ export class GalaxyStarSystems {
       }
 
       for (const moon of vis.moons) {
+        if (!moon.mesh.visible) continue;
         const a = moon.placed.initialPhase + elapsed * moon.placed.orbitSpeed;
         const r = moon.placed.orbitRadius;
         moon.mesh.position.set(
@@ -1201,11 +1186,12 @@ export class GalaxyStarSystems {
     }
 
     for (const seg of this.segments) {
-      if (!seg.pulseSprite.visible) continue;
-      const t = (elapsed * 0.22 + seg.pulseOffset) % 1;
+      const fx = seg.effects;
+      if (!fx?.pulseSprite.visible) continue;
+      const t = (elapsed * 0.22 + fx.pulseOffset) % 1;
       const tailT = (t + 0.962) % 1;
-      seg.pulseSprite.position.copy(seg.curve.getPoint(t));
-      seg.pulseTail.position.copy(seg.curve.getPoint(tailT));
+      fx.curve.getPoint(t, fx.pulseSprite.position);
+      fx.curve.getPoint(tailT, fx.pulseTail.position);
     }
 
     for (let i = 0; i < this.nebulae.length; i++) {
@@ -1236,7 +1222,7 @@ export class GalaxyStarSystems {
   }
 
   dispose(): void {
-    const geometries = new Set<THREE.BufferGeometry>();
+    const geometries = new Set<THREE.BufferGeometry>([this.starGeometry, this.focusGeometry]);
     const materials = new Set<THREE.Material>();
     this.group.traverse((obj) => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {

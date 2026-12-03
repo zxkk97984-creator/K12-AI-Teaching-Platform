@@ -26,6 +26,7 @@ DSH 资产与受限 Profile 在 `platform/dsh`，执行服务在 `local-agent`�
 
 日常开发用 `.\k12.ps1 dev` 启动 Vite 热更新。`start` 优先使用现有构建，需要刷新时用 `.\k12.ps1 restart --build`。
 编程演示先运行 `.\k12.ps1 setup --with-runner` 准备镜像，再运行 `.\k12.ps1 restart --with-runner`。
+同一手机热点上的平板演示可双击 `k12-lan.cmd`，或运行 `k12.cmd lan` 查看当前平板地址。局域网演示默认启动编程判题，首次准备见上方 runner 安装命令。
 应用在宿主机运行，PostgreSQL 由 Compose 提供。详见 [Windows 本地运行](docs/operations/LOCAL_DEV_WINDOWS.md)。
 
 ### Linux 本地开发

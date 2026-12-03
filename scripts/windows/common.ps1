@@ -456,6 +456,23 @@ function Wait-K12PortFree {
     return (Test-K12PortFree -Port $Port)
 }
 
+function Get-K12PrivateWifiAddress {
+    try {
+        $wireless = @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object {
+            $_.Status -eq "Up" -and [int]$_.NdisPhysicalMedium -in @(1, 9)
+        })
+        $addresses = @(foreach ($adapter in $wireless) {
+            Get-NetIPAddress -InterfaceIndex $adapter.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+                Where-Object { $_.AddressState -eq "Preferred" -and -not $_.SkipAsSource -and
+                    $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' } |
+                Select-Object -ExpandProperty IPAddress
+        })
+        if ($addresses.Count -eq 1) { return $addresses[0] }
+    } catch {
+        Write-Warning "未能读取物理 Wi-Fi 网卡。"
+    }
+}
+
 function Test-K12Http {
     param([Parameter(Mandatory = $true)][string]$Url, [int]$TimeoutSeconds = 3)
     try {

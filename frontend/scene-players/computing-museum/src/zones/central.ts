@@ -434,7 +434,7 @@ class ChallengeKioskExhibit extends Exhibit {
       roughness: 0.45,
       metalness: 0.5,
     }), [0, 0.6, 0], 32);
-    cyl(this.group, 0.18, 0.24, 0.5, MAT.brass, [0, 1.3, 0], 16);
+    cyl(this.group, 0.18, 0.24, 0.5, MAT.brass, [0, 1.3, -0.24], 16);
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.62, 0.018, 6, 64),
       new THREE.MeshStandardMaterial({
@@ -589,7 +589,7 @@ class ChallengeKioskExhibit extends Exhibit {
     ctx.fillStyle = '#f2ead8';
     ctx.font = `700 54px ${FONT_CN}`;
     ctx.fillText('知识挑战', canvas.width / 2, 102);
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.fillStyle = '#b3c1ca';
     ctx.font = `400 22px ${FONT_MONO}`;
     ctx.fillText('CHECK WHAT YOU HAVE LEARNED', canvas.width / 2, 138);
     const stats = [
@@ -604,11 +604,11 @@ class ChallengeKioskExhibit extends Exhibit {
       ctx.fillStyle = GOLD_CSS;
       ctx.font = `700 40px ${FONT_DISPLAY}`;
       ctx.fillText(s.value, x, 246);
-      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      ctx.fillStyle = '#c3cdd0';
       ctx.font = `400 20px ${FONT_CN}`;
       ctx.fillText(s.label, x, 278);
     });
-    ctx.fillStyle = p.allZoneExperimentsDone ? '#8ff0b5' : 'rgba(255,255,255,0.35)';
+    ctx.fillStyle = p.allZoneExperimentsDone ? '#8ff0b5' : '#b3c1ca';
     ctx.font = `500 24px ${FONT_CN}`;
     ctx.fillText(
       p.allZoneExperimentsDone ? '终极挑战已解锁 · 点击屏幕或按钮开始' : '集齐六枚徽章后解锁终极挑战',

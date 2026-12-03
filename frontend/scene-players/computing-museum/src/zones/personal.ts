@@ -794,8 +794,8 @@ class MacintoshExhibit extends Exhibit {
             this.ctx.app.audio.step();
             this.ctx.app.ui.setMissionStatus('画图完成。图形界面和命令行都可以完成工作，但操作方式完全不同。', 'good');
           }
-          this.checkGUIComplete();
         }
+        this.checkGUIComplete();
         this.updateUI();
       },
       onClose: () => {

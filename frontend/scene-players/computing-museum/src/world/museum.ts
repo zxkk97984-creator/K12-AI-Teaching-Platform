@@ -123,6 +123,9 @@ export class MuseumEnvironment {
   private suspendedOrbs: THREE.Object3D[] = [];
   private floorGuides: THREE.Mesh[] = [];
   private hallSpots: THREE.SpotLight[] = [];
+  private readonly lightProbe = new THREE.Vector3();
+  private readonly lightDirection = new THREE.Vector3();
+  private lightUpdateTimer = 0;
 
   constructor(app: MuseumApp) {
     this.app = app;
@@ -350,10 +353,10 @@ export class MuseumEnvironment {
       g.position.set(Math.sin(nicheAngle) * (R - 0.12), 0, Math.cos(nicheAngle) * (R - 0.12));
       g.rotation.y = nicheAngle + Math.PI;
       this.root.add(g);
-      box(g, 3.3, 4.0, 0.1, MAT.charcoal, [0, 3.35, -0.05], [0, 0, 0], 'none');
+      box(g, 3.0, 4.0, 0.1, MAT.charcoal, [0, 3.35, -0.05], [0, 0, 0], 'none');
       const tex = makeSidePosterTexture(zone);
       const poster = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.15, 3.85),
+        new THREE.PlaneGeometry(2.88, 3.84),
         new THREE.MeshStandardMaterial({
           map: tex,
           emissiveMap: tex,
@@ -369,7 +372,7 @@ export class MuseumEnvironment {
       // 标题小牌
       const label = createLabelPlate(g, {
         x: 0,
-        y: 1.18,
+        y: 0.9,
         z: 0.08,
         width: 2.4,
         title: zone.name,
@@ -1103,7 +1106,6 @@ export class MuseumEnvironment {
         title: zone.name,
         subtitle: zone.subtitle,
         year: String(zone.index).padStart(2, '0'),
-        motif: (['abacus', 'tube', 'chip', 'computer', 'network', 'neural'] as const)[zone.index - 1],
       });
       const poster = new THREE.Mesh(
         new THREE.PlaneGeometry(spec.w, spec.h),
@@ -1147,7 +1149,7 @@ export class MuseumEnvironment {
   /* --------------------------- 灯光 --------------------------- */
 
   private buildLighting(): void {
-    const hemi = new THREE.HemisphereLight(0x8ec8f0, 0x26201a, 0.58);
+    const hemi = new THREE.HemisphereLight(0x8ec8f0, 0x26201a, this.app.engine.tablet ? 0.78 : 0.58);
     this.app.scene.add(hemi);
 
     // 天窗方向的"阳光"，仅在大厅内投影
@@ -1202,8 +1204,31 @@ export class MuseumEnvironment {
 
   /* --------------------------- 每帧 --------------------------- */
 
+  setViewLighting(): void {
+    if (!this.app.engine.tablet) return;
+    const camera = this.app.camera;
+    this.lightProbe.copy(camera.position);
+    // Near the atrium, spend the spotlights on the halls visible through the portals.
+    if (Math.hypot(camera.position.x, camera.position.z) < MUSEUM.rotundaRadius + 1) {
+      camera.getWorldDirection(this.lightDirection);
+      this.lightProbe.addScaledVector(this.lightDirection, 10);
+    }
+    const closest = [...this.hallSpots].sort((a, b) =>
+      a.position.distanceToSquared(this.lightProbe) - b.position.distanceToSquared(this.lightProbe));
+    const limit = this.app.engine.getQuality() === 'performance' ? 1 : 2;
+    for (const [index, spot] of closest.entries()) spot.visible = index < limit;
+  }
+
   update(dt: number, elapsed: number): void {
-    if (this.dust && this.dustBase) {
+    if (this.app.engine.tablet) {
+      this.lightUpdateTimer += dt;
+      if (this.lightUpdateTimer > 0.15) {
+        this.lightUpdateTimer = 0;
+        this.setViewLighting();
+      }
+      if (this.dust) this.dust.visible = this.app.engine.getQuality() === 'high';
+    }
+    if (this.dust?.visible && this.dustBase) {
       const pos = this.dust.geometry.getAttribute('position') as THREE.BufferAttribute;
       const arr = pos.array as Float32Array;
       const base = this.dustBase;

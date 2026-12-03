@@ -5,6 +5,7 @@ import {
   FONT_DISPLAY,
   FONT_MONO,
   createCanvas,
+  drawZoneMotif,
   drawWrappedText,
   roundRect,
 } from './textures';
@@ -374,8 +375,9 @@ export function makeSidePosterTexture(zone: ZoneInfo): THREE.CanvasTexture {
   ctx.fillStyle = '#0d1319';
   ctx.fillRect(0, 0, w, h);
   const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, 'rgba(255,255,255,0.06)');
-  g.addColorStop(1, 'transparent');
+  g.addColorStop(0, zone.darkCss);
+  g.addColorStop(0.58, '#151e27');
+  g.addColorStop(1, '#0c131c');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 
@@ -386,23 +388,29 @@ export function makeSidePosterTexture(zone: ZoneInfo): THREE.CanvasTexture {
   ctx.globalAlpha = 1;
 
   ctx.fillStyle = zone.accentCss;
-  ctx.font = `700 24px ${FONT_MONO}`;
+  ctx.font = `700 30px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.fillText(`SECTOR ${String(zone.index).padStart(2, '0')}`, 64, 110);
 
   ctx.fillStyle = '#f2ecdd';
-  ctx.font = `600 82px ${FONT_CN}`;
-  const chars = Array.from(zone.name);
-  chars.forEach((ch, i) => ctx.fillText(ch, 64, 220 + i * 92));
+  ctx.font = `700 76px ${FONT_CN}`;
+  ctx.fillText(zone.name, 64, 230, w - 128);
+  ctx.fillStyle = '#c0cbd5';
+  ctx.font = `500 23px ${FONT_MONO}`;
+  ctx.fillText(zone.enName, 66, 292, w - 132);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.font = `400 26px ${FONT_CN}`;
-  drawWrappedText(ctx, zone.subtitle, 64, 220 + chars.length * 92 + 60, w - 128, 40);
+  ctx.strokeStyle = 'rgba(220,234,248,0.16)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(w / 2, 545, 187, 0, Math.PI * 2);
+  ctx.stroke();
+  drawZoneMotif(ctx, zone, w / 2, 545, 230);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  ctx.font = `700 200px ${FONT_DISPLAY}`;
-  ctx.textAlign = 'right';
-  ctx.fillText(String(zone.index).padStart(2, '0'), w - 52, h - 52);
+  ctx.fillStyle = zone.accentCss;
+  ctx.fillRect(64, 772, 86, 6);
+  ctx.fillStyle = '#e7e8e3';
+  ctx.font = `500 32px ${FONT_CN}`;
+  drawWrappedText(ctx, zone.subtitle, 64, 844, w - 128, 50);
 
   texture.needsUpdate = true;
   return texture;

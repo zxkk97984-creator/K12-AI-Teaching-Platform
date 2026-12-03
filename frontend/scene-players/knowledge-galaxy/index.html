@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/shuangling-mark.svg" />
     <title>我的知识星系 · 霜铃 K12</title>
     <style>.hidden{display:none!important}</style>
   </head>
@@ -25,7 +26,7 @@
     </div>
 
     <div id="hud" class="hud hidden">
-      <div id="labels-layer" class="labels-layer" aria-hidden="true"></div>
+      <div id="labels-layer" class="labels-layer"></div>
       <header class="hud-top">
         <div class="hud-top-left">
           <button type="button" class="pill-btn" data-scene-exit aria-label="返回 3D 体验">
@@ -303,13 +304,13 @@
           <button type="button" id="btn-legend-close" class="icon-close" aria-label="关闭图例">×</button>
         </div>
         <ul class="legend-list">
-          <li><span class="dot dot--unexplored"></span><b>未探索</b>：还没有阅读或作答记录</li>
-          <li><span class="dot dot--read"></span><b>已阅读</b>：已打开章节阅读，尚未练习</li>
-          <li><span class="dot dot--emerging"></span><b>形成中</b>：已有作答记录，证据仍在累积</li>
-          <li><span class="dot dot--consistent"></span><b>较一致</b>：作答 ≥2 次、答对 ≥2 次且无未纠正错题</li>
-          <li><span class="dot dot--mistake"></span><b>待复习（星震）</b>：存在尚未纠正的错题</li>
-          <li><span class="dot dot--beacon"></span><b>金色光柱</b>：推荐的下一步学习目标</li>
-          <li><span class="dot dot--nebula"></span><b>彩色星云</b>：个人记忆里的兴趣标签与关联章节</li>
+          <li><span class="dot dot--unexplored"></span><span><b>未探索</b>：还没有阅读或作答记录</span></li>
+          <li><span class="dot dot--read"></span><span><b>已阅读</b>：已打开章节阅读，尚未练习</span></li>
+          <li><span class="dot dot--emerging"></span><span><b>形成中</b>：已有作答记录，证据仍在累积</span></li>
+          <li><span class="dot dot--consistent"></span><span><b>较一致</b>：作答 ≥2 次、答对 ≥2 次且无未纠正错题</span></li>
+          <li><span class="dot dot--mistake"></span><span><b>待复习（星震）</b>：存在尚未纠正的错题</span></li>
+          <li><span class="dot dot--beacon"></span><span><b>金色光柱</b>：推荐的下一步学习目标</span></li>
+          <li><span class="dot dot--nebula"></span><span><b>彩色星云</b>：个人记忆里的兴趣标签与关联章节</span></li>
         </ul>
         <p id="legend-notice" class="legend-notice">星星亮度表示你的学习记录，不是掌握度评分。</p>
       </aside>

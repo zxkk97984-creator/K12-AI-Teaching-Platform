@@ -383,6 +383,9 @@ export class UIManager {
     byId('guide-skip').addEventListener('click', () => this.app.guide?.skip());
     byId('guide-free').addEventListener('click', () => this.app.guide?.setEnabled(false));
     this.els.lockHint.addEventListener('click', () => this.app.requestExploreLock());
+    this.els.prompt.addEventListener('click', () => {
+      if (this.app.mode === 'explore' && !this.app.cinema.isActive) this.app.interaction.tryInteract();
+    });
     this.els.focusTabExp.addEventListener('click', () => this.setDockTab('experiment'));
     this.els.focusTabKn.addEventListener('click', () => this.setDockTab('knowledge'));
     byId('btn-exit-focus').addEventListener('click', () => this.app.closeFocus());
@@ -545,6 +548,7 @@ export class UIManager {
     this.hidePrompt();
     this.els.crosshair.classList.add('hidden');
     this.els.lockHint.classList.add('hidden');
+    this.setFacing(null);
     this.hideZoneBanner();
   }
 
@@ -589,7 +593,7 @@ export class UIManager {
 
   showPrompt(title: string, action: string, accentCss: string): void {
     this.els.promptTitle.textContent = title;
-    this.els.promptAction.textContent = action;
+    this.els.promptAction.textContent = this.app.player.touch.active ? '进入互动' : action;
     this.els.prompt.style.setProperty('--prompt-accent', accentCss);
     this.els.prompt.classList.remove('hidden');
     this.els.crosshair.classList.add('has-target');
@@ -1900,8 +1904,12 @@ export class UIManager {
   /* ====================================================================== */
 
   renderHelp(): void {
-    const quality = this.app.engine.getQuality();
-    const keyRows = [
+    const quality = this.app.engine.getQualityPreference();
+    const keyRows = this.app.player.touch.active ? [
+      { keys: ['摇杆'], title: '移动', desc: '拖动左下角摇杆，松手停下' },
+      { keys: ['滑动'], title: '转动视角', desc: '在画面空白处拖动，可以边走边看' },
+      { keys: ['点按'], title: '展品互动', desc: '靠近展品后点「进入互动」，完成后点「结束互动」' },
+    ] : [
       { keys: ['W', 'A', 'S', 'D'], title: '移动', desc: '向前 / 左 / 后 / 右行走' },
       { keys: ['鼠标'], title: '转动视角', desc: '锁定鼠标后环顾四周' },
       { keys: ['E'], title: '互动', desc: '靠近展品后打开实验与讲解' },
@@ -1929,19 +1937,20 @@ export class UIManager {
       <ul class="help-tips">
         <li>跟着屏幕上方小智的「当前目标」走。金色箭头指向下一站，地面光带和光柱会把你带到展品附近。</li>
         <li>不知道怎么操作时，点「提示」；还是不行就点「帮我完成」，或者「带我过去」。所有实验都可以跳过，不会失败，也不会影响结业。</li>
-        <li>靠近展品时按 E 或点击进入互动。右侧小学/初中/高中三个层次的动画讲解都配有预生成的自然人声和字幕，可以在右上角声音设置里分别调节音乐、音效和讲解音量。</li>
+        <li>靠近展品后可打开互动。右侧小学/初中/高中三个层次的动画讲解都配有预生成的自然人声和字幕，可以在右上角声音设置里分别调节音乐、音效和讲解音量。</li>
         <li>动画可以暂停、重播和全屏。看完或点「跳过讲解」都会记录学习进度；每段动画结尾都有一条「AI 线索」，把这一站和人工智能连起来。</li>
         <li>完成六个展厅的主实验后会获得徽章。集齐徽章后，小智会带你回中央大厅的「AI 年轮」观看 AI 简史，然后进入结业。</li>
         <li>知识挑战可以无限重试、跳过，答错不会扣进度；它不影响徽章和结业。</li>
         <li>参观进度会自动保存在本机浏览器中；下次进入可以选择继续探索。右上角「导览」可以重新召唤小智。</li>
-        <li>如果画面卡顿，可以在下方把画质切换到「均衡」或「性能」。</li>
+        <li>「自动」根据设备和实际帧率调整画质，平板可选「流畅」以保持清晰度并减少特效。</li>
       </ul>
       <div class="help-section-title">画面质量 <small>QUALITY</small></div>
       <div class="quality-row">
         <span class="quality-label">渲染质量：</span>
-        <button class="quality-btn ${quality === 'high' ? 'active' : ''}" data-quality="high">高（推荐）</button>
+        <button class="quality-btn ${quality === 'auto' ? 'active' : ''}" data-quality="auto">自动（推荐）</button>
+        <button class="quality-btn ${quality === 'high' ? 'active' : ''}" data-quality="high">高</button>
         <button class="quality-btn ${quality === 'balanced' ? 'active' : ''}" data-quality="balanced">均衡</button>
-        <button class="quality-btn ${quality === 'performance' ? 'active' : ''}" data-quality="performance">性能优先</button>
+        <button class="quality-btn ${quality === 'performance' ? 'active' : ''}" data-quality="performance">流畅</button>
       </div>
       <p style="font-size:10.5px;color:#98a0a8;margin-top:12px;line-height:1.7">
         本馆使用 Three.js 程序化建模，全部展品与场景由代码实时生成。知识内容面向 K12 学生，
@@ -1950,8 +1959,8 @@ export class UIManager {
     `;
     this.els.helpBody.querySelectorAll<HTMLButtonElement>('[data-quality]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const level = btn.dataset.quality as 'high' | 'balanced' | 'performance' | undefined;
-        if (!level) return;
+        const level = btn.dataset.quality;
+        if (level !== 'auto' && level !== 'high' && level !== 'balanced' && level !== 'performance') return;
         this.app.setQuality(level);
         this.renderHelp();
       });
@@ -1987,12 +1996,10 @@ export class UIManager {
     return this.retro.isOpen;
   }
 
-  /** 聚焦侧栏的像素宽度（用于把 3D 画面主体向左偏移，避开侧栏遮挡） */
-  getFocusDockWidth(): number {
-    const el = document.querySelector<HTMLElement>('.focus-dock');
-    if (!el || el.classList.contains('hidden')) return 0;
-    const r = el.getBoundingClientRect();
-    return r.width > 0 ? r.width : 0;
+  getFocusSceneWidth(): number {
+    const dock = this.els.dockExp.parentElement;
+    // offsetLeft is stable during the panel's slide-in animation.
+    return dock?.offsetWidth ? dock.offsetLeft : window.innerWidth;
   }
 
   closeScreenOverlay(): void {

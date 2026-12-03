@@ -854,7 +854,7 @@ class ScaleCompareExhibit extends Exhibit {
     ctx.font = `600 34px ${FONT_MONO}`;
     ctx.fillText(`${years[this.stageIndex]} · ${sizes[this.stageIndex]} · 特征尺寸${features[this.stageIndex]}`, 34, 226);
     // 尺度对数轴
-    const baseY = 330;
+    const baseY = 291;
     const x0 = 50;
     const x1 = canvas.width - 50;
     ctx.strokeStyle = 'rgba(255,255,255,0.3)';
@@ -1611,8 +1611,8 @@ export function buildZoneTransistor(app: MuseumApp): void {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = 'rgba(61,155,209,0.7)';
     ctx.textAlign = 'center';
-    ctx.font = `700 150px ${FONT_DISPLAY}`;
-    ctx.fillText('1947 · 1958 · 1971', w / 2, 170);
+    ctx.font = `700 108px ${FONT_DISPLAY}`;
+    ctx.fillText('1947 · 1958 · 1971', w / 2, 150, w - 80);
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.font = `500 30px ${FONT_CN}`;
     ctx.fillText('从晶体管到微处理器，计算机开始变小', w / 2, 224);

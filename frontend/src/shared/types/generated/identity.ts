@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demo-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Accounts */
+        get: operations["demo_accounts_api_v1_auth_demo_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -244,6 +261,16 @@ export interface components {
         DeletionRequestCreate: {
             /** Idempotency Key */
             idempotency_key: string;
+        };
+        /** DemoLoginAccount */
+        DemoLoginAccount: {
+            /** Username */
+            username: string;
+            /** Password */
+            password: string;
+            stage: components["schemas"]["Stage"];
+            /** Grade */
+            grade: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -440,6 +467,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CsrfResponse"];
+                };
+            };
+        };
+    };
+    demo_accounts_api_v1_auth_demo_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoLoginAccount"][];
                 };
             };
         };

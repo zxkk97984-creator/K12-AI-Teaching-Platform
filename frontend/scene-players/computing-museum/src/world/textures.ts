@@ -221,7 +221,6 @@ export interface PosterSpec {
   title: string;
   subtitle: string;
   year: string;
-  motif?: 'abacus' | 'tube' | 'chip' | 'computer' | 'network' | 'neural';
 }
 
 export function makePosterTexture(spec: PosterSpec): THREE.CanvasTexture {
@@ -256,7 +255,7 @@ export function makePosterTexture(spec: PosterSpec): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  drawMotif(ctx, spec.motif ?? 'abacus', width * 0.72, height * 0.52, width * 0.42, zone.accentCss);
+  drawZoneMotif(ctx, zone, width * 0.54, height * 0.54, width * 0.4);
 
   ctx.textAlign = 'left';
   ctx.fillStyle = zone.accentCss;
@@ -282,28 +281,31 @@ export function makePosterTexture(spec: PosterSpec): THREE.CanvasTexture {
   }
 
   ctx.fillStyle = zone.accentCss;
-  ctx.font = `700 210px ${FONT_DISPLAY}`;
+  ctx.font = `700 178px ${FONT_DISPLAY}`;
   ctx.textAlign = 'right';
-  ctx.fillText(spec.year, width - 70, height - 72);
+  ctx.fillText(spec.year, width - 70, height - 140, width - 144);
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.fillRect(72, height - 106, width - 144, 2);
+  ctx.fillStyle = '#c2cdd6';
   ctx.font = `500 30px ${FONT_MONO}`;
-  ctx.fillText(zone.enName, 72, height - 110);
+  ctx.fillText(zone.enName, 72, height - 48, width - 144);
 
   texture.needsUpdate = true;
   textureCache.set(key, texture);
   return texture;
 }
 
-function drawMotif(
+export function drawZoneMotif(
   ctx: CanvasRenderingContext2D,
-  motif: NonNullable<PosterSpec['motif']>,
+  zone: ZoneInfo,
   cx: number,
   cy: number,
   size: number,
-  color: string,
 ): void {
+  const motif = zone.badgeIcon;
+  const color = zone.accentCss;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.strokeStyle = color;
@@ -357,7 +359,7 @@ function drawMotif(
       ctx.lineTo(r, p);
       ctx.stroke();
     }
-  } else if (motif === 'computer') {
+  } else if (motif === 'pc') {
     ctx.strokeRect(-r, -r * 0.7, size, r * 1.05);
     ctx.strokeRect(-r * 0.7, r * 0.4, r * 1.4, r * 0.5);
     for (let i = 0; i < 6; i++) {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MUSEUM } from '../world/layout';
 import type { CollisionWorld } from './Collision';
 import { PointerLookFilter } from './pointerLookFilter';
+import { TouchNavigation } from './TouchNavigation';
 import { clamp } from './tween';
 
 const MAX_PITCH = Math.PI / 2 - 0.12;
@@ -14,6 +15,7 @@ const MAX_PITCH = Math.PI / 2 - 0.12;
  */
 export class PlayerController {
   readonly camera: THREE.PerspectiveCamera;
+  readonly touch: TouchNavigation;
   private readonly canvas: HTMLCanvasElement;
   private readonly collision: CollisionWorld;
 
@@ -46,6 +48,7 @@ export class PlayerController {
     this.z = 0;
     this.camera.position.set(this.x, MUSEUM.eyeHeight, this.z);
     this.applyCameraRotation();
+    this.touch = new TouchNavigation(canvas, (dx, dy) => this.turn(dx * 0.005, dy * 0.005));
     this.bindEvents();
   }
 
@@ -101,6 +104,7 @@ export class PlayerController {
 
   private handleVisibility = (): void => {
     if (document.hidden) {
+      this.touch.reset();
       this.keys.clear();
       this.velocity.set(0, 0);
       this.lookFilter.reset(performance.now());
@@ -108,6 +112,7 @@ export class PlayerController {
   };
 
   private handleBlur = (): void => {
+    this.touch.reset();
     this.keys.clear();
     this.velocity.set(0, 0);
     this.lookFilter.reset(performance.now());
@@ -117,12 +122,16 @@ export class PlayerController {
     if (!this.enabled || !this.locked) return;
     const filtered = this.lookFilter.filter(e.movementX, e.movementY, performance.now());
     if (!filtered) return;
-    this.yaw -= filtered.dx * this.sensitivity;
+    this.turn(filtered.dx * this.sensitivity, filtered.dy * this.sensitivity);
+  };
+
+  private turn(dx: number, dy: number): void {
+    this.yaw -= dx;
     while (this.yaw > Math.PI) this.yaw -= Math.PI * 2;
     while (this.yaw < -Math.PI) this.yaw += Math.PI * 2;
-    this.pitch = clamp(this.pitch - filtered.dy * this.sensitivity, -MAX_PITCH, MAX_PITCH);
+    this.pitch = clamp(this.pitch - dy, -MAX_PITCH, MAX_PITCH);
     this.applyCameraRotation();
-  };
+  }
 
   private handleKeyDown = (e: KeyboardEvent): void => {
     if (this.isEditableTarget(e.target)) return;
@@ -165,7 +174,7 @@ export class PlayerController {
   }
 
   requestLock(): void {
-    if (this.locked) return;
+    if (this.locked || this.touch.active) return;
     const requestStandardLock = () => {
       this.supportsUnadjustedMovement = false;
       try {
@@ -209,6 +218,7 @@ export class PlayerController {
   setEnabled(enabled: boolean): void {
     const wasEnabled = this.enabled;
     this.enabled = enabled;
+    this.touch.setEnabled(enabled);
     if (!enabled) {
       this.velocity.set(0, 0);
       this.keys.clear();
@@ -254,16 +264,16 @@ export class PlayerController {
 
   update(dt: number): void {
     if (!this.enabled) return;
-    if (!this.locked) {
+    if (!this.locked && !this.touch.active) {
       this.moving = false;
       return;
     }
     const forwardInput =
       (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
-      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
+      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) + this.touch.forward;
     const strafeInput =
       (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
-      (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
+      (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) + this.touch.strafe;
 
     const fx = -Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
@@ -273,7 +283,7 @@ export class PlayerController {
     let wishX = fx * forwardInput + rx * strafeInput;
     let wishZ = fz * forwardInput + rz * strafeInput;
     const wishLen = Math.hypot(wishX, wishZ);
-    if (wishLen > 1e-4) {
+    if (wishLen > 1) {
       wishX /= wishLen;
       wishZ /= wishLen;
     }
@@ -321,6 +331,7 @@ export class PlayerController {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.touch.dispose();
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
     document.removeEventListener('pointerlockerror', this.handlePointerLockError);
     document.removeEventListener('mousemove', this.handleMouseMove);

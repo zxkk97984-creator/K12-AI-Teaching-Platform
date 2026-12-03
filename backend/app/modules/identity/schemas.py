@@ -35,6 +35,11 @@ class LoginRequest(StrictModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class DemoLoginAccount(LoginRequest):
+    stage: Stage
+    grade: int = Field(ge=1, le=12)
+
+
 class CsrfResponse(StrictModel):
     csrf_token: str
 

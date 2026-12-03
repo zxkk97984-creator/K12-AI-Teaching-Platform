@@ -124,7 +124,7 @@ export class InteractionManager {
     ctx.font = `700 58px ${FONT_DISPLAY}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('E', 64, 67);
+    ctx.fillText(this.app.player.touch.active ? '◎' : 'E', 64, 67);
     texture.needsUpdate = true;
     return texture;
   }
@@ -170,10 +170,11 @@ export class InteractionManager {
       const dist = Math.hypot(camPos.x - anchor.x, camPos.z - anchor.z);
       if (dist < this.nearest.interactRadius * 1.05) best = this.nearest;
     }
+    const changed = this.nearest !== best;
     this.nearest = best;
 
     if (best) {
-      if (!this.promptVisible) {
+      if (!this.promptVisible || changed) {
         this.promptVisible = true;
         this.app.ui.showPrompt(best.name, best.promptVerb, best.zone.accentCss);
       }
@@ -206,7 +207,7 @@ export class InteractionManager {
     }
 
     // 准星
-    this.app.ui.setCrosshair(this.app.player.locked && this.app.mode === 'explore', !!best);
+    this.app.ui.setCrosshair((player.locked || player.touch.active) && this.app.mode === 'explore', !!best);
     this.app.ui.setFacing(this.nearest?.name ?? null, this.nearest?.zone.name ?? null);
   }
 

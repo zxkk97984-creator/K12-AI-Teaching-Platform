@@ -60,7 +60,40 @@ const NOISE_GLSL = /* glsl */ `
  * Procedural deep-space cosmic sky dome: soft vertical zenith/horizon depth,
  * gently tilted Milky Way dust band, and layered indigo/cyan/violet cosmic mist.
  */
-export function createSkyDomeMaterial(theme: GalaxyTheme): THREE.ShaderMaterial {
+export function createSkyDomeMaterial(theme: GalaxyTheme, vertexLighting: boolean): THREE.ShaderMaterial {
+  const skyColor = /* glsl */ `
+    ${NOISE_GLSL}
+    uniform float uTime;
+    uniform vec3 uZenith;
+    uniform vec3 uHorizon;
+    uniform vec3 uNebulaA;
+    uniform vec3 uNebulaB;
+    uniform vec3 uDustGold;
+
+    vec3 sampleSky(vec3 dir) {
+      vec3 d = normalize(dir);
+      float elev = abs(d.y);
+      vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.72, elev));
+      vec3 beltNormal = normalize(vec3(0.22, 0.93, -0.29));
+      float beltDist = abs(dot(d, beltNormal));
+      float belt = exp(-pow(beltDist * 3.1, 2.0));
+
+      vec3 drift = vec3(uTime * 0.0022, -uTime * 0.0014, uTime * 0.0018);
+      float cloudA = fbm3(d * 2.7 + drift);
+      float cloudB = fbm3(d * 4.4 - drift * 1.3 + vec3(4.2, 1.7, 9.1));
+      float rift = smoothstep(0.46, 0.78, fbm3(d * 6.0 + vec3(1.5, 3.1, 6.4)));
+
+      float cyanMask = smoothstep(0.32, 0.82, cloudA) * (0.28 + 0.72 * belt);
+      float violetMask = smoothstep(0.38, 0.85, cloudB) * (0.22 + 0.58 * (1.0 - elev));
+      float goldCore = belt * smoothstep(0.48, 0.88, cloudA * 0.65 + (1.0 - cloudB) * 0.35);
+
+      col += uNebulaA * cyanMask * 0.34;
+      col += uNebulaB * violetMask * 0.28;
+      col += uDustGold * goldCore * 0.22;
+      col *= 1.0 - belt * rift * 0.30;
+      return min(col, vec3(0.26, 0.32, 0.42));
+    }
+  `;
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
@@ -71,51 +104,21 @@ export function createSkyDomeMaterial(theme: GalaxyTheme): THREE.ShaderMaterial 
       uDustGold: { value: new THREE.Color(theme.skyDustGold) },
     },
     vertexShader: /* glsl */ `
+      ${vertexLighting ? skyColor : ""}
       varying vec3 vDir;
       void main() {
-        vDir = normalize(position);
+        vDir = ${vertexLighting ? "sampleSky(position)" : "normalize(position)"};
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
-      ${NOISE_GLSL}
-      uniform float uTime;
-      uniform vec3 uZenith;
-      uniform vec3 uHorizon;
-      uniform vec3 uNebulaA;
-      uniform vec3 uNebulaB;
-      uniform vec3 uDustGold;
+      ${vertexLighting ? "" : skyColor}
       varying vec3 vDir;
 
       void main() {
-        vec3 d = normalize(vDir);
-        float elev = abs(d.y);
-        vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.72, elev));
-
-        // Gently tilted galactic Milky Way belt
-        vec3 beltNormal = normalize(vec3(0.22, 0.93, -0.29));
-        float beltDist = abs(dot(d, beltNormal));
-        float belt = exp(-pow(beltDist * 3.1, 2.0));
-
-        vec3 drift = vec3(uTime * 0.0022, -uTime * 0.0014, uTime * 0.0018);
-        float cloudA = fbm3(d * 2.7 + drift);
-        float cloudB = fbm3(d * 4.4 - drift * 1.3 + vec3(4.2, 1.7, 9.1));
-        float rift = smoothstep(0.46, 0.78, fbm3(d * 6.0 + vec3(1.5, 3.1, 6.4)));
-
-        float cyanMask = smoothstep(0.32, 0.82, cloudA) * (0.28 + 0.72 * belt);
-        float violetMask = smoothstep(0.38, 0.85, cloudB) * (0.22 + 0.58 * (1.0 - elev));
-        float goldCore = belt * smoothstep(0.48, 0.88, cloudA * 0.65 + (1.0 - cloudB) * 0.35);
-
-        col += uNebulaA * cyanMask * 0.34;
-        col += uNebulaB * violetMask * 0.28;
-        col += uDustGold * goldCore * 0.22;
-
-        // Subtle dark cosmic dust lanes carving depth through the Milky Way
-        col *= 1.0 - belt * rift * 0.30;
-
-        // Keep sky safely below bloom threshold so foreground stars & HUD pop crisply
-        col = min(col, vec3(0.26, 0.32, 0.42));
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(${vertexLighting ? "vDir" : "sampleSky(vDir)"}, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
     side: THREE.BackSide,

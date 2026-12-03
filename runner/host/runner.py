@@ -24,20 +24,11 @@ LEASE_LABEL = "com.k12.runner.lease_expires_at"
 INSTANCE_LABEL = "com.k12.runner.instance_id"
 PROJECT_ID = "k12-codelab"
 DEFAULT_IMAGE = "k12-codelab-runner:0.1.0"
-TASK_REVISIONS = {
-    "temperature-converter": 1,
-    "list-summary": 1,
-    "binary-search": 1,
-    "odd-even": 1,
-    "even-sum": 1,
-    "palindrome-check": 1,
-    "word-frequency": 1,
-    "prediction-accuracy": 1,
-    "sort-unique": 1,
-    "balanced-brackets": 1,
-    "range-sum": 1,
-    "climbing-stairs": 1,
-}
+CATALOG_PATH = Path(__file__).resolve().parents[2] / "curriculum" / "code-task-catalog.json"
+TASK_REVISIONS = frozenset(
+    (item["task_id"], item["task_revision"])
+    for item in json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["items"]
+)
 TOKEN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$")
 ENTRYPOINT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 
@@ -117,9 +108,9 @@ class RunRequest:
                 raise InvalidRunRequest(f"invalid {key}")
         if not ENTRYPOINT_RE.fullmatch(payload["entrypoint"]):
             raise InvalidRunRequest("invalid entrypoint")
-        if payload["task_id"] not in TASK_REVISIONS:
-            raise InvalidRunRequest("task is not authorized by the runner")
-        if payload["task_revision"] != TASK_REVISIONS[payload["task_id"]]:
+        if type(payload["task_revision"]) is not int or (
+            payload["task_id"], payload["task_revision"]
+        ) not in TASK_REVISIONS:
             raise InvalidRunRequest("task revision is not authorized by the runner")
         if not isinstance(payload["input"], dict):
             raise InvalidRunRequest("input must be a JSON object")

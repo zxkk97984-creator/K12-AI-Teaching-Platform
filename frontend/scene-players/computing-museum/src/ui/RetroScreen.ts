@@ -193,9 +193,7 @@ export class RetroScreen {
     desktop.appendChild(tip);
 
     const desktopArea = document.createElement('div');
-    desktopArea.style.position = 'absolute';
-    desktopArea.style.inset = '26px 0 0 0';
-    desktopArea.style.zIndex = '5';
+    desktopArea.className = 'gui-windows';
     desktop.appendChild(desktopArea);
 
     let zTop = 10;
@@ -210,10 +208,10 @@ export class RetroScreen {
     const makeWindow = (title: string, bodyHtml: string, width = 330, height = 200): HTMLElement => {
       const win = document.createElement('div');
       win.className = 'gui-window active';
-      win.style.width = `${width}px`;
-      win.style.minHeight = `${height}px`;
-      win.style.left = `${42 + windows.length * 26}px`;
-      win.style.top = `${34 + windows.length * 22}px`;
+      win.style.setProperty('--window-width', `${width}px`);
+      win.style.setProperty('--window-height', `${height}px`);
+      win.style.setProperty('--window-left', `${116 + windows.length * 26}px`);
+      win.style.setProperty('--window-top', `${20 + windows.length * 22}px`);
       win.style.zIndex = String(++zTop);
       const bar = document.createElement('div');
       bar.className = 'gui-titlebar';
@@ -243,20 +241,18 @@ export class RetroScreen {
       let dragging = false;
       let offsetX = 0;
       let offsetY = 0;
+      win.addEventListener('pointerdown', () => { win.style.zIndex = String(++zTop); });
       bar.addEventListener('pointerdown', (e) => {
         if (e.target === closeBtn) return;
         dragging = true;
         offsetX = e.clientX - win.offsetLeft;
         offsetY = e.clientY - win.offsetTop;
-        win.style.zIndex = String(++zTop);
         bar.setPointerCapture(e.pointerId);
       });
       bar.addEventListener('pointermove', (e) => {
         if (!dragging) return;
-        const maxX = desktopArea.clientWidth - (win.offsetWidth - 20);
-        const maxY = desktopArea.clientHeight - 40;
-        win.style.left = `${Math.max(0, Math.min(maxX, e.clientX - offsetX))}px`;
-        win.style.top = `${Math.max(0, Math.min(maxY, e.clientY - offsetY))}px`;
+        win.style.setProperty('--window-left', `${e.clientX - offsetX}px`);
+        win.style.setProperty('--window-top', `${e.clientY - offsetY}px`);
       });
       const stop = () => {
         dragging = false;
@@ -281,7 +277,7 @@ export class RetroScreen {
         300,
         300,
       );
-      const grid = win.querySelector('#mac-paint') as HTMLElement;
+      const grid = win.querySelector<HTMLElement>('.gui-paint')!;
       let currentColor = '#222';
       win.querySelectorAll<HTMLButtonElement>('.gui-swatch').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -290,13 +286,9 @@ export class RetroScreen {
           btn.style.outline = '2px solid #000';
         });
       });
-      const cells: string[] = [];
       for (let i = 0; i < 16 * 26; i++) {
-        const cell = document.createElement('i');
-        grid.appendChild(cell);
-        cells.push('');
+        grid.appendChild(document.createElement('i'));
       }
-      grid.style.height = '208px';
       let painting = false;
       let reported = false;
       const paintAt = (e: PointerEvent) => {
@@ -324,7 +316,6 @@ export class RetroScreen {
       };
       grid.addEventListener('pointerup', stopPaint);
       grid.addEventListener('pointercancel', stopPaint);
-      void cells;
     };
 
     const openReadme = () => {

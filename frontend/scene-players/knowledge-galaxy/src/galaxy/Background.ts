@@ -69,7 +69,7 @@ const FAR_STARS_VERTEX = /* glsl */ `
     float twinkle = 0.72 + 0.28 * sin(uTime * 1.15 + aPhase * 6.2831);
     gl_PointSize = clamp(aSize * uPixelRatio * (260.0 / max(-mvPosition.z, 1.0)), 1.2, 7.5);
     vColor = aColor;
-    vAlpha = (0.42 + 0.44 * twinkle) * smoothstep(460.0, 220.0, -mvPosition.z);
+    vAlpha = (0.42 + 0.44 * twinkle) * (1.0 - smoothstep(220.0, 460.0, -mvPosition.z));
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
@@ -116,15 +116,16 @@ export class GalaxyBackground {
     armCount: number,
     outerRadius: number,
     textures: BackgroundTextures,
+    private readonly touch: boolean,
   ) {
     // 1. Procedural deep-space cosmic sky dome (replaces flat solid background)
-    this.skyMaterial = createSkyDomeMaterial(theme);
+    this.skyMaterial = createSkyDomeMaterial(theme, touch);
     const skyDome = new THREE.Mesh(new THREE.SphereGeometry(430, 36, 24), this.skyMaterial);
     skyDome.renderOrder = -10;
     this.group.add(skyDome);
 
     // 2. Multi-arm spiral galaxy dust & hero star clusters
-    const starCount = quality === "high" ? 44_000 : quality === "balanced" ? 26_000 : 11_000;
+    const starCount = touch || quality === "performance" ? 11_000 : quality === "high" ? 44_000 : 26_000;
     const branches = Math.max(3, Math.min(armCount || 3, 6));
     const maxR = Math.max(outerRadius * 1.18, 50);
 
@@ -213,7 +214,7 @@ export class GalaxyBackground {
     this.group.add(points);
 
     // 3. Volumetric spiral arm nebula clouds (gives gaseous Milky Way depth across the disc)
-    const cloudsPerArm = quality === "performance" ? 4 : 6;
+    const cloudsPerArm = touch ? 3 : quality === "performance" ? 4 : 6;
     for (let armIdx = 0; armIdx < branches; armIdx++) {
       const armAngle = (armIdx / branches) * Math.PI * 2 + 0.35;
       const armTint = outerPalette[armIdx % outerPalette.length];
@@ -302,7 +303,7 @@ export class GalaxyBackground {
     this.group.add(coreOuter);
 
     // 5. Far deep-space dome stars (circular starDot texture + gentle twinkle, zero square pixels!)
-    const farCount = quality === "performance" ? 1500 : 3600;
+    const farCount = touch || quality === "performance" ? 1500 : 3600;
     const farPos = new Float32Array(farCount * 3);
     const farCol = new Float32Array(farCount * 3);
     const farSizes = new Float32Array(farCount);
@@ -460,8 +461,12 @@ export class GalaxyBackground {
     this.group.add(this.astrolabe);
   }
 
-  update(elapsed: number): void {
+  update(elapsed: number, pixelRatio: number): void {
     this.skyMaterial.uniforms.uTime.value = elapsed;
+    if (this.touch) {
+      this.spiralMaterial.uniforms.uPixelRatio.value = pixelRatio;
+      this.farStarsMaterial.uniforms.uPixelRatio.value = pixelRatio;
+    }
     this.spiralMaterial.uniforms.uTime.value = elapsed;
     this.farStarsMaterial.uniforms.uTime.value = elapsed;
     this.coreDiscMat.uniforms.uTime.value = elapsed;

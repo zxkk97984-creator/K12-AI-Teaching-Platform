@@ -249,6 +249,7 @@ export async function fixture(
         contentType: "application/json",
         body: JSON.stringify(body),
       });
+    if (path === "/api/v1/auth/demo-accounts") return json([]);
     if (path === "/api/v1/auth/csrf")
       return json({ csrf_token: "synthetic-ui-csrf" });
     if (path === "/api/v1/auth/logout") {

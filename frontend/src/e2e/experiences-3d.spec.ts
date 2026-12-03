@@ -146,6 +146,82 @@ test("WebGL 启动失败时可以重新加载或返回目录", async ({ page }) 
   await expect(page.getByRole("heading", { name: museum })).toBeVisible();
 });
 
+test.describe("平板自由探索", () => {
+  test.use({
+    hasTouch: true, isMobile: true, deviceScaleFactor: 2, viewport: { width: 1024, height: 768 },
+  });
+
+  test("双手同时行走转向，取消触摸和旋转平板后仍可操作", async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await fixture(page, { stage: "JUNIOR" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => localStorage.setItem("ccm.museum.quality", "performance"));
+    await page.goto(player);
+    const ui = page.frameLocator(`iframe[title="${museum}"]`);
+    await ui.locator("#btn-start").tap({ timeout: 75_000 });
+    const stick = ui.getByRole("group", { name: "移动摇杆" });
+    await expect(stick).toBeVisible();
+    const drawScale = await ui.locator("#scene").evaluate(
+      (canvas: HTMLCanvasElement) => canvas.width / canvas.clientWidth,
+    );
+    expect(drawScale).toBeGreaterThanOrEqual(1);
+    expect(drawScale).toBeLessThanOrEqual(1.5);
+    const scene = page.frame({ url: /\/scene-players\/computing-museum\/index.html$/ })!;
+    const pose = () => scene.evaluate(() => (window as unknown as {
+      __museum: { getState(): { player: { x: number; z: number; yaw: number; pitch: number; locked: boolean } } };
+    }).__museum.getState().player);
+    const box = (await stick.boundingBox())!;
+    const left = { id: 1, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const right = { id: 2, x: 706, y: 383 };
+    const cdp = await context.newCDPSession(page);
+    const before = await pose();
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [left] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [left, right] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [
+      { ...left, y: left.y - 32 }, { ...right, x: right.x + 48, y: right.y - 28 },
+    ] });
+    await expect.poll(async () => {
+      const current = await pose();
+      return Math.hypot(current.x - before.x, current.z - before.z);
+    }).toBeGreaterThan(0.1);
+    const turned = await pose();
+    expect(Math.abs(turned.yaw - before.yaw)).toBeGreaterThan(0.05);
+    expect(turned.pitch).toBeGreaterThan(before.pitch + 0.035);
+    expect(turned.locked).toBe(false);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    await expect(stick.locator("span")).toHaveCSS("transform", "none");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...left, x: left.x + 28 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(stick.locator("span")).toHaveCSS("transform", "none");
+    await ui.locator("#btn-map").tap();
+    await expect(stick).toBeHidden();
+    const paused = await pose();
+    expect(paused.locked).toBe(false);
+    await ui.locator('button[data-close="map"]').tap();
+    await expect(stick).toBeVisible();
+    const resumed = await pose();
+    expect(resumed.x).toBeCloseTo(paused.x, 6);
+    expect(resumed.z).toBeCloseTo(paused.z, 6);
+
+    await ui.locator("#btn-guide").tap();
+    await ui.locator("#guide-teleport").tap();
+    await expect(ui.locator("#mission-title")).toContainText("拨动算珠", { timeout: 30_000 });
+    const projection = () => scene.evaluate(() => (window as unknown as {
+      __museumApp: { camera: { view: { enabled: boolean; fullWidth: number; fullHeight: number } | null } };
+    }).__museumApp.camera.view);
+    await expect.poll(projection).toMatchObject({ enabled: true, fullWidth: 1024, fullHeight: 768 });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect.poll(projection).toMatchObject({ enabled: false });
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect.poll(projection).toMatchObject({ enabled: true, fullWidth: 1024, fullHeight: 768 });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await ui.locator("#btn-exit-focus").tap();
+    await expect(stick).toBeVisible({ timeout: 15_000 });
+    await ui.locator("#btn-help").tap();
+    await expect(ui.locator('[data-quality="performance"]')).toBeVisible();
+  });
+});
+
 test.describe("沉浸式场馆", () => {
   test("七站讲解能暂停续播和返回目录，并保留原探索存档", async ({ page }, testInfo) => {
     test.setTimeout(420_000);

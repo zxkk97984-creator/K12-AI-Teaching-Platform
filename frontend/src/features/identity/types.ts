@@ -8,6 +8,7 @@ export type VoicePreference = components["schemas"]["VoicePreference"];
 export type ProfilePatch = components["schemas"]["ProfilePatch"];
 export type PreferencesPatch = components["schemas"]["PreferencesPatch"];
 export type LoginRequest = components["schemas"]["LoginRequest"];
+export type DemoLoginAccount = components["schemas"]["DemoLoginAccount"];
 export type MeResponse = components["schemas"]["MeResponse"];
 export type AuthResponse = components["schemas"]["AuthResponse"];
 

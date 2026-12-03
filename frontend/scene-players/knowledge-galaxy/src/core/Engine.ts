@@ -22,17 +22,18 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
-export function detectQualityTier(): QualityTier {
+function detectQualityTier(touch: boolean): QualityTier {
   try {
     const saved =
       window.localStorage.getItem("k12.galaxy.quality") ??
-      window.localStorage.getItem("ccm.museum.quality");
+      (touch ? null : window.localStorage.getItem("ccm.museum.quality"));
     if (saved === "high" || saved === "balanced" || saved === "performance") return saved;
   } catch {
     // Ignore storage errors.
   }
   const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   if (prefersReduced) return "performance";
+  if (touch) return "balanced";
   const cores = navigator.hardwareConcurrency ?? 4;
   return cores >= 8 ? "high" : "balanced";
 }
@@ -44,6 +45,7 @@ export class GalaxyEngine {
   readonly controls: OrbitControls;
   readonly quality: QualityTier;
   readonly reducedMotion: boolean;
+  readonly touch = window.matchMedia("(any-pointer: coarse), (pointer: coarse)").matches;
 
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
@@ -53,10 +55,15 @@ export class GalaxyEngine {
   private disposed = false;
   private updateCb: ((dt: number, elapsed: number) => void) | null = null;
   private elapsedTotal = 0;
+  private preferredPixelRatio = 1;
+  private resolutionDrop = 0;
+  private measuredTime = 0;
+  private slowTime = 0;
+  private recoveryTime = 0;
   private readonly resizeObserver: ResizeObserver | null;
 
   constructor(private readonly canvas: HTMLCanvasElement, theme: GalaxyTheme) {
-    this.quality = detectQualityTier();
+    this.quality = detectQualityTier(this.touch);
     this.reducedMotion = Boolean(
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
     );
@@ -66,10 +73,7 @@ export class GalaxyEngine {
       antialias: this.quality !== "performance",
       alpha: false,
       powerPreference: "high-performance",
-      preserveDrawingBuffer: true,
     });
-    const maxDpr = this.quality === "high" ? 2 : this.quality === "balanced" ? 1.5 : 1;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -114,8 +118,8 @@ export class GalaxyEngine {
     warmFill.position.set(24, -14, -26);
     this.scene.add(warmFill);
 
-    this.renderer.setSize(width, height, false);
-    if (this.quality !== "performance") {
+    this.applyRenderSize(width, height);
+    if (this.quality !== "performance" && !this.touch) {
       try {
         this.composer = new EffectComposer(this.renderer);
         this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -145,6 +149,7 @@ export class GalaxyEngine {
 
   private readonly onWindowResize = () => this.resize();
   private readonly onVisibilityChange = () => {
+    this.measuredTime = this.slowTime = this.recoveryTime = 0;
     if (!document.hidden) {
       this.lastTime = performance.now();
     }
@@ -157,11 +162,48 @@ export class GalaxyEngine {
     const height = Math.max(parent?.clientHeight ?? window.innerHeight, 1);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height, false);
+    this.applyRenderSize(width, height);
     if (this.composer) {
       this.composer.setSize(width, height);
       this.bloomPass?.resolution.set(width, height);
     }
+  }
+
+  private applyRenderSize(width: number, height: number): void {
+    const maxDpr = this.quality === "high" ? (this.touch ? 1.5 : 2) : this.quality === "balanced" ? 1.5 : 1;
+    const pixelBudget = this.touch ? Math.max(1, Math.sqrt(1_500_000 / (width * height))) : maxDpr;
+    this.preferredPixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr, pixelBudget);
+    const pixelRatio = Math.max(Math.min(1, this.preferredPixelRatio), this.preferredPixelRatio - this.resolutionDrop);
+    this.renderer.setDrawingBufferSize(width, height, pixelRatio);
+  }
+
+  private adjustTouchResolution(frameMs: number): void {
+    if (!this.touch) return;
+    const sample = Math.min(frameMs, 250);
+    this.measuredTime += sample;
+    if (frameMs >= 26) this.slowTime += sample;
+    if (this.measuredTime < 1000) return;
+
+    const wasSlow = this.slowTime / this.measuredTime > 0.4;
+    if (wasSlow) {
+      const maxDrop = Math.max(0, this.preferredPixelRatio - 1);
+      const nextDrop = Math.min(maxDrop, this.resolutionDrop + 0.125);
+      if (nextDrop > this.resolutionDrop) {
+        this.resolutionDrop = nextDrop;
+        this.resize();
+      }
+      this.recoveryTime = 0;
+    } else if (this.slowTime / this.measuredTime < 0.1) {
+      this.recoveryTime += this.measuredTime;
+      if (this.recoveryTime >= 5000 && this.resolutionDrop > 0) {
+        this.resolutionDrop = Math.max(0, this.resolutionDrop - 0.125);
+        this.resize();
+        this.recoveryTime = 0;
+      }
+    } else {
+      this.recoveryTime = 0;
+    }
+    this.measuredTime = this.slowTime = 0;
   }
 
   flyTo(
@@ -214,7 +256,9 @@ export class GalaxyEngine {
         this.lastTime = now;
         return;
       }
-      const dt = Math.min(Math.max((now - this.lastTime) / 1000, 0.001), 0.08);
+      const frameMs = now - this.lastTime;
+      this.adjustTouchResolution(frameMs);
+      const dt = Math.min(Math.max(frameMs / 1000, 0.001), 0.08);
       this.lastTime = now;
       this.elapsedTotal += dt;
 

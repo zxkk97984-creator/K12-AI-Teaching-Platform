@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = Field(default=8 * 60 * 60, ge=300, le=30 * 24 * 60 * 60)
     login_rate_limit_attempts: int = Field(default=5, ge=1, le=100)
     login_rate_limit_window_seconds: int = Field(default=300, ge=10, le=3600)
+    demo_quick_login_password: SecretStr | None = Field(default=None, max_length=256)
     argon2_time_cost: int = Field(default=3, ge=1, le=10)
     argon2_memory_cost_kib: int = Field(default=65536, ge=8192, le=1048576)
     argon2_parallelism: int = Field(default=1, ge=1, le=4)

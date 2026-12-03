@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import pytest
+from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.config import Settings
 from app.core.database import get_engine
 from app.main import create_app
-from app.modules.identity.models import AuthSession, User
+from app.modules.identity.demo import seed_quick_login_students
+from app.modules.identity.models import AuthSession, User, UserRole
 from tests.identity_helpers import ORIGIN, create_synthetic_user, login, write_headers
 
 
@@ -16,6 +19,71 @@ def _session_cookie(response) -> str:
         if value.startswith("sl_session="):
             return value.split(";", 1)[0].split("=", 1)[1]
     raise AssertionError("session cookie missing")
+
+
+@pytest.mark.asyncio
+async def test_quick_login_lists_only_the_opted_in_students(content_session, test_settings):
+    password = "synthetic-click-password"
+    settings = test_settings.model_copy(
+        update={"app_env": "development", "demo_quick_login_password": SecretStr(password)}
+    )
+    async with content_session.begin():
+        await seed_quick_login_students(content_session, settings)
+    async with content_session.begin():
+        ids = (await content_session.scalars(select(User.id).order_by(User.username))).all()
+        await seed_quick_login_students(content_session, settings)
+        assert (await content_session.scalars(select(User.id).order_by(User.username))).all() == ids
+    await create_synthetic_user(
+        test_settings,
+        username="demo-admin",
+        password="synthetic-admin-password",
+        role=UserRole.ADMIN,
+    )
+
+    transport = ASGITransport(app=create_app(settings))
+    try:
+        async with AsyncClient(transport=transport, base_url=ORIGIN) as client:
+            response = await client.get("/api/v1/auth/demo-accounts")
+            assert response.status_code == 200
+            assert response.headers["cache-control"] == "no-store"
+            accounts = response.json()
+            identity = [(item["username"], item["stage"], item["grade"]) for item in accounts]
+            assert identity == [
+                ("demo1", "PRIMARY_LOWER", 2),
+                ("demo2", "PRIMARY_UPPER", 5),
+                ("demo3", "JUNIOR", 8),
+                ("demo4", "SENIOR", 11),
+            ]
+            assert all(account["password"] == password for account in accounts)
+            selected = accounts[2]
+            signed_in = await login(client, selected["username"], selected["password"])
+            assert signed_in.status_code == 200
+            assert signed_in.json()["profile"]["stage"] == "JUNIOR"
+    finally:
+        await get_engine(settings.active_database_url, settings.app_env).dispose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("app_env", "password"), [("development", None), ("production", "example")]
+)
+async def test_quick_login_catalog_is_empty_without_development_opt_in(
+    test_settings, app_env, password
+):
+    settings = test_settings.model_copy(
+        update={
+            "app_env": app_env,
+            "gateway_mode": "disabled",
+            "cookie_secure": app_env == "production",
+            "allowed_origins": "https://example.test" if app_env == "production" else ORIGIN,
+            "demo_quick_login_password": SecretStr(password) if password else None,
+        }
+    )
+    transport = ASGITransport(app=create_app(settings))
+    async with AsyncClient(transport=transport, base_url=ORIGIN) as client:
+        response = await client.get("/api/v1/auth/demo-accounts")
+        assert response.status_code == 200
+        assert response.json() == []
 
 
 @pytest.mark.asyncio
@@ -100,8 +168,6 @@ async def test_expired_revoked_and_disabled_sessions_are_rejected(app, test_sett
     ]:
         users[name] = await create_synthetic_user(test_settings, username=name, password=password)
 
-    from httpx import ASGITransport, AsyncClient
-
     engine = get_engine(test_settings.active_database_url, "test")
     factory = async_sessionmaker(engine, expire_on_commit=False)
     clients: dict[str, AsyncClient] = {}
@@ -142,8 +208,6 @@ async def test_login_rate_limit_uses_configurable_threshold(client, test_setting
     await create_synthetic_user(test_settings, username="student.rate", password="Rate-Pass-123")
     limited_settings = test_settings.model_copy(update={"login_rate_limit_attempts": 2})
     limited_app = create_app(limited_settings)
-    from httpx import ASGITransport, AsyncClient
-
     async with AsyncClient(
         transport=ASGITransport(app=limited_app), base_url=ORIGIN
     ) as limited_client:

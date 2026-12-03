@@ -7,6 +7,7 @@
     setup [--config-only] [--with-runner]  配置、安装依赖、迁移并导入演示课程
     dev [--with-runner]                    前台运行 API、Vite；可同时运行本机 runner
     start [--build] [--with-runner]        后台启动应用；--with-runner 启动本机执行服务
+    lan [--build] [--without-runner]       启动 Wi-Fi 演示和编程判题，显示平板网址
     stop                                   停止本项目应用，保留数据库、上传和数据卷
     restart [--build] [--with-runner]      重启应用
     status                                 查看本项目服务
@@ -44,6 +45,7 @@ function Show-K12Usage {
         "  setup [--config-only] [--with-runner]  配置、安装依赖、迁移并导入演示课程",
         "  dev [--with-runner]                    前台运行 API、Vite；可同时运行本机 runner",
         "  start [--build] [--with-runner]        后台启动应用；--with-runner 启动本机执行服务",
+        "  lan [--build] [--without-runner]       启动 Wi-Fi 演示和编程判题，显示平板网址",
         "  stop                                   停止本项目应用，保留数据库、上传和数据卷",
         "  restart [--build] [--with-runner]      重启应用",
         "  status                                 查看本项目服务",
@@ -443,7 +445,7 @@ function Invoke-K12Dev {
 # ---------------------------------------------------------------- start / stop
 
 function Invoke-K12Start {
-    param([string[]]$Options)
+    param([string[]]$Options, [switch]$EnableLan)
     $build = $false
     $withRunner = $false
     foreach ($option in @($Options)) {
@@ -483,6 +485,7 @@ function Invoke-K12Start {
     Wait-K12Database -Service "postgres-dev" | Out-Null
     $devOptions = @("--preview")
     if ($withRunner) { $devOptions += "--with-runner" }
+    if ($EnableLan) { $devOptions += "--lan" }
     $code = Invoke-K12Dev -Options $devOptions -Detach
     if ($code -ne 0) { throw "本机运行进程启动失败（退出码 $code）。" }
     if (-not (Wait-K12App)) { exit 1 }
@@ -538,6 +541,63 @@ function Invoke-K12Restart {
     }
 }
 
+function Invoke-K12Lan {
+    param([string[]]$Options)
+    $usage = "用法：k12.cmd lan [--build] [--without-runner]"
+    $build = $false
+    $withRunner = $true
+    foreach ($option in @($Options)) {
+        switch ($option) {
+            "--build" { $build = $true }
+            "--with-runner" { $withRunner = $true }
+            "--without-runner" { $withRunner = $false }
+            { $_ -in @("-h", "--help") } { Write-Host $usage; return }
+            default { throw "未知参数：$option。$usage" }
+        }
+    }
+
+    Import-K12RuntimeEnv
+    Assert-K12RuntimeConfigLoaded
+    if ($env:APP_ENV -eq "production") { throw "Wi-Fi 演示入口仅用于本机开发配置。" }
+    $address = Get-K12PrivateWifiAddress
+    if (-not $address) {
+        throw "未找到唯一的 Wi-Fi 私网地址。请将电脑连接到手机热点，再运行 k12-lan.cmd。"
+    }
+    $origin = "http://${address}:15273"
+    $state = Get-K12VerifiedHostState
+    if (-not $state.TabletOrigin -and -not (Test-K12PortFree -Port 15273)) {
+        throw "端口 15273 已被占用：$(Get-K12PortListener -Port 15273)"
+    }
+    $ready = $state.TabletOrigin -eq $origin -and $state.WithRunner -eq $withRunner -and
+        (Test-K12Http -Url "$origin/health/ready") -and
+        (-not $withRunner -or (Test-K12Http -Url "http://127.0.0.1:18090/health"))
+    if ($build) {
+        Invoke-K12Npm -Arguments @("run", "build", "--prefix", "frontend") | Out-Null
+    }
+    if ($ready) {
+        Write-K12Info "已复用当前 Wi-Fi 演示服务。"
+    } else {
+        if ($state) { Invoke-K12Stop -Options @() }
+        $startOptions = @()
+        if ($withRunner) { $startOptions += "--with-runner" }
+        Invoke-K12Start -Options $startOptions -EnableLan
+        $deadline = (Get-Date).AddSeconds(12)
+        do {
+            $state = Get-K12VerifiedHostState
+            if ($state.TabletOrigin -eq $origin -and (Test-K12Http -Url "$origin/health/ready")) {
+                $ready = $true
+                break
+            }
+            Start-Sleep -Milliseconds 500
+        } while ((Get-Date) -lt $deadline)
+    }
+    if (-not $ready) {
+        throw "Wi-Fi 入口未就绪。确认电脑仍连着热点，并查看 k12.cmd logs tablet。"
+    }
+    Write-K12Info "平板登录：$origin/login"
+    Write-K12Info "3D 体验：$origin/experiences-3d"
+}
+
 function Invoke-K12Status {
     param([string[]]$Options)
     Assert-K12NoExtraArguments -Rest $Options -Usage "k12.ps1 status"
@@ -551,6 +611,9 @@ function Invoke-K12Status {
     $state = Get-K12VerifiedHostState
     if ($state) {
         Write-K12Info "本机开发进程：运行中（PID $($state.SupervisorPid)）"
+        if ($state.PSObject.Properties["TabletOrigin"] -and $state.TabletOrigin) {
+            Write-K12Info "平板 Wi-Fi 入口：$($state.TabletOrigin)/experiences-3d"
+        }
         $memory = @($state.Services) | Where-Object { $_.Name -eq "memory-worker" } | Select-Object -First 1
         if ($memory -and (Test-K12ProcessAlive -ProcessId ([int]$memory.Pid))) {
             Write-K12Info "个人记忆 Worker：运行中（PID $($memory.Pid)）"
@@ -718,6 +781,7 @@ switch ($Command) {
     "setup" { Invoke-K12Setup -Options $Arguments }
     "dev" { $code = Invoke-K12Dev -Options $Arguments; exit $code }
     "start" { Invoke-K12Start -Options $Arguments }
+    "lan" { Invoke-K12Lan -Options $Arguments }
     "stop" { Invoke-K12Stop -Options $Arguments }
     "restart" { Invoke-K12Restart -Options $Arguments }
     "status" { Invoke-K12Status -Options $Arguments }
